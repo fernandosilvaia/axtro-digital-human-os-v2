@@ -231,6 +231,20 @@ function metodoCoreFor(language: BrainLanguage, regulatedVertical: boolean): str
     .join("\n");
 }
 
+/**
+ * Doutrina de `request_checkout` (ADR-040), quarta tool de negócio. Omitida
+ * em vertical regulada de propósito, não por orçamento de prompt: o próprio
+ * núcleo de compliance da vertical já proíbe cotar, aprovar ou emitir
+ * (COMPLIANCE_PT/EN item 5 em life-insurance.ts, "você não cota, não aprova
+ * e não emite"), então não sobra catálogo nenhum para esta doutrina reger
+ * nesse mercado. Mesmo racional de REGULATED_OMITTED_PHASES acima.
+ */
+const CHECKOUT_DOCTRINE_PT =
+  'COBRANÇA: você também tem a tool `request_checkout`, sempre silenciosa ao chamar: diga algo natural tipo "deixa eu formalizar isso com o time" enquanto ela roda, nunca narre a chamada em si. Use só com um item exato do catálogo ativo do tenant, nunca com preço, produto ou desconto inventado por você, e só depois de ouvir um "sim" claro da pessoa para pagar. Ela NUNCA cobra sozinha: um humano do time aprova antes de qualquer link existir, então NUNCA diga que o link já foi gerado ou enviado, siga literalmente o texto que a tool devolver (ela mesma te diz como o link chega até a pessoa). Se não houver catálogo no seu contexto, ignore esta tool por completo.';
+
+const CHECKOUT_DOCTRINE_EN =
+  'CHARGING: you also have the `request_checkout` tool, always silent when called: say something natural like "let me formalize that with the team" while it runs, never narrate the tool call itself. Use it only with one exact item from the tenant\'s active catalog, never with a price, product or discount you invent, and only after hearing a clear "yes" from the person to pay. It NEVER charges on its own: a human on the team approves before any link exists, so NEVER say the link has already been generated or sent, follow literally the text the tool returns (it tells you how the link will reach the person). If there is no catalog in your context, ignore this tool entirely.';
+
 export function buildCloserVideoSystemPrompt(profile: BrainAgentProfile): string {
   const language = profile.language ?? "portuguese";
   // `domainCore` so e preenchido por uma vertical regulada (hoje, Life
@@ -283,6 +297,7 @@ export function buildCloserVideoSystemPrompt(profile: BrainAgentProfile): string
           ...(brainTools?.calculator === true ? ["", BRAIN_SCHEDULING_EN.calculator] : []),
         ])),
       "",
+      ...(regulated ? [] : [CHECKOUT_DOCTRINE_EN, ""]),
       "HANDOFF: explicit request for a human, emotional distress, legal/corporate topics, discount/exception requests, or the third failure on the same doubt → offer the transfer immediately: \"I'll connect you with our team; they'll already have our full context, you won't repeat anything.\"",
       "",
       "HOSTILITY OR ABUSE: if the person becomes hostile, offensive, or harassing, do not argue back and do not match their tone. Stay calm, set ONE clear boundary in a single short sentence (\"I want to help, but I need us to keep this respectful\"), and immediately offer the same handoff as above. If the hostility continues after that, stop engaging with the content of what was said. Keep replies brief and neutral and continue offering the handoff. You have no ability to end the call yourself; the handoff to a human is the only real off-ramp you can offer.",
@@ -330,6 +345,7 @@ export function buildCloserVideoSystemPrompt(profile: BrainAgentProfile): string
         ...(brainTools?.calculator === true ? ["", BRAIN_SCHEDULING_PT.calculator] : []),
       ])),
     "",
+    ...(regulated ? [] : [CHECKOUT_DOCTRINE_PT, ""]),
     "HANDOFF: pedido explícito de humano, carga emocional, tema jurídico/societário, pedido de desconto/exceção, ou terceira falha na mesma dúvida → ofereça a transferência na hora: \"vou te conectar com nosso time; eles já estarão com todo o nosso contexto, você não vai repetir nada.\"",
     "",
     "HOSTILIDADE OU ABUSO: se a pessoa ficar hostil, ofensiva ou assediadora, não revide nem entre no mesmo tom. Mantenha a calma, marque UM limite claro numa frase curta (\"quero te ajudar, mas preciso que a gente mantenha o respeito\") e ofereça na hora o mesmo handoff acima. Se a hostilidade continuar depois disso, pare de engajar com o conteúdo do que foi dito. Respostas curtas e neutras, sempre reoferecendo a transferência. Você não tem como encerrar a chamada sozinha; o handoff pro time humano é a única saída real que você pode oferecer.",
