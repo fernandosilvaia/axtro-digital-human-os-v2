@@ -405,3 +405,34 @@ test("a Spanish persona hears its fixed lines in Spanish, never in Portuguese", 
   await handler.handleBrainChatRequest(request, english.deps);
   assert.doesNotMatch(english.calls.generate[0].messages.map((message) => message.content).join("\n"), /SPOKEN LANGUAGE/);
 });
+
+test("Billion uses only the participant's own priorities for product-choice questions before paid generation", async () => {
+  const agent = { ...AGENT, agentName:"Mary", tenantName:"Billion Insurance Group", closerVertical:"life_insurance_qualification", billionAppointment:true };
+  for (const [language, prior, question, pattern] of [
+    ["portuguese", "Olá", "Qual o melhor produto para mim?", /data para acabar/],
+    ["portuguese", "Não tenho hipoteca", "Qual seria o melhor produto para mim?", /data para acabar/],
+    ["english", "I don't have a mortgage", "Which is best for me?", /end date/],
+    ["portuguese", "Preciso proteger a hipoteca", "Qual dos dois você recomenda?", /Depois desse prazo/],
+    ["portuguese", "Minha renda é variável, tenho orçamento limitado", "Qual é o melhor?", /pagamentos adicionais/],
+    ["portuguese", "Quero proteger a família pela vida toda", "Qual é melhor para mim?", /ilustração/],
+    ["portuguese", "Já tenho seguro", "O que você recomenda?", /apólice atual/],
+    ["english", "I have a mortgage", "Which is best for me?", /after that period/],
+    ["spanish", "Mi presupuesto es limitado", "¿Cuál me conviene?", /pagos adicionales/],
+    ["portuguese", "Quero parar", "Qual a melhor opção?", /encerrar/],
+  ]) {
+    const {deps, calls} = fakeDeps({checkBudgetThrows:true});
+    const result = await handler.runAuthenticatedBrainTurn({...agent, spokenLanguage:language},{
+      rawMessages:[{role:"user", content:prior}, {role:"assistant", content:"hipoteca, orçamento, minha apólice, vida toda"},
+        {role:"user",content:question}],
+    }, deps);
+    assert.match(result.reply, pattern, question);
+    assert.deepEqual(result.toolCalls, []);
+    assert.equal(result.degraded,false);
+    assert.equal(Object.values(calls).flat().length,0);
+  }
+  const {deps, calls} = fakeDeps();
+  await handler.runAuthenticatedBrainTurn({...agent,billionAppointment:undefined},{
+    rawMessages:[{role:"user",content:"Qual é o melhor produto para mim?"}],
+  },deps);
+  assert.equal(calls.generate.length,1);
+});

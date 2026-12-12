@@ -179,3 +179,14 @@ for (const [spokenLanguage, ambiguous, request, refusal, preference, falseClaim]
     }
   });
 }
+
+test("individual product picks are removed from Mary audio without censoring balanced explanations", async () => {
+  for (const text of ["Para você, o melhor é o IUL.", "Recomendo o Term Life.", "O Term Life é ideal para você.",
+    "IUL is the best choice for you.", "El IUL es ideal para ti."]) {
+    const reply = await turn("Compare", {agentName:"Mary"}, {text});
+    assert.ok(reply.guardrailFlags.includes("li_product_recommendation"), text);
+    assert.notEqual(reply.reply,text);
+  }
+  const safe = "Term Life tem prazo definido. O IUL pode exigir pagamentos adicionais.";
+  assert.equal((await turn("Compare", {agentName:"Mary"}, {text:safe})).reply, safe);
+});

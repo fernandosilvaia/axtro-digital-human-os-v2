@@ -174,6 +174,9 @@ const RULES: readonly Rule[] = [
     id: "li_product_recommendation",
     negationSensitive: true,
     patterns: [
+      /\b(?:recomendo|sugiro|aconselho|recomiendo|escolha|contrate|elija)\s+(?:(?:o|um|el|un)\s+)?(?:term(?: life)?|iul|seguro (?:tempor[aá]rio|a plazo))\b/i,
+      /\b(?:term(?: life)?|iul)\s+(?:[ée]|seria|es|ser[ií]a|is|would be)\s+(?:(?:a|o|el|la|the)\s+)?(?:melhor|ideal|mejor|best|right|better)(?:\s+(?:op[cç][aã]o|produto|opci[oó]n|choice|option|fit|product))?\s+(?:pra voc[eê]|para (?:voc[eê]|ti|usted|o seu caso|sua fam[ií]lia)|for (?:you|your family))(?![\p{L}\p{N}])/iu,
+      /\b(?:para (?:voc[eê]|seu caso|o seu perfil|ti|usted)|pra voc[eê]|for you)[, ]+(?:(?:o|a|the|la|el)\s+)?(?:melhor|ideal|mejor|best|right)(?:\s+(?:op[cç][aã]o|produto|opci[oó]n|choice|option|fit|product))?\s+(?:[ée]|seria|es|is|would be)\s+(?:(?:o|el|the)\s+)?(?:term|iul)\b/i,
       /\bi\s+(?:would\s+|'d\s+)?(?:recommend|suggest|advise)\s+(?:that\s+)?you\s+(?:buy|get|purchase|go with|choose|sign up for|take out)\b/i,
       /\bi\s+(?:would\s+|'d\s+)?recommend\s+(?:the\s+|an?\s+|this\s+)?(?:iul|indexed universal life|whole life|term(?: life)?|annuity|final expense|gul|universal life|kai-?zen|myga|policy|plan)\b/i,
       /\b(?:le|te)\s+(?:recomiendo|sugiero|aconsejo)\s+(?:que\s+)?(?:compre|contrate|comprar|contratar|el iul|la anualidad|la p[oó]liza)\b/i,

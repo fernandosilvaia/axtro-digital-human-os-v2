@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MaryRoom } from "@/components/mary/room-shell";
 import styles from "@/components/mary/room.module.css";
 import { joinMaryVideo, stopMaryVideo } from "@/lib/actions/mary-video";
+import { billionSlides, followLifePresentation } from "@/lib/presentation/billion-life";
 import type { MARY_DISCLOSURE } from "@/lib/closers/mary-policy";
 import type { PortalChannelConsentConfirmation } from "@/lib/runtime/portal-channel-runtime-bridge";
 
@@ -23,6 +24,9 @@ const messages = {
 
 export function GuestRoom({ enabled, notice, noticeHash }: Props) {
   const [phase, setPhase] = useState<Phase>("loading");
+  const [following, setFollowing] = useState("life-open");
+  const [selected, setSelected] = useState<string | null>(null);
+  const slide = billionSlides.find(item => item.id === (selected ?? following));
   const [consent, setConsent] = useState<PortalChannelConsentConfirmation>(EMPTY);
   const frame = useRef<HTMLDivElement>(null);
   const invitation = useRef("");
@@ -95,7 +99,9 @@ export function GuestRoom({ enabled, notice, noticeHash }: Props) {
         setPhase("failed");
         return;
       }
-      if (access.schema_version !== "2.0.0" || typeof access.url !== "string" || access.url.length > 512
+      if (access.schema_version !== "2.0.0" || typeof access.conversationId !== "string"
+        || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{2,64}$/.test(access.conversationId)
+        || typeof access.url !== "string" || access.url.length > 512
         || typeof access.meetingToken !== "string" || access.url.includes(access.meetingToken)
         || !/^https:\/\/tavus[.]daily[.]co\/[A-Za-z0-9_-]+$/.test(access.url)
         || !/^[a-zA-Z0-9_.-]{16,8192}$/.test(access.meetingToken)) throw new Error("Invalid room");
@@ -108,6 +114,12 @@ export function GuestRoom({ enabled, notice, noticeHash }: Props) {
       call.current = room;
       const ended = () => { if (current()) void leave(); };
       room.on("left-meeting", ended).on("error", ended);
+      const follow = followLifePresentation(access.conversationId);
+      room.on("app-message", event => {
+        if (!current() || call.current !== room) return;
+        const next = follow(event.data);
+        if (next) setFollowing(next);
+      });
       await room.join({ url: access.url, token: access.meetingToken, userName: "Participante" });
       if (!current()) return;
       window.clearTimeout(timeout.current);
@@ -118,13 +130,32 @@ export function GuestRoom({ enabled, notice, noticeHash }: Props) {
   }
 
   const inRoom = phase === "starting" || phase === "room";
-  return <MaryRoom portrait={!inRoom} action={inRoom &&
+  return <MaryRoom organization={enabled ? "Billion Insurance Group" : undefined} portrait={!inRoom} action={inRoom &&
     <button type="button" className={styles.leave} onClick={() => void leave()}>Encerrar chamada</button>}>
     <span className={styles.eyebrow}>Mary · Assistente de IA</span>
     {inRoom ? (
       <>
         <h1 className={styles.videoTitle} role="status">{phase === "starting" ? "Preparando sua videochamada…" : "Sala de atendimento"}</h1>
-        <div className={styles.video} ref={frame} />
+        <div className={styles.consultation}>
+          <div className={styles.video} ref={frame} />
+          {phase === "room" && following !== "closed" && slide && (
+            <aside className={styles.visualAid} aria-label="Apresentação de seguro de vida">
+              <label htmlFor="life-topic">Acompanhe a apresentação</label>
+              <select id="life-topic" value={selected ?? ""} onChange={e => setSelected(e.target.value || null)}>
+                <option value="">Acompanhar a Mary</option>
+                {billionSlides.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+              </select>
+              <div aria-live="polite" aria-atomic="true">
+                <h2>{slide.title}</h2>
+                <p>{slide.subtitle}</p>
+                <ul>{slide.bullets?.map(line => <li key={line}>{line}</li>)}</ul>
+                <p className={styles.reflection}>{slide.note}</p>
+              </div>
+              {selected && <button type="button" onClick={() => setSelected(null)}>Voltar a acompanhar a Mary</button>}
+            </aside>
+          )}
+          {following === "closed" && <p role="status">A conversa terminou. Use “Encerrar chamada” para sair da sala.</p>}
+        </div>
       </>
     ) : phase === "ready" && enabled ? (
       <>

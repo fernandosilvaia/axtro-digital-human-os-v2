@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 import styles from "./room.module.css";
 
-export function MaryRoom({ children, demo = false, portrait = true, action }: {
-  children: ReactNode; demo?: boolean; portrait?: boolean; action?: ReactNode;
+export function MaryRoom({ children, demo = false, portrait = true, action, organization }: {
+  children: ReactNode; demo?: boolean; portrait?: boolean; action?: ReactNode; organization?: string | undefined;
 }) {
   return (
     <main className={styles.room} id="conteudo">
       <header className={styles.bar}>
         <div className={styles.identity}>
-          <a href="/" aria-label="Axtro, página inicial"><span className="brand-mark" aria-hidden="true">A</span>Axtro</a>
+          {organization ? <strong className={styles.organization}>{organization}</strong> :
+            <a href="/" aria-label="Axtro, página inicial"><span className="brand-mark" aria-hidden="true">A</span>Axtro</a>}
           <span>Seguro de vida</span>
         </div>
         {action}

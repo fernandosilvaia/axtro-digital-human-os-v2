@@ -1,5 +1,6 @@
 {
   "schema_version": "2.0.0",
+  "conversationId": "synthetic-appointment",
   "url": "https://tavus.daily.co/synthetic",
   "meetingToken": "synthetic-only-fixture"
 }

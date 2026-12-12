@@ -23,11 +23,12 @@ import type { TextGenerationToolCall } from "@axtro/provider-openrouter";
 import { offeredBrainToolNames } from "./brain-tools.ts";
 import { promptLanguageFor, type BrainLanguage, type SpokenLanguage } from "./metodo-silva.ts";
 import { lifePathForParticipant, runBrainChatCompletion, type BrainKnowledgeMatch, type CloserVertical, type ContextFitReport } from "./chat-completion-core.ts";
-import { lifeStopReply } from "./life-insurance.ts";
+import { explainLifeChoice, lifeStopReply } from "./life-insurance.ts";
 import { hashBrainSecret } from "./secret.ts";
-import { parseTavusChatRequest, TavusRequestParseError } from "./tavus-request.ts";
+import { parseTavusChatRequest, TavusRequestParseError, TOOL_RESULT_PREFIX } from "./tavus-request.ts";
 
 export interface ResolvedBrainAgent {
+  readonly billionAppointment?: true;
   readonly tenantId: string;
   readonly agentId: string;
   readonly agentName: string;
@@ -187,6 +188,13 @@ export async function runAuthenticatedBrainTurn(
       guardrailFlags: ["li_declined"],
       toolCalls: [],
     };
+  }
+
+  if (agent.closerVertical === "life_insurance_qualification" && agent.agentName === "Mary"
+    && agent.billionAppointment && !parsed.lastTurnIsToolResult) {
+    const earlier = parsed.history.filter(t => t.role === "user" && !t.content.trimStart().startsWith(TOOL_RESULT_PREFIX));
+    const reply = explainLifeChoice(parsed.userMessage, earlier.map(t => t.content), agent.spokenLanguage ?? agent.language ?? "portuguese");
+    if (reply) return { reply, degraded: false, guardrailFlags: [], toolCalls: [] };
   }
 
   // Teto de gasto ANTES de qualquer geração paga (auditoria 2026-08-02: o

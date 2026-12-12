@@ -9,7 +9,7 @@ import {
   beginProviderEffect, commitProviderEffectOrCompensate, compensateCommittedProviderEffect,
   fenceProviderFailure, paidEffectIntentKey, providerCorrelationLabel, releaseProviderEffect,
 } from "../paid-effects/index.ts";
-import { maryPresentation } from "../presentation/life-deck.ts";
+import { billionLifePresentation } from "../presentation/life-deck.ts";
 import {
   admitPortalChannel, assertPortalProviderDispatchActive, bindPortalProviderChannel,
   type PortalChannelConsentConfirmation,
@@ -33,7 +33,7 @@ export async function dispatchMaryVideo(
   let correlation: string | null = null;
   try {
     const port = createTavusVideoConversationPort({ apiKey });
-    const { greeting, context } = maryPresentation("portuguese");
+    const { greeting, context } = billionLifePresentation();
     const { tenant_id: tenantId, agent_id: agentId, invitation_id: commandId } = receipt;
     const admission = await admitPortalChannel({
       tenantId, agentId, commandId, externalRef: commandId, channel: "tavus_video",
@@ -89,7 +89,7 @@ export async function dispatchMaryVideo(
       && conversationUrl.length <= 512 && /^https:\/\/tavus\.daily\.co\/[A-Za-z0-9_-]+$/.test(conversationUrl)
       && typeof meetingToken === "string" && /^[A-Za-z0-9_.-]{16,8192}$/.test(meetingToken)
       && !conversationUrl.includes(meetingToken)
-      ? { schema_version: "2.0.0", url: conversationUrl, meetingToken } : null;
+      ? { schema_version: "2.0.0", conversationId, url: conversationUrl, meetingToken } : null;
     stage = "commit";
     // This helper owns cleanup on commit failure. Never terminate twice.
     await commitProviderEffectOrCompensate(

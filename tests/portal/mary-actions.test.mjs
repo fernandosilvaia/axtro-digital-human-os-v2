@@ -28,6 +28,7 @@ const load = new vm.Script(`(function (exports, require, process) { ${compiled.o
 function fixture(options = {}) {
   const calls = [];
   const env = {
+    BILLION_INSURANCE_TENANT_ID: sample.tenant_id,
     MARY_VIDEO_ENABLED: "true", MARY_VIDEO_TENANT_ID: sample.tenant_id, MARY_VIDEO_AGENT_ID: agent,
     MARY_VIDEO_PERSONA_ID: "pfixture", PORTAL_RUNTIME_BRIDGE_ENABLED: "true",
     TAVUS_API_KEY: "synthetic-only", OPENROUTER_API_KEY: "synthetic-only", PORTAL_PUBLIC_URL: origin, ...options.env,
@@ -105,6 +106,7 @@ test("Only an eligible tenant admin can issue a time-bounded link, storing the h
   assert.equal(JSON.stringify(f.calls).includes(secret), false);
   assert.equal(f.by("service").length, 0);
   for (const options of [
+    { env: { BILLION_INSURANCE_TENANT_ID: undefined } }, { env: { BILLION_INSURANCE_TENANT_ID: sample.sponsor_actor_id } },
     { overview: { tenant: { id: sample.sponsor_actor_id } } }, { overview: { role: "operator" } },
     { env: { PORTAL_PUBLIC_URL: "https://unknown.invalid" } }, { limited: "mary:issue" },
     { fail: "mary_issue_invitation" }, { userReceipt: { success: true } },

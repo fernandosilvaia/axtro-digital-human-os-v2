@@ -1,5 +1,15 @@
 # Progresso de implementação
 
+## Consulta da Billion Insurance Group em 2026-12-12
+
+Início de `LIFE-03` após `LIFE-02` em 245bed3, árvore limpa e nove verificações iniciais aprovadas. A referência do cliente é a conversa ao vivo da Aurora. Escopo no canal de vídeo já existente, apresentação contextual e comparação assistida, sem alterar a persona institucional. Encerrar com replay da sala e das proteções, revisão em navegador, regressão e registro dos limites de ativação.
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-03` | Life | done | Sala privada da Billion Insurance Group, nove telas acompanhando a fala de Mary, seleção manual e comparação conforme prioridades declaradas | `LIFE-02` | [Guia e capturas](docs/operations/MARY_VIDEO.md), D-V2-202. Chrome em quatro larguras com vídeo simulado e 17 testes públicos. Passaram build, tipos do portal, lint, 2504 testes Node e 84 Python. |
+
+Entrega local. A definição de IUL permanece visível mesmo quando termina com uma pergunta sobre custos. Replay de eventos fora de ordem, recusa e troca de tema. Sem ativação externa, migração hospedada ou uso de avatar pago. Para ativação, comprovar suporte ao consentimento apenas essencial, configurar a identidade da Billion, validar mídia e revisar o fluxo com o responsável licenciado.
+
 ## Mary, atendimento em vídeo em 2026-12-12
 
 Início de `LIFE-02` após `LIFE-01`. Base limpa em a78228e, nove verificações iniciais passaram. Escopo restrito à apresentação agendada, entrada individual e ensaio local da assistente de IA. Sem ativação externa.

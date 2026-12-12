@@ -10,6 +10,11 @@
       "type": "string",
       "const": "2.0.0"
     },
+    "conversationId": {
+      "type": "string",
+      "description": "Provider correlation for room events only. Never an authorization credential.",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{2,64}$"
+    },
     "url": {
       "type": "string",
       "maxLength": 512,
@@ -24,6 +29,7 @@
   },
   "required": [
     "schema_version",
+    "conversationId",
     "url",
     "meetingToken"
   ]

@@ -118,7 +118,7 @@ async function invokeBrain({ env = {}, name: agentName = "Synthetic", video = { 
     ["@/lib/brain/chat-completion-core",{parseCloserVertical,contextWasTrimmed}],
     ["@/lib/brain/vertical-override",{applyVerticalOverride}],
     ["@/lib/brain/completion-stream",{buildCompletionStream:(reply)=>new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({choices:[{delta:{content:reply}}]})}\n\n`));controller.close();}})}],
-    ["@/lib/brain/handle-chat-request",{...chat,handleBrainChatRequest:async(_req,deps)=>{const rows=await deps.retrieveKnowledge(tenant,input.queryText);assert.equal(rows.length,expectedMatches);return {reply:"Synthetic reply",degraded:false,guardrailFlags:[],toolCalls:[],contextFit:{knowledge:{offered:4,used:1},perception:"trimmed",providerContext:"none",history:{offered:6,kept:2}}};}}],
+    ["@/lib/brain/handle-chat-request",{...chat,handleBrainChatRequest:async(_req,deps)=>{h.profile=await deps.resolveConfig();const rows=await deps.retrieveKnowledge(tenant,input.queryText);assert.equal(rows.length,expectedMatches);return {reply:"Synthetic reply",degraded:false,guardrailFlags:[],toolCalls:[],contextFit:{knowledge:{offered:4,used:1},perception:"trimmed",providerContext:"none",history:{offered:6,kept:2}}};}}],
     ["@/lib/ai-budget/reservations",{...budget,configuredOpenRouterGenerationModel:()=>"openai/gpt-4.1-mini"}],
     ["@/lib/brain/knowledge-retrieval",{retrieveBrainKnowledge}],
     ["@/lib/http/read-bounded-body",{readBoundedTextBody:async()=>({ok:true,text:JSON.stringify({messages:[{role:"user",content:input.queryText}]})})}],
@@ -253,6 +253,14 @@ test("Mary remains pinned to her regulated profile while draining, without affec
     assert.equal(h.embeddings(), 0);
   }
   assert.equal((await invokeBrain({ env, video })).result.status, 503);
-  assert.equal((await invokeBrain({ env, video, name: "Mary" })).result.status, 200);
+  const generic = await invokeBrain({ env, video, name: "Mary" });
+  assert.equal(generic.result.status, 200);
+  assert.equal(generic.h.profile.billionAppointment, undefined);
+  const branded = await invokeBrain({ env: {...env, BILLION_INSURANCE_TENANT_ID:tenant}, video, name:"Mary" });
+  assert.equal(branded.h.profile.tenantName, "Billion Insurance Group");
+  assert.equal(branded.h.profile.billionAppointment, true);
+  const other = await invokeBrain({ env: {...env, BILLION_INSURANCE_TENANT_ID:"other"}, video, name:"Mary" });
+  assert.equal(other.h.profile.tenantName, "Synthetic");
+  assert.equal(other.h.profile.billionAppointment, undefined);
   assert.equal((await invokeBrain({ env: { ...env, MARY_VIDEO_TENANT_ID: "different" } })).result.status, 200);
 });

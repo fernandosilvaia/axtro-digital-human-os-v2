@@ -2,7 +2,7 @@ import { isUuidV7 } from "@axtro/domain";
 
 export const MARY_DISCLOSURE = {
   version: "mary-life-pt-v1",
-  title: "Mary é uma assistente de inteligência artificial.",
+  title: "Mary é a assistente de inteligência artificial da Billion Insurance Group.",
   detail: "A videochamada usa Tavus e Daily por até 10 minutos. A IA processa o texto da conversa via OpenRouter. Mary explica seguros de vida. Cotações, recomendações pessoais e contratação ficam com um agente licenciado. Evite informar documentos, dados médicos ou bancários.",
   purposes: {
     disclosure: "Entendi que vou conversar com uma IA.",
@@ -21,6 +21,7 @@ export function maryConfig(env: NodeJS.ProcessEnv) {
   const personaId = env.MARY_VIDEO_PERSONA_ID;
   const apiKey = env.TAVUS_API_KEY?.trim();
   if (env.MARY_VIDEO_ENABLED !== "true" || env.PORTAL_FAKE_PROVIDERS?.trim() === "1"
+    || tenantId !== env.BILLION_INSURANCE_TENANT_ID
     || env.PORTAL_RUNTIME_BRIDGE_ENABLED !== "true" || !env.OPENROUTER_API_KEY?.trim()
     || !isUuidV7(tenantId) || !isUuidV7(agentId) || !personaId || !/^[a-z0-9]{6,64}$/.test(personaId)
     || !apiKey || apiKey.length < 10) return null;

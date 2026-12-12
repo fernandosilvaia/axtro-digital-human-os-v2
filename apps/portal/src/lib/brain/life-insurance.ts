@@ -172,6 +172,51 @@ const rebookOffer = /\b(?:(?:vou|vamos|posso|podemos) (?:marcar|agendar|reagenda
 
 const unsupportedHandoff = /\b(?:encaminhei|cadastrei|registrei|agente vai (?:retornar|te ligar|ligar|entrar em contato)|(?:a|an|the) agent will (?:call|contact|reach)|i(?:'ve| have)? (?:already |just )?(?:registered|forwarded)|el agente (?:le llamara|se comunicara)|he enviado|ya (?:registre|transferi))\b/;
 
+// A decisão individual exige revisão. Só o tema da fala do participante seleciona a resposta.
+// O texto livre nunca é interpolado, registrado ou usado para definir elegibilidade.
+export function explainLifeChoice(question: string, earlier: readonly string[], language: SpokenLanguage): string | null {
+  const key = (s: string) => normalized(s).replace(/[^a-z0-9]+/g, " ").trim();
+  const current = key(question);
+  if (!/\b(?:qual (?:\w+ ){0,5}(?:melhor|ideal|recomenda|escolho|mais sentido|mais indicado)|(?:o )?que (?:voce )?(?:me )?recomenda|(?:term(?: life)?|iul) (?:e |seria )?(?:melhor|ideal) (?:pra|para) mim|which (?:\w+ ){0,4}(?:best|better|recommend|choose|right for me)|what (?:do|would) you recommend|cual (?:\w+ ){0,4}(?:mejor|conviene|recomienda\w*|elijo)|que me recomienda\w*)\b/.test(current)) return null;
+  const answers = {
+    time: {
+      portuguese: "O Term Life cobre um prazo definido. O IUL pode durar mais, se o saldo e os pagamentos sustentarem os custos. Depois desse prazo, o que ainda precisaria de proteção?",
+      english: "Term Life covers a set period. IUL can last longer if funding covers the costs. What would still need protection after that period?",
+      spanish: "Term Life cubre un plazo definido. El IUL puede durar más si los fondos cubren los costos. ¿Qué necesitaría protección después de ese plazo?",
+    },
+    ongoing: {
+      portuguese: "Para comparar a proteção no longo prazo, vale olhar o custo de renovar o Term Life e o risco de o IUL perder a cobertura se faltar saldo. Quer ver o que conferir na ilustração da seguradora?",
+      english: "For a long-term comparison, check renewal costs for Term Life and the risk of IUL lapsing if funds fall short. Would you like to review what to look for in an illustration?",
+      spanish: "A largo plazo, compare el costo de renovar Term Life y el riesgo de perder la cobertura del IUL si faltan fondos. ¿Quiere revisar qué buscar en la ilustración?",
+    },
+    budget: {
+      portuguese: "Para o orçamento, compare a mesma proteção ao longo do tempo. A renovação do Term Life pode custar mais e o IUL pode exigir pagamentos adicionais. Por quanto tempo essa proteção faria falta?",
+      english: "Compare the same protection over time. Term Life may cost more at renewal and IUL may require additional payments. How long would you need protection?",
+      spanish: "Compare la misma protección a lo largo del tiempo. Renovar Term Life puede costar más y el IUL puede requerir pagos adicionales. ¿Por cuánto tiempo necesitaría protección?",
+    },
+    existing: {
+      portuguese: "Antes de pensar em trocar de seguro, revise a apólice atual com um agente licenciado. Que necessidade ainda fica descoberta?",
+      english: "Before considering a change, review your current policy with a licensed agent. What need is still uncovered?",
+      spanish: "Antes de considerar un cambio, revise su póliza con un agente autorizado. ¿Qué necesidad queda sin cubrir?",
+    },
+    open: {
+      portuguese: "Um agente licenciado pode avaliar qual opção se ajusta ao seu caso. Para comparar Term Life e IUL, a necessidade de proteção tem data para acabar ou pode continuar por toda a vida?",
+      english: "A licensed agent can evaluate personal options. To compare Term Life and IUL, does the need have an end date or could it last a lifetime?",
+      spanish: "Un agente autorizado puede evaluar sus opciones. Para comparar Term Life e IUL, ¿la necesidad tiene fecha de fin o podría durar toda la vida?",
+    },
+  };
+  const signals = [current, ...earlier.slice(-8).reverse().map(key)];
+  for (const line of signals) {
+    // Ask again instead of treating a correction as a goal or reviving an earlier assumption.
+    if (/\b(?:nao (?:tenho|possuo|quero|preciso)|no (?:tengo|quiero|necesito)|(?:do not|don t|no longer) (?:have|want|need))\b/.test(line)) return answers.open[language];
+    if (/\b(?:ja tenho (?:um )?seguro|minha apolice|trocar de seguro|already have (?:life )?insurance|my policy|ya tengo seguro|mi poliza)\b/.test(line)) return answers.existing[language];
+    if (/\b(?:vida toda|toda (?:a |mi )?vida|longo prazo|vitalici\w*|lifelong|whole life|for life|lifetime|de por vida|largo plazo)\b/.test(line)) return answers.ongoing[language];
+    if (/\b(?:hipoteca|financiamento|mortgage|(?:por|daqui a|durante|mais|for|another|next|otros|faltam|restam) \d{1,2} (?:anos|years)|ate (?:os |meus )?filhos|until (?:my |the )?kids)\b/.test(line)) return answers.time[language];
+    if (/\b(?:orcamento|mensalidade|renda variavel|budget|afford\w*|presupuesto|mensualidad)\b/.test(line)) return answers.budget[language];
+  }
+  return answers.open[language];
+}
+
 // Sem ações externas na apresentação de Mary, mesmo quando o pedido vem da pessoa.
 export function maryCoaching(language: BrainLanguage): string {
   return language === "english"

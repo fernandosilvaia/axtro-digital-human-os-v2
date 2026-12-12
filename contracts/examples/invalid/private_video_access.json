@@ -1,5 +1,6 @@
 {
   "schema_version": "2.0.0",
   "url": "https://tavus.daily.co/synthetic",
-  "meetingToken": ""
+  "conversationId": "bad/room",
+  "meetingToken": "synthetic-only-fixture"
 }

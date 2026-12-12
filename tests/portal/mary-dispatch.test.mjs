@@ -145,8 +145,10 @@ test("Mary grants one visitor admission before reservation, binds the room and p
   assert.equal(request.pal_id, "pfixture");
   assert.equal(Object.hasOwn(request, "persona_id"), false);
   assert.equal(Object.hasOwn(request, "replica_id"), false);
-  assert.equal(request.custom_greeting, deck.maryPresentation("portuguese").greeting);
-  assert.equal(request.conversational_context, deck.maryPresentation("portuguese").context);
+  assert.equal(request.custom_greeting, deck.billionLifePresentation().greeting);
+  assert.match(request.custom_greeting, /assistente de IA da Billion Insurance Group/);
+  assert.doesNotMatch(deck.maryPresentation("portuguese").greeting, /Billion/);
+  assert.equal(request.conversational_context, deck.billionLifePresentation().context);
   assert.deepEqual(request.properties.languages, ["pt"]);
   assert.equal(request.properties.max_call_duration, 600);
   assert.match(request.callback_url, /capability=/);

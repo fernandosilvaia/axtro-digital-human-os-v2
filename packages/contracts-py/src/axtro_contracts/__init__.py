@@ -958,6 +958,7 @@ class PreCallBriefing(TypedDict):
 # Source: contracts/schemas/private_video_access.schema.json; schema: https://schemas.axtro.ai/v2/private_video_access.schema.json; version: 2.0.0.
 class PrivateVideoAccess(TypedDict):
     schema_version: Literal['2.0.0']
+    conversationId: str
     url: str
     meetingToken: str
 
@@ -1633,7 +1634,7 @@ CONTRACT_METADATA: dict[str, dict[str, str]] = {
   "PrivateVideoAccess": {
     "schema_id": "https://schemas.axtro.ai/v2/private_video_access.schema.json",
     "schema_version": "2.0.0",
-    "source_hash": "d90e0735e2fc18c607eb64b650069fce633adeed221f181f38b782d19b4d5608",
+    "source_hash": "f0452cbcb96ea116701091df6b6677fbd94385c0aa4a15f7e7196a9d90d19e87",
     "source_schema": "contracts/schemas/private_video_access.schema.json"
   },
   "ProviderCapability": {

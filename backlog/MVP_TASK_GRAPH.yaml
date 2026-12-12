@@ -31,8 +31,21 @@ milestones:
     exit_gate: QA-01
   Life:
     name: Scheduled life insurance presentation
-    exit_gate: LIFE-02
+    exit_gate: LIFE-03
 tasks:
+  - id: LIFE-03
+    milestone: Life
+    title: Billion Insurance Group guided presentation in the live video room
+    lane: quality
+    dependencies: [LIFE-02]
+    objective: Adapt the existing live video experience to needs discovery and a balanced insurance comparison.
+    primary_files: [apps/portal/src/app/atendimento/mary/, apps/portal/src/components/mary/, apps/portal/src/app/api/brain/, apps/portal/src/lib/brain/, apps/portal/src/lib/closers/, apps/portal/src/lib/presentation/, contracts/, packages/contracts-ts/src/generated.ts, packages/contracts-py/src/axtro_contracts/__init__.py, tests/portal/, docs/operations/, artifacts/qa-2026-12-12/, PROGRESS.md]
+    acceptance:
+      - Dedicated Billion introduction and needs-led comparison without sales tools or individual recommendation
+      - No change of identity for other tenants or the institutional presenter
+      - Accompany the existing private video with curated slides, manual override and bounded event replay
+      - No storage of raw speech or calls to live providers for local verification
+    tests: [private access contract, guest room replay, insurance speech, browser fixture, regression]
   - id: LIFE-02
     milestone: Life
     title: Mary, a customer-facing scheduled life insurance video closer

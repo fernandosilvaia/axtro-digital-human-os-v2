@@ -5,6 +5,8 @@ import vm from "node:vm";
 import ts from "typescript";
 import {sha256Canonical} from "../../packages/domain/dist/index.js";
 import {MARY_DISCLOSURE as notice} from "../../apps/portal/src/lib/closers/mary-policy.ts";
+import * as presentation from "../../apps/portal/src/lib/presentation/billion-life.ts";
+import { maryTurn } from "../../apps/portal/src/lib/presentation/mary-guide.ts";
 
 const read = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 const access = JSON.parse(read("contracts/examples/valid/private_video_access.json"));
@@ -64,6 +66,7 @@ function harness(options = {}) {
   };
   const jsx = (type, props) => typeof type === "function" ? type(props) : {type, props};
   const require = name => {
+    if (name === "@/lib/presentation/billion-life") return presentation;
     if (name === "react") return react;
     if (name === "react/jsx-runtime") return {jsx, jsxs: jsx, Fragment: "fragment"};
     if (name === "@/components/mary/room.module.css") return {default: {}};
@@ -97,7 +100,9 @@ function harness(options = {}) {
   state.check = (i, checked = true) => state.inputs()[i].props.onChange({target: {checked}});
   state.click = name => { const button = state.button(name); assert.ok(button && !button.disabled); button.onClick(); render(); };
   state.enter = async () => { purposes.forEach((_, i) => state.check(i)); state.click("Entrar na videochamada"); await flush(); };
-  state.emit = name => (daily.get(name) ?? listeners.get(name))?.();
+  state.emit = (name, event) => (daily.get(name) ?? listeners.get(name))?.(event);
+  state.select = value => render().find(node => node?.type === "select").props.onChange({ target: { value } });
+  state.title = () => render().find(node => node?.type === "h2")?.props.children;
   state.unmount = () => { mounted = false; cleanup(); };
   render();
   assert.deepEqual(state.urls, options.hash === "" ? [] : [pathname]);
@@ -229,6 +234,7 @@ test("Mary denies access without joining, blocks untrusted room data and compens
   await denied.enter(); denied.unmount(); await flush();
   assert.deepEqual([denied.imports, denied.stops.length, denied.timers.size], [0, 0, 0]);
   for (const changes of [
+    {conversationId: undefined}, {conversationId: "bad/room"}, {conversationId: [access.conversationId]},
     {schema_version: "unknown"}, {url: "https://example.invalid/room"}, {url: access.url + "?t=" + access.meetingToken},
     {url: access.url + access.meetingToken}, {url: access.url + "a".repeat(512)}, {url: [access.url]},
     {meetingToken: ""}, {meetingToken: [access.meetingToken]}, {meetingToken: "a".repeat(8193)},
@@ -244,4 +250,47 @@ test("Mary denies access without joining, blocks untrusted room data and compens
     assert.equal(h.frames, h.destroys); assert.deepEqual(h.stops, [stopKey]);
     assert.equal(h.timers.size, 0);
   }
+});
+
+test("Billion video follows the current presenter, keeps manual choice and drops replay or unsolicited text", async () => {
+  const h = harness();
+  assert.match(h.text(), /Billion Insurance Group/);
+  await h.enter();
+  const send = (seq, speech, patch = {}, role = "pal") => h.emit("app-message", { data: {
+    message_type: "conversation", event_type: "conversation.utterance", conversation_id: access.conversationId,
+    turn_idx: 2, seq, properties: { role, speech }, ...patch,
+  }});
+  assert.equal(h.title(), "O que você quer proteger?");
+  send(8, maryTurn("IUL").speech);
+  assert.equal(h.title(), "Vida universal indexada (IUL)");
+  send(10, "Term Life");
+  assert.equal(h.title(), "Term Life");
+  for (const patch of [{conversation_id:"other"}, {event_type:"conversation.tool_call"}, {properties:null},
+    {message_type:"unknown"}, {turn_idx:1}, {seq:10}, {seq:9}, {seq:NaN}, {seq:undefined}]) send(11, "IUL", patch);
+  send(11, "IUL", {}, "replica");
+  send(12, "IUL", {}, "user");
+  send(11, "IUL");
+  send(13, "IUL" + "a".repeat(5000));
+  assert.equal(h.title(), "Term Life");
+  h.select("life-renewal");
+  send(14, "IUL <script>secret</script>");
+  assert.equal(h.title(), "Quando o prazo termina");
+  h.click("Voltar a acompanhar a Mary");
+  assert.equal(h.title(), "Vida universal indexada (IUL)");
+  assert.doesNotMatch(h.text(), /script|secret/);
+  send(15, "No Term Life e no IUL");
+  assert.equal(h.title(), "Compare a mesma necessidade");
+  send(16, "O piso do crédito de juros");
+  assert.equal(h.title(), "E se os juros forem baixos?");
+  send(17, "A ilustração da seguradora");
+  assert.equal(h.title(), "Como ler a ilustração");
+  send(18, "Entendi. Vamos encerrar por aqui.");
+  send(19, "Term Life");
+  assert.equal(h.title(), undefined);
+  assert.match(h.text(), /para sair da sala/);
+  assert.deepEqual(h.stops, []);
+  h.click("Encerrar chamada"); await flush();
+  send(20, "IUL");
+  assert.equal(h.title(), undefined);
+  assert.deepEqual(h.stops, [stopKey]);
 });

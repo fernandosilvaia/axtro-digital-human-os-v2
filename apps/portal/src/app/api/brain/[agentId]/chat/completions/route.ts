@@ -123,7 +123,8 @@ async function resolveConfig(secretHash: string): Promise<ResolvedBrainAgent | n
   // só sobe `metodo_silva` (ver vertical-override.ts).
   const closerVertical = applyVerticalOverride(parseCloserVertical(videoConfig?.closer_vertical), record.agent_id, process.env.BRAIN_VERTICAL_OVERRIDES);
   // Keep the regulated fence during drain, even after new invitations are disabled.
-  if (record.tenant_id === process.env.MARY_VIDEO_TENANT_ID && record.agent_id === process.env.MARY_VIDEO_AGENT_ID
+  const appointment = record.tenant_id === process.env.MARY_VIDEO_TENANT_ID && record.agent_id === process.env.MARY_VIDEO_AGENT_ID;
+  if (appointment
     && (record.agent_name !== "Mary" || closerVertical !== "life_insurance_qualification"
       || videoConfig?.language !== "portuguese" || !process.env.MARY_VIDEO_PERSONA_ID
       || videoConfig.tavus_persona_id !== process.env.MARY_VIDEO_PERSONA_ID)) {
@@ -134,7 +135,8 @@ async function resolveConfig(secretHash: string): Promise<ResolvedBrainAgent | n
     tenantId: record.tenant_id,
     agentId: record.agent_id,
     agentName: record.agent_name,
-    tenantName: record.tenant_name,
+    ...(appointment && record.tenant_id === process.env.BILLION_INSURANCE_TENANT_ID
+      ? { tenantName: "Billion Insurance Group", billionAppointment: true as const } : { tenantName: record.tenant_name }),
     enabled: true,
     ...languages,
     closerVertical,

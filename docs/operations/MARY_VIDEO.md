@@ -2,6 +2,18 @@
 
 Versão local de 12/12/2026. [Decisão de arquitetura](../adr/ADR-052-mary-life-appointments.md) e [auditoria anterior](AUDITORIA_CLOSER_2026-12-12.md).
 
+## Consulta da Billion Insurance Group
+
+O modelo de conversa vem da [apresentação da Aurora](https://www.youtube.com/watch?v=3k__f0lb8CA&t=80s). Mary começa perguntando o que o cliente quer proteger, confirma o que entendeu e apresenta um tema de cada vez. A persona institucional permanece separada. Veja o ensaio no [computador](../../artifacts/qa-2026-12-12/18-billion-video.png) e no [celular](../../artifacts/qa-2026-12-12/19-billion-mobile.png). Essas capturas mostram uma foto e falas simuladas. O vídeo remoto requer uma sessão privada autorizada.
+
+Se o cliente perguntar qual produto é melhor para ele, Mary compara as condições a verificar. Para uma hipoteca, por exemplo, pergunta o que ainda precisaria de proteção depois da quitação. Se a pessoa já tem seguro, propõe revisar o que está descoberto. Sem um objetivo claro, pergunta pelo prazo. A seleção local considera a pergunta e até oito falas anteriores do participante. Não calcula elegibilidade, indica seguradora ou efetua venda.
+
+Na videochamada, nove telas em português cobrem abertura, necessidades, Term Life, renovação, IUL, custos, comparação, ilustração e próximos passos. O painel acompanha o tema reconhecido ao fim de cada fala de Mary. **Acompanhe a apresentação** também permite escolher uma tela e depois **Voltar a acompanhar a Mary**. Sem eventos reconhecidos a seleção manual continua disponível.
+
+O navegador recebe [eventos de fala](https://docs.tavus.io/sections/event-schemas/conversation-utterance) via [mensagens da sala](https://docs.tavus.io/sections/conversational-video-interface/interactions-protocols/overview). O painel confere conversa e sequência, descarta atrasos e usa só material local. O painel não guarda a fala, executa ações ou registra transcrição. A persistência pelo serviço da sala é independente. Publicar a interface e o servidor juntos, pois o contrato privado de entrada passou a exigir `conversationId`. A correlação não concede acesso. Não há nova migração nesta etapa.
+
+**Bloqueio de ativação para clientes.** O fluxo herdado exige os seis aceites. Antes de ativar, oferecer a chamada essencial sem as finalidades adicionais, de acordo com o artigo 5 da [Constituição](../../ARCHITECTURE_CONSTITUTION.md). Comprovar no provedor e no histórico que gravação, transcrição persistida e análises recusadas estão desativadas. Apenas liberar o botão deixaria o tratamento de dados divergente do consentimento.
+
 ## Como experimentar
 
 1. Na [página inicial](../../artifacts/qa-2026-12-12/10-inicio-1280.png), selecione **Simular com Mary**. O atalho **Conhecer Mary** abre a mesma rota `/demo/mary` no portal logado.
@@ -40,11 +52,13 @@ A revisão dos produtos se baseou no [guia de seguro de vida do Texas](https://w
 
 1. Validar a migração aditiva [0081](../../database/supabase-only/0081_mary_video_invitations.sql) no destino autorizado e conferir isolamento, retenção e prontidão do canal. Nenhuma migração hospedada foi feita nesta entrega.
 2. Vincular pelo processo de provisionamento do portal uma persona própria com rosto e voz autorizados. A identidade visual da simulação não cria o avatar remoto. Na sala privada o adaptador envia o identificador configurado em `pal_id`. Confirmar um PAL com rosto associado, sem ferramentas comerciais nem memória compartilhada entre clientes. Configurar o cérebro autenticado em `/api/brain/<agentId>/chat/completions` e conferir que cada turno chega ao perfil correto.
-3. Na conta permitida, conferir agente ativo com nome exato Mary, vertical `life_insurance_qualification`, idioma `portuguese` e cérebro habilitado. Fixar `MARY_VIDEO_TENANT_ID`, `MARY_VIDEO_AGENT_ID` e `MARY_VIDEO_PERSONA_ID` no servidor. Verificar origem HTTPS permitida em `PORTAL_PUBLIC_URL`, acesso de serviço ao banco, callback, limites de orçamento, Tavus e OpenRouter. Manter as credenciais fora do navegador.
+3. Na conta permitida, conferir agente ativo com nome exato Mary, vertical `life_insurance_qualification`, idioma `portuguese` e cérebro habilitado. Fixar `BILLION_INSURANCE_TENANT_ID` e `MARY_VIDEO_TENANT_ID` no mesmo identificador verificado da empresa, além de `MARY_VIDEO_AGENT_ID` e `MARY_VIDEO_PERSONA_ID` no servidor. Divergência bloqueia novas entradas. Verificar origem HTTPS permitida em `PORTAL_PUBLIC_URL`, acesso de serviço ao banco, callback, limites de orçamento, Tavus e OpenRouter. Manter as credenciais fora do navegador.
 4. Após autorização do piloto, verificar `PORTAL_RUNTIME_BRIDGE_ENABLED=true`, provedores simulados desligados e só então `MARY_VIDEO_ENABLED=true`. A aplicação inicia com emissão e entrada reais desligadas. Desativar essa última opção suspende novas entradas. Preservar a identidade configurada, o acesso de encerramento e a conciliação até esvaziar as salas.
 5. Fazer uma sessão interna autorizada com participante fictício. Confirmar bloqueio de acesso direto sem credencial, ligação do cérebro, declaração de IA, primeira fala, interrupções, sincronismo labial, desligamento, transcrição e custo. Verificar a política de retenção e impedir exposição de dados em logs. Suspender se faltar prova, houver resposta indevida ou a transferência para atendimento licenciado estiver indefinida.
 
 ## Evidência local
+
+* LIFE-03 passou em Chrome com a sala simulada nas larguras 320, 390, 834 e 1280 px. Verificados Term Life, IUL, custos, comparação para hipoteca, escolha manual, retomada e encerramento, sem requisições externas. A primeira execução revelou troca prematura na definição do IUL quando Mary antecipava o assunto de custos. Correção coberta por replay. Confirmar eventos reais, latência e sincronismo antes do piloto.
 
 * Chrome com Playwright e axe, 17 testes públicos no build otimizado e 23 no ambiente isolado do portal. A suíte interna registrou 101 interações sem erros de página ou requisições externas observadas. O histórico da conta de teste estava vazio. Não houve inspeção de uma conversa real.
 * Em telas de 390 e 1280 pixels, revisão das páginas públicas, painel, agentes, testes, conhecimento, conversas e configurações. O arquivo offline também passou em 320, 768, 820 e 1536 pixels. A voz do teste foi simulada. Nenhum desses resultados mede a latência de áudio ou qualidade do provedor.

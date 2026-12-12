@@ -43,6 +43,14 @@ export function maryPresentation(language: LifeDeckLanguage) {
   return { greeting, context: LIFE_PRESENTATION[language].context + " " + style };
 }
 
+// Only the server-pinned appointment can use this brand. Other Mary agents retain their own identity.
+export function billionLifePresentation() {
+  return {
+    greeting: "Oi, eu sou a Mary, assistente de IA da Billion Insurance Group. Podemos parar quando quiser. O que você gostaria de proteger com esse seguro?",
+    context: maryPresentation("portuguese").context + " Atendimento agendado da Billion Insurance Group. Já se apresentou. Escute a prioridade e confirme o que entendeu antes de explicar. Se houver ruído, peça para repetir só a parte perdida. O cliente pode acompanhar os temas ao lado do vídeo. Não afirme que está vendo a tela dele.",
+  };
+}
+
 // Conteúdo educativo dos EUA. Referências de consumo em TDI Life Insurance
 // Guide, NCUA Typical Life Insurance e NAIC Life Insurance Illustrations.
 // Os nomes pertencem à tela. Nunca entram nas instruções da persona.
