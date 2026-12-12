@@ -164,7 +164,19 @@ export function lifeVideoPath(userTurns: readonly string[]): LifeVideoPath {
   return path;
 }
 
+export function maryReviewReply(input: string, language: SpokenLanguage): string | null {
+  const text = normalized(input);
+  if (/\b(?:nao|nunca|no|not|don't|never|talvez|maybe|se|if|si|mas|but|pero)\b/.test(text)) return null;
+  if (!/^(?:eu |agora )?(?:quero (?:contratar|comprar|fechar|seguir|avancar|falar com (?:um |o )?agente|(?:uma )?cotacao)|pode emitir|vamos fechar|i(?: want to| would like to|'d like to) (?:buy|apply|proceed|talk to an agent)|i want a quote|quiero (?:contratar|comprar|seguir|hablar con un agente|una cotizacion))\b/.test(text)) return null;
+  return {
+    portuguese: "A cotação e a contratação precisam de um agente licenciado. Para pedir uma revisão, toque em Pedir revisão ao lado da apresentação e confirme se quiser. Isso não ativa cobertura.",
+    english: "A licensed agent handles quotes and applications. To request a review, select Pedir revisão beside the presentation and confirm if you wish. This does not start coverage.",
+    spanish: "Un agente con licencia se encarga de la cotización y la solicitud. Para pedir una revisión, elija Pedir revisão junto a la presentación y confirme si lo desea. Esto no activa la cobertura.",
+  }[language];
+}
+
 const actionClaims = [
+  /\b(?:pedido|solicitud|apolice|poliza|request|policy) (?:(?:is|was|has been|foi|esta|quedo|ya|agora|now|already) ){0,4}(?:registrad[ao]|emitid[ao]|aprobad[ao]|aprovad[ao]|ativ[ao]|issued|approved|registered|submitted|active)\b/,
   /\b(?:agendei|marquei|confirmei|enviei|transferi|agende|reserve|confirme|envie|i(?:'ve| have)? (?:already |just |now )?(?:booked|scheduled|sent|transferred|confirmed)|you(?:'re| are) (?:now )?(?:booked|scheduled))\b/,
   /\b(?:reuniao|horario|agendamento|cita|reunion|consulta|chamada|meeting|appointment|call|time slot) (?:(?:is|has been|foi|esta|quedo|ya|agora|ahora|now|already|just) ){0,4}(?:confirmad[ao]|agendad[ao]|marcad[ao]|reservad[ao]|confirmed|scheduled|booked)\b/,
 ];

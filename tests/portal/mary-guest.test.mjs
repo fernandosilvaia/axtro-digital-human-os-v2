@@ -24,7 +24,7 @@ const fail = async () => { throw new Error("Synthetic failure"); };
 // timers and server actions. No real camera, clipboard, network or persistence.
 function harness(options = {}) {
   const hooks = [], timers = new Map(), listeners = new Map(), daily = new Map();
-  const state = {claims: [], stops: [], joins: [], urls: [], imports: 0, frames: 0, destroys: 0, timers, listeners};
+  const state = {requests: [], claims: [], stops: [], joins: [], urls: [], imports: 0, frames: 0, destroys: 0, timers, listeners};
   const pathname = "/atendimento/mary";
   const location = {pathname, hash: options.hash ?? "#" + invite};
   const window = {
@@ -72,6 +72,7 @@ function harness(options = {}) {
     if (name === "@/components/mary/room.module.css") return {default: {}};
     if (name === "@/components/mary/room-shell") return {MaryRoom: props => [props.action, props.children]};
     if (name === "@/lib/actions/mary-video") return {
+      async requestMaryReview(key, confirmed) { state.requests.push([key,confirmed]); return options.review?.(); },
       async joinMaryVideo(token, key, consent, hash) {
         state.claims.push([token, key, {...consent}, hash]);
         return options.claim ? options.claim() : access;
@@ -293,4 +294,25 @@ test("Billion video follows the current presenter, keeps manual choice and drops
   send(20, "IUL");
   assert.equal(h.title(), undefined);
   assert.deepEqual(h.stops, [stopKey]);
+});
+
+test("review needs explicit confirmation and never invents a receipt", async () => {
+  const h = harness({review: () => "protocol-test"});
+  await h.enter();
+  h.click("Pedir revisão"); h.click("Agora não");
+  assert.deepEqual(h.requests, []);
+  h.click("Pedir revisão");
+  const send = h.button("Confirmar pedido").onClick;
+  send(); send(); await flush();
+  assert.deepEqual(h.requests, [[h.claims[0][1],true]]);
+  assert.match(h.text(), /protocol-test/);
+  const denied = harness({review: async () => { throw Error(); }});
+  await denied.enter(); denied.click("Pedir revisão"); denied.click("Confirmar pedido"); await flush();
+  assert.match(denied.text(), /Não consegui confirmar/);
+  assert.doesNotMatch(denied.text(), /Pedido registrado/);
+  let resolve;
+  const late = harness({review: () => new Promise(done => { resolve = done; })});
+  await late.enter(); late.click("Pedir revisão"); late.click("Confirmar pedido");
+  late.click("Encerrar chamada"); resolve("late"); await flush();
+  assert.doesNotMatch(late.text(), /Pedido registrado/);
 });

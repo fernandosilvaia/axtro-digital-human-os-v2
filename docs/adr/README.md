@@ -60,3 +60,5 @@ Accepted decisions for V2. The Constitution has precedence. A change to an accep
 
 - [ADR-052](ADR-052-mary-life-appointments.md) descreve a sala privada da Mary.
 - [ADR-053](ADR-053-billion-calendar.md) conecta a Agenda da equipe à preparação do convite.
+
+- [ADR-054](ADR-054-mary-review.md) registra a solicitação direta de revisão na sala privada.

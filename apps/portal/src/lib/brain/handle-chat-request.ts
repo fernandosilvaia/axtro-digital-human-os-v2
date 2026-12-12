@@ -23,7 +23,7 @@ import type { TextGenerationToolCall } from "@axtro/provider-openrouter";
 import { offeredBrainToolNames } from "./brain-tools.ts";
 import { promptLanguageFor, type BrainLanguage, type SpokenLanguage } from "./metodo-silva.ts";
 import { lifePathForParticipant, runBrainChatCompletion, type BrainKnowledgeMatch, type CloserVertical, type ContextFitReport } from "./chat-completion-core.ts";
-import { explainLifeChoice, lifeStopReply } from "./life-insurance.ts";
+import { explainLifeChoice, lifeStopReply, maryReviewReply } from "./life-insurance.ts";
 import { hashBrainSecret } from "./secret.ts";
 import { parseTavusChatRequest, TavusRequestParseError, TOOL_RESULT_PREFIX } from "./tavus-request.ts";
 
@@ -193,7 +193,9 @@ export async function runAuthenticatedBrainTurn(
   if (agent.closerVertical === "life_insurance_qualification" && agent.agentName === "Mary"
     && agent.billionAppointment && !parsed.lastTurnIsToolResult) {
     const earlier = parsed.history.filter(t => t.role === "user" && !t.content.trimStart().startsWith(TOOL_RESULT_PREFIX));
-    const reply = explainLifeChoice(parsed.userMessage, earlier.map(t => t.content), agent.spokenLanguage ?? agent.language ?? "portuguese");
+    const language = agent.spokenLanguage ?? agent.language ?? "portuguese";
+    const reply = maryReviewReply(parsed.userMessage, language)
+      ?? explainLifeChoice(parsed.userMessage, earlier.map(t => t.content), language);
     if (reply) return { reply, degraded: false, guardrailFlags: [], toolCalls: [] };
   }
 

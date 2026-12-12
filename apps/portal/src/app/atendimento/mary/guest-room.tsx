@@ -4,7 +4,7 @@ import type { DailyCall } from "@daily-co/daily-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MaryRoom } from "@/components/mary/room-shell";
 import styles from "@/components/mary/room.module.css";
-import { joinMaryVideo, stopMaryVideo } from "@/lib/actions/mary-video";
+import { joinMaryVideo, requestMaryReview, stopMaryVideo } from "@/lib/actions/mary-video";
 import { billionSlides, followLifePresentation } from "@/lib/presentation/billion-life";
 import type { MARY_DISCLOSURE } from "@/lib/closers/mary-policy";
 import type { PortalChannelConsentConfirmation } from "@/lib/runtime/portal-channel-runtime-bridge";
@@ -36,6 +36,32 @@ export function GuestRoom({ enabled, notice, noticeHash }: Props) {
   const timeout = useRef<number | undefined>(undefined);
   const closing = useRef<Promise<boolean> | null>(null);
   const mounted = useRef(false);
+
+  const [review, setReview] = useState<"idle" | "confirm" | "pending" | "failed" | "done">("idle");
+  const [protocol, setProtocol] = useState("");
+  const locked = useRef(false);
+
+  async function confirmReview() {
+    if (locked.current || !mounted.current || closing.current || !call.current || !stopKey.current
+      || phase !== "room" || following === "closed" || (review !== "confirm" && review !== "failed")) return;
+    locked.current = true;
+    const attempt = generation.current;
+    setReview("pending");
+    let timer: number | undefined;
+    const id = await Promise.race([
+      requestMaryReview(stopKey.current, true).catch(() => null),
+      new Promise<null>(resolve => { timer = window.setTimeout(() => resolve(null), 12_000); }),
+    ]);
+    window.clearTimeout(timer);
+    if (!mounted.current || generation.current !== attempt) return;
+    if (id) {
+      setProtocol(id);
+      setReview("done");
+    } else {
+      locked.current = false;
+      setReview("failed");
+    }
+  }
 
   const leave = useCallback(async () => {
     if (closing.current || !stopKey.current) return;
@@ -152,6 +178,17 @@ export function GuestRoom({ enabled, notice, noticeHash }: Props) {
                 <p className={styles.reflection}>{slide.note}</p>
               </div>
               {selected && <button type="button" onClick={() => setSelected(null)}>Voltar a acompanhar a Mary</button>}
+              <div className={styles.review} aria-live="polite">
+                {review === "idle" ? <button type="button" className={styles.primary} onClick={() => setReview("confirm")}>Pedir revisão</button>
+                  : review === "done" ? <p>Pedido registrado. Protocolo <strong>{protocol}</strong>. Guarde o código para consultar a equipe. Nenhuma apólice foi contratada.</p>
+                  : review === "pending" ? <p>Registrando pedido…</p>
+                  : <>
+                    {review === "failed" && <p role="alert">Não consegui confirmar o registro. Você pode tentar novamente sem duplicar o pedido.</p>}
+                    <p>Autorizo registrar um pedido de revisão com um agente licenciado. O responsável pelo convite verá o horário e o código. Isto não contrata seguro nem autoriza contato automático.</p>
+                    <button type="button" className={styles.primary} onClick={() => void confirmReview()}>Confirmar pedido</button>
+                    <button type="button" onClick={() => setReview("idle")}>Agora não</button>
+                  </>}
+              </div>
             </aside>
           )}
           {following === "closed" && <p role="status">A conversa terminou. Use “Encerrar chamada” para sair da sala.</p>}

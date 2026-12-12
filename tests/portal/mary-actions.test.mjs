@@ -51,6 +51,7 @@ function fixture(options = {}) {
     async rpc(name, input) {
       record(name, input);
       if (by(name).length > 1 || options.block) return { data: null, error: null };
+      if (name === "mary_request_review_service") return { data: options.review, error: options.rpcError };
       if (name === "mary_stopped_invitation_service") return options.confirmation ?? { data: true, error: null };
       const data = name === "mary_claim_invitation_service"
         ? { ...sample, accepted_at: date(0), disclosure_hash: input.p_disclosure_hash, ...options.claim }
@@ -255,5 +256,23 @@ test("An accepted stop still requires an explicit confirmation receipt, without 
     assert.equal(f.by("end").length, 1);
     assert.equal(f.by("mary_stopped_invitation_service").length, 1);
     assert.deepEqual(f.by("cleanup"), []);
+  }
+});
+
+test("Mary only acknowledges a verified licensed review after a deliberate confirmation", async () => {
+  const review = {
+    schema_version:"2.0.0", execution_id:domain.createUuidV7(), intent_id:sample.invitation_id,
+    tenant_id:sample.tenant_id, status:"succeeded", provider_id:"mary-licensed-review", attempt:1,
+    result_json:'{"requested":true}', error:null, effect_hash:hash("mary-review:v1:" + sample.invitation_id),
+    started_at:date(), completed_at:date(61_000),
+  };
+  const h = fixture({review});
+  assert.equal(await h.requestMaryReview(stop, false), null);
+  assert.equal(await h.requestMaryReview("wrong", true), null);
+  assert.deepEqual(h.calls, []);
+  assert.equal(await h.requestMaryReview(stop, true), sample.invitation_id);
+  assert.equal(h.by("mary_request_review_service")[0].p_stop_hash, hash("mary:stop:" + stop));
+  for (const change of [{status:"failed"}, {tenant_id:agent}, {intent_id:agent}, {result_json:"{}"}, {completed_at:""}]) {
+    assert.equal(await fixture({review:{...review,...change}}).requestMaryReview(stop,true), null);
   }
 });

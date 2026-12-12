@@ -31,8 +31,20 @@ milestones:
     exit_gate: QA-01
   Life:
     name: Scheduled life insurance presentation
-    exit_gate: LIFE-04
+    exit_gate: LIFE-05
 tasks:
+  - id: LIFE-05
+    milestone: Life
+    title: Guest confirmed licensed review from a Mary video call
+    lane: quality
+    dependencies: [LIFE-04]
+    objective: Support questions, explicit interest, one bounded request and sponsor review.
+    primary_files: [apps/portal/src/app/atendimento/mary/, apps/portal/src/app/(app)/billion/, apps/portal/src/components/mary/, apps/portal/src/lib/actions/mary-video.ts, apps/portal/src/lib/brain/, apps/portal/src/lib/presentation/, database/supabase-only/0082_mary_review.sql, tests/portal/, tests/database/supabase-schema-lineage.test.mjs, scripts/supabase-portal-integration.mjs, scripts/validate_database_contract.py, docs/adr/, docs/operations/, PROGRESS.md]
+    acceptance:
+      - Only a guest confirmation in a bound private session may request review
+      - No contact or policy issuance and no claim without a durable receipt
+      - Only the sponsor administrator can see review requests within the account
+    tests: [speech, guest replay, database isolation, receipt verification]
   - id: LIFE-04
     milestone: Life
     title: Mary operator page in Billion CRM and authenticated appointment preparation

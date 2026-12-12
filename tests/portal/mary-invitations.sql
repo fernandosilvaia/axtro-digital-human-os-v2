@@ -1,4 +1,4 @@
--- Run after 0081 on an isolated local cluster. All fixtures roll back.
+-- Run after 0082 on an isolated local cluster. All fixtures roll back.
 begin;
 set local plpgsql.check_asserts=on;
 set local app.tenant_id='019f0000-0000-7000-8000-00000000fa12';
@@ -9,6 +9,8 @@ begin
   assert app.data_governance_catalog_complete(), 'lost governance capabilities';
   assert (select relrowsecurity and relforcerowsecurity from pg_class where oid='app.mary_video_invitations'::regclass);
   foreach role_name in array array['anon','authenticated','service_role'] loop
+    assert has_function_privilege(role_name,'public.mary_my_reviews()','execute')=(role_name='authenticated');
+    assert has_function_privilege(role_name,'public.mary_request_review_service(text,app.uuid_v7,app.uuid_v7,app.uuid_v7)','execute')=(role_name='service_role');
     assert not has_table_privilege(role_name,'app.mary_video_invitations','select,insert,update,delete,truncate');
     assert has_function_privilege(role_name,'public.mary_issue_invitation(app.uuid_v7,app.uuid_v7,text,timestamptz)','execute')=(role_name='authenticated');
     assert has_function_privilege(role_name,'public.mary_revoke_invitation(app.uuid_v7)','execute')=(role_name='authenticated');
@@ -159,12 +161,27 @@ begin
   assert receipt->>'outcome'='reserved';
   assert (public.portal_mark_provider_effect_in_flight_service(reservation)->>'acquired')::boolean;
   assert (public.portal_commit_provider_effect_service(reservation,'maryqa01','https://tavus.daily.co/maryqa01')->>'committed')::boolean;
+  assert public.mary_request_review_service(stop_hash,tenant,agent,binding) is null;
   assert public.mary_stop_invitation_service(stop_hash) is null, 'missing binding receipt';
   assert public.portal_bind_runtime_provider_channel_service('019f0000-0000-7000-8000-00000000fb08',binding,reservation,
     'tavus','maryqa01','https://tavus.daily.co/maryqa01');
   assert public.mary_stop_invitation_service(repeat('a',64)) is null, 'join cannot stop';
   assert not public.mary_stopped_invitation_service(stop_hash,reservation), 'unleased confirmation';
+  assert public.mary_request_review_service(repeat('a',64),tenant,agent,binding) is null;
+  assert public.mary_request_review_service(stop_hash,'019f0000-0000-7000-8000-00000000fa12',agent,binding) is null;
+  receipt:=public.mary_request_review_service(stop_hash,tenant,agent,binding);
+  assert receipt->>'status'='succeeded' and receipt->>'intent_id'=invitation::text;
+  assert public.mary_request_review_service(stop_hash,tenant,agent,reservation)=receipt;
+  set local role authenticated;
+  set local request.jwt.claim.sub='10000000-0000-4000-8000-00000000fa03';
+  assert not exists(select from public.mary_my_reviews());
+  set local request.jwt.claim.sub='10000000-0000-4000-8000-00000000fa02';
+  assert not exists(select from public.mary_my_reviews());
+  set local request.jwt.claim.sub='10000000-0000-4000-8000-00000000fa01';
+  assert (select count(*) from public.mary_my_reviews() where invitation_id=invitation)=1;
+  set local role service_role;
   receipt:=public.mary_stop_invitation_service(stop_hash);
+  assert public.mary_request_review_service(stop_hash,tenant,agent,reservation) is null;
   assert receipt=jsonb_build_object('tenant_id',tenant,'agent_id',agent,'invitation_id',invitation,'provider_ref','maryqa01','reservation_id',reservation);
   assert public.mary_stop_invitation_service(stop_hash) is null, 'lease excludes concurrent stop';
   assert not public.mary_stopped_invitation_service(stop_hash,invitation), 'wrong reservation';

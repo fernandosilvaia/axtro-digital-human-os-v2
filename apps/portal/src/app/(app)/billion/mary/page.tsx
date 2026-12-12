@@ -32,6 +32,7 @@ export default async function MaryCalendarPage({ searchParams }: {
     <h1>Atendimento com a Mary</h1>
     <p>Confira o horário e o cliente na Agenda antes de gerar o link. Se a consulta mudar, revogue o convite antigo aqui.</p>
     <MaryInvite agentId={config?.agentId ?? ""} ready={ready} crmStart={slot.starts_at} />
+    <a href="/billion/mary/revisoes">Ver meus pedidos de revisão</a>
     <a href="/demo/mary" target="_blank" rel="noopener noreferrer">Ensaiar sem iniciar uma chamada</a>
   </div>;
 }

@@ -144,3 +144,24 @@ export async function stopMaryVideo(stopKey: string): Promise<boolean> {
     return false;
   }
 }
+
+export async function requestMaryReview(stopKey: string, confirmed: boolean): Promise<string | null> {
+  try {
+    const config = maryConfig(process.env);
+    if (!config || confirmed !== true || !validKey(stopKey)) return null;
+    const hash = digest("stop", stopKey);
+    if (isRateLimited("mary:review", MINUTE, 120) || isRateLimited("mary:review:" + hash, MINUTE, 6)) return null;
+    const { data, error } = await createServiceRoleClient().rpc("mary_request_review_service", {
+      p_stop_hash: hash, p_tenant: config.tenantId, p_agent: config.agentId, p_execution: createUuidV7(),
+    });
+    // A retry returns the original execution. Only expose its invitation reference.
+    if (error || data?.schema_version !== "2.0.0" || data.tenant_id !== config.tenantId
+      || !isUuidV7(data.intent_id) || !isUuidV7(data.execution_id)
+      || data.provider_id !== "mary-licensed-review" || data.status !== "succeeded" || data.attempt !== 1
+      || data.result_json !== '{"requested":true}' || data.error !== null
+      || data.effect_hash !== createHash("sha256").update("mary-review:v1:" + data.intent_id).digest("hex")
+      || typeof data.started_at !== "string" || typeof data.completed_at !== "string"
+      || !(Date.parse(data.completed_at) >= Date.parse(data.started_at))) return null;
+    return data.intent_id;
+  } catch { return null; }
+}

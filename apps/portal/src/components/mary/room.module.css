@@ -151,3 +151,5 @@
   .room .bar .leave { padding-inline: 10px; }
   .room:has(.live) .identity > span { display: none; }
 }
+.review { margin-top: 18px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.review button { margin-right: 8px; }

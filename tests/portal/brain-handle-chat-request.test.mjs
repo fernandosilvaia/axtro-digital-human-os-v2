@@ -409,6 +409,10 @@ test("a Spanish persona hears its fixed lines in Spanish, never in Portuguese", 
 test("Billion uses only the participant's own priorities for product-choice questions before paid generation", async () => {
   const agent = { ...AGENT, agentName:"Mary", tenantName:"Billion Insurance Group", closerVertical:"life_insurance_qualification", billionAppointment:true };
   for (const [language, prior, question, pattern] of [
+    ["portuguese", "Olá", "Quero contratar", /Pedir revisão/],
+    ["english", "Hello", "I want a quote", /does not start coverage/],
+    ["spanish", "Hola", "Quiero contratar", /no activa/],
+    ["portuguese", "Quero parar", "Quero comprar", /encerrar/],
     ["portuguese", "Olá", "Qual o melhor produto para mim?", /data para acabar/],
     ["portuguese", "Não tenho hipoteca", "Qual seria o melhor produto para mim?", /data para acabar/],
     ["english", "I don't have a mortgage", "Which is best for me?", /end date/],

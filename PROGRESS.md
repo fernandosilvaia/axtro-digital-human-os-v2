@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## Solicitação de revisão durante o vídeo em 2026-12-12
+
+Início de `LIFE-05` em 992cae0 após LIFE-04. Objetivo de levar a dúvida ao próximo passo com confirmação direta durante a consulta e consulta do protocolo pelo administrador. Encerrar após replay de voz, recusa, falha e isolamento em banco descartável. Sem efetivar venda ou contato externo.
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-05` | Life | done | Pedido de revisão na sala e fila privada do administrador | `LIFE-04` | [ADR-054](docs/adr/ADR-054-mary-review.md), D-V2-204. Migrações 0001 a 0082 em banco descartável, tipos do portal, lint, 2509 testes Node e 84 Python aprovados. Sem migração remota ou venda. |
+
 ## Página da Mary no Billion CRM em 2026-12-12
 
 Início de `LIFE-04` em 7d4ed89 após a conclusão local de LIFE-03. Integrar a Agenda a uma página reservada à equipe com ensaio e transferência do horário para o portal autenticado. Encerrar com testes de isolamento, expiração e navegação, sem ativar provedores.
