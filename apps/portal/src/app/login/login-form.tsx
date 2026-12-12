@@ -6,11 +6,13 @@ import { signIn, type AuthActionState } from "@/lib/actions/auth";
 
 const initialState: AuthActionState = { error: null };
 
-export function LoginForm() {
+export function LoginForm({ marySlot }: { marySlot?: string | null }) {
   const [state, formAction, pending] = useActionState(signIn, initialState);
 
   return (
     <form action={formAction}>
+      {marySlot && <><input type="hidden" name="mary_slot" value={marySlot} />
+        <p className="notice">Entre como administrador para conferir o horário da Mary.</p></>}
       <div className="field">
         <label htmlFor="email">E-mail</label>
         <input id="email" name="email" type="email" autoComplete="email" required />

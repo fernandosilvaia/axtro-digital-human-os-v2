@@ -1,5 +1,15 @@
 # Progresso de implementação
 
+## Página da Mary no Billion CRM em 2026-12-12
+
+Início de `LIFE-04` em 7d4ed89 após a conclusão local de LIFE-03. Integrar a Agenda a uma página reservada à equipe com ensaio e transferência do horário para o portal autenticado. Encerrar com testes de isolamento, expiração e navegação, sem ativar provedores.
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-04` | Life | done | Página do closer na Agenda do CRM e retorno após login no portal para conferir o horário | `LIFE-03` | [Guia e capturas](docs/operations/MARY_VIDEO.md), [ADR-053](docs/adr/ADR-053-billion-calendar.md), D-V2-203. CRM c3ab08650 com 39 testes de unidade e 4 em Chrome. Portal com 2507 testes Node, 84 Python, 17 públicos e um de login no Supabase local. Lint, tipos e build otimizado do portal aprovados. |
+
+O teste local de login recusou inicialmente um identificador de conta incorreto e o Docker ficou indisponível durante uma repetição. Após ajustar o identificador da conta fictícia e recuperar o serviço, o login preservou o horário e a emissão ficou bloqueada. O ensaio no CRM utilizou dados fictícios. São testes locais dos dois lados, sem chamada paga, publicação, envio ou alteração hospedada. A sincronização posterior de cancelamentos e o retorno de status ao CRM não estão incluídos.
+
 ## Consulta da Billion Insurance Group em 2026-12-12
 
 Início de `LIFE-03` após `LIFE-02` em 245bed3, árvore limpa e nove verificações iniciais aprovadas. A referência do cliente é a conversa ao vivo da Aurora. Escopo no canal de vídeo já existente, apresentação contextual e comparação assistida, sem alterar a persona institucional. Encerrar com replay da sala e das proteções, revisão em navegador, regressão e registro dos limites de ativação.

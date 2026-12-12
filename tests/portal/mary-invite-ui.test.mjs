@@ -16,7 +16,7 @@ const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve()
 const fixedNow = new Date(2026, 0, 10, 10, 0).getTime();
 
 // Replay the real JSX with no storage, navigation, server or browser clipboard.
-function harness({ready = true, issue = async () => ({id, url}), revoke = async () => true, blocked = false} = {}) {
+function harness({crmStart, ready = true, issue = async () => ({id, url}), revoke = async () => true, blocked = false} = {}) {
   let i, mounted = false;
   const hooks = [], issues = [], revocations = [], copies = [];
   const react = {
@@ -47,7 +47,7 @@ function harness({ready = true, issue = async () => ({id, url}), revoke = async 
   new vm.Script(`(function(exports,require){${code}\n})`).runInContext(context)(module.exports, require);
   function render() {
     i = 0;
-    const tree = module.exports.MaryInvite({agentId: "mary", ready});
+    const tree = module.exports.MaryInvite({agentId: "mary", ready, crmStart});
     mounted = true;
     assert.ok(!JSON.stringify(tree).includes(url), "private URL must stay out of markup");
     const all = node => Array.isArray(node) ? node.flatMap(all) : node?.props ? [node, ...all(node.props.children)] : [node];
@@ -117,4 +117,19 @@ test("Mary clipboard and revocation errors never claim completion, hiding keeps 
   assert.equal(h.button("Copiar link"), undefined);
   assert.deepEqual(h.copies, []);
   assert.deepEqual(h.revocations, [id]);
+});
+
+test("Calendar handoff preserves the exact instant, requires admin action and cannot issue when disabled", async () => {
+  const crmStart = "2026-01-11T22:17:00.000Z";
+  const h = harness({crmStart});
+  assert.equal(h.controls("input").some(c => c.type === "datetime-local"), false);
+  assert.match(h.text(), /Horário da Agenda/);
+  assert.equal(h.issues.length, 0);
+  h.controls("form")[0].onSubmit(submit);
+  await settle();
+  assert.deepEqual(h.issues, [["mary", crmStart]]);
+  assert.equal(harness({crmStart, ready:false}).button("Gerar convite"), undefined);
+  const expired = harness({crmStart:"2025-06-01T00:00:00.000Z"});
+  expired.controls("form")[0].onSubmit(submit);
+  assert.equal(expired.issues.length, 0);
 });

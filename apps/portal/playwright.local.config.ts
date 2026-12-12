@@ -6,7 +6,7 @@ import { defineConfig } from "@playwright/test";
  * 58420-58429; `supabase start` precisa estar de pé) em vez do projeto
  * hospedado real que apps/portal/.env.local usa. Nunca editar .env.local pra
  * isso: as credenciais da fixture vêm de .env.e2e-local.local (gitignorado).
- * Roda só e2e/portal-local.spec.ts, numa porta fixa própria (3101, livre de
+ * Roda os cenários *-local.spec.ts, numa porta fixa própria (3101, livre de
  * 3100 que playwright.config.ts já usa) -- como o `next dev` recusa dois
  * processos na mesma pasta apps/portal mesmo em portas diferentes (lockfile
  * em .next/), pare qualquer dev server manual desta pasta antes de rodar
@@ -14,7 +14,7 @@ import { defineConfig } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "portal-local.spec.ts",
+  testMatch: ["portal-local.spec.ts", "mary-calendar-local.spec.ts"],
   timeout: 60_000,
   retries: 0,
   workers: 1,
@@ -37,6 +37,8 @@ export default defineConfig({
       PORTAL_BUSINESS_ACTION_BRIDGE_ENABLED: "false",
       PORTAL_PROVIDER_TERMINATION_ENABLED: "false",
       BILLION_CLOSER_ENABLED: "false",
+      BILLION_INSURANCE_TENANT_ID: process.env.MARY_QA_TENANT_ID ?? "01a0e32f-942a-7b21-86d7-aaa580159034",
+      MARY_VIDEO_ENABLED: "false",
       LANGFUSE_PUBLIC_KEY: "",
       LANGFUSE_SECRET_KEY: "",
       // Explicit empties override inherited credentials and Next .env files.

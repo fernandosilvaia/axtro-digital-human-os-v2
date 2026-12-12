@@ -31,8 +31,20 @@ milestones:
     exit_gate: QA-01
   Life:
     name: Scheduled life insurance presentation
-    exit_gate: LIFE-03
+    exit_gate: LIFE-04
 tasks:
+  - id: LIFE-04
+    milestone: Life
+    title: Mary operator page in Billion CRM and authenticated appointment preparation
+    lane: quality
+    dependencies: [LIFE-03]
+    objective: Transfer a selected time from the internal calendar to the existing private invite workflow.
+    primary_files: [apps/portal/e2e/mary-calendar-local.spec.ts, apps/portal/playwright.local.config.ts, apps/portal/src/app/(app)/billion/, apps/portal/src/app/(app)/agentes/, apps/portal/src/app/login/, apps/portal/src/lib/actions/auth.ts, apps/portal/src/lib/closers/, apps/portal/src/lib/supabase/middleware.ts, contracts/, packages/contracts-ts/src/generated.ts, packages/contracts-py/src/axtro_contracts/__init__.py, scripts/validate_contracts.py, scripts/generate_contract_types.py, tests/python/test_contract_generation.py, tests/portal/, docs/adr/, docs/operations/, artifacts/qa-2026-12-12/, PROGRESS.md]
+    acceptance:
+      - Team-only CRM page with calendar integration and isolated demo
+      - Transfer a UTC instant only and preserve it on login without accepting arbitrary redirects
+      - Explicit admin action before issuing any customer capability
+    tests: [contract, access, calendar selection, browser, regression]
   - id: LIFE-03
     milestone: Life
     title: Billion Insurance Group guided presentation in the live video room

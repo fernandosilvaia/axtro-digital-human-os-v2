@@ -2,6 +2,14 @@
 
 Versão local de 12/12/2026. [Decisão de arquitetura](../adr/ADR-052-mary-life-appointments.md) e [auditoria anterior](AUDITORIA_CLOSER_2026-12-12.md).
 
+## Acesso pelo Billion CRM
+
+A equipe interna encontra **Closer de vídeo** em **Mais** ou na **Agenda**. A página `/app/closer-video` mostra as consultas de produto por vídeo dos próximos 30 dias. É possível selecionar o atendimento, abrir a ficha e ensaiar a abertura, Term Life, IUL e a comparação. Veja as capturas de [computador](../../artifacts/qa-2026-12-12/20-mary-crm.png) e [celular](../../artifacts/qa-2026-12-12/21-mary-crm-mobile.png). O modo de demonstração simula a janela de entrada sem gerar uma credencial.
+
+**Conferir convite no portal** revalida o compromisso pela Agenda e leva somente o horário UTC e a versão do [contrato](../../contracts/schemas/mary_calendar_slot.schema.json) para `/billion/mary`. O operador pode precisar entrar novamente. A rota é exclusiva do administrador da conta definida em `BILLION_INSURANCE_TENANT_ID`. O horário é uma sugestão. Confira o cliente e a data antes de gerar o convite. Para corrigir o horário, volte à Agenda. Revogue o convite antes de remarcar ou cancelar. Mudanças posteriores no CRM não se propagam para convites emitidos. Guarde o ID de revogação de forma segura. Não coloque o link privado na agenda compartilhada.
+
+Para lançamento, validar a disponibilidade de `https://closer.axtroai.com/billion/mary` antes de publicar o CRM, respeitando os bloqueios de ativação abaixo. A integração não envolve o segredo de serviço da Bia, nem dá permissão de administrador a um usuário do CRM. Para testar o login, usar `pnpm --filter @axtro/portal qa:cliente mary-calendar-local.spec.ts` com a conta de teste local. Se o identificador da conta fictícia mudar, definir `MARY_QA_TENANT_ID` no teste. A configuração do Playwright mantém os fornecedores desligados.
+
 ## Consulta da Billion Insurance Group
 
 O modelo de conversa vem da [apresentação da Aurora](https://www.youtube.com/watch?v=3k__f0lb8CA&t=80s). Mary começa perguntando o que o cliente quer proteger, confirma o que entendeu e apresenta um tema de cada vez. A persona institucional permanece separada. Veja o ensaio no [computador](../../artifacts/qa-2026-12-12/18-billion-video.png) e no [celular](../../artifacts/qa-2026-12-12/19-billion-mobile.png). Essas capturas mostram uma foto e falas simuladas. O vídeo remoto requer uma sessão privada autorizada.

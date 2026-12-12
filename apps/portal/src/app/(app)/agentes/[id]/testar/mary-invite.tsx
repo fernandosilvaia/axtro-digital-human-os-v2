@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { issueMaryInvite, revokeMaryInvite } from "@/lib/actions/mary-video";
 import styles from "./mary-invite.module.css";
 
-type Props = { agentId: string; ready: boolean };
+type Props = { agentId: string; ready: boolean; crmStart?: string };
 type Invitation = { id: string; url: string; startsAt: Date };
 const MINUTE = 60_000;
 const INVITE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -25,10 +25,10 @@ function windowLabel(start: Date) {
 }
 
 export function MaryInvite(props: Props) {
-  return <Appointment key={props.agentId} {...props} />;
+  return <Appointment key={props.agentId + (props.crmStart ?? "")} {...props} />;
 }
 
-function Appointment({ agentId, ready }: Props) {
+function Appointment({ agentId, ready, crmStart }: Props) {
   const [zone, setZone] = useState("");
   const [value, setValue] = useState("");
   const [invite, setInvite] = useState<Invitation | null>(null);
@@ -37,7 +37,7 @@ function Appointment({ agentId, ready }: Props) {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   useEffect(() => { setZone(Intl.DateTimeFormat().resolvedOptions().timeZone); }, []);
-  const start = invite?.startsAt ?? localStart(value);
+  const start = invite?.startsAt ?? (crmStart ? new Date(crmStart) : localStart(value));
 
   async function run(action: () => Promise<string>, failure: string) {
     if (pending.current) return;
@@ -85,6 +85,11 @@ function Appointment({ agentId, ready }: Props) {
       <p>O link privado permite uma única entrada. Compartilhe só com o cliente agendado. Não há envio automático.</p>
       <p>Vídeo de até 10 minutos, sujeito a aprovação e custos de uso.</p>
       {!ready && <p className={styles.warning}>Emissão indisponível. A equipe precisa liberar a Mary para atendimentos reais.</p>}
+      {crmStart && zone && start && !invite && (
+        <p>Horário da Agenda · <strong>{new Intl.DateTimeFormat("pt-BR", {
+          dateStyle: "full", timeStyle: "long", timeZone: zone,
+        }).format(start)}</strong> · {zone}</p>
+      )}
       {invite ? (
         <>
           <p><strong>Consulta em {invite.startsAt.toLocaleString("pt-BR", {dateStyle: "medium", timeStyle: "short"})}</strong> · {zone}</p>
@@ -103,16 +108,16 @@ function Appointment({ agentId, ready }: Props) {
         </>
       ) : ready && (
         <form className={styles.row} onSubmit={issue}>
-          <label>Data e hora da consulta
+          {!crmStart && <label>Data e hora da consulta
             <input type="datetime-local" required value={value} disabled={busy || !zone} onChange={(event) => {
               setValue(event.currentTarget.value); setNotice("");
             }} />
-          </label>
+          </label>}
           <button className={styles.primary} disabled={busy || !zone} type="submit">Gerar convite</button>
         </form>
       )}
       {!invite && ready && zone && <p>Fuso do navegador · {zone} · Até 30 dias de antecedência</p>}
-      <p>{start ? <>Entrada permitida <strong>{windowLabel(start)}</strong></> : "A entrada abre 10 minutos antes e fecha 30 minutos após o horário marcado."}</p>
+      <p>{start && zone ? <>Entrada permitida <strong>{windowLabel(start)}</strong></> : "A entrada abre 10 minutos antes e fecha 30 minutos após o horário marcado."}</p>
       <details>
         <summary>Revogar pelo ID</summary>
         <p>A revogação vale para convites ainda sem uso. Uma chamada em andamento continua ativa.</p>

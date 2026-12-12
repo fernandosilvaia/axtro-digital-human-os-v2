@@ -1,7 +1,7 @@
 /*
  * GENERATED FILE. DO NOT EDIT.
  * generator: scripts/generate_contract_types.py@1.2.0
- * source: 73 JSON Schema Draft 2020-12 documents under contracts/schemas/
+ * source: 74 JSON Schema Draft 2020-12 documents under contracts/schemas/
  */
 
 export const CONTRACT_GENERATOR_VERSION = "1.2.0" as const;
@@ -601,6 +601,12 @@ export interface LifeGuestAdmission {
   disclosure_version: "mary-life-pt-v1";
   disclosure_hash: string;
   accepted_at: string;
+}
+
+/** Source: contracts/schemas/mary_calendar_slot.schema.json; schema: https://schemas.axtro.ai/v2/mary_calendar_slot.schema.json; version: 2.0.0. */
+export interface MaryCalendarSlot {
+  schema_version: "2.0.0";
+  starts_at: string;
 }
 
 /** Source: contracts/schemas/meeting_terminal_notification_command.schema.json; schema: https://schemas.axtro.ai/v2/meeting_terminal_notification_command.schema.json; version: 2.0.0. */
@@ -1755,6 +1761,12 @@ export const CONTRACT_METADATA = {
     "schema_version": "2.0.0",
     "source_hash": "8f6db4f40e4d8b91d7a35648524803e0abef86bda268966c4944347b42dc5eb8",
     "source_schema": "contracts/schemas/life_guest_admission.schema.json"
+  },
+  "MaryCalendarSlot": {
+    "schema_id": "https://schemas.axtro.ai/v2/mary_calendar_slot.schema.json",
+    "schema_version": "2.0.0",
+    "source_hash": "3847d2f69a702e0956cd8711f3d1ba575a1aac21c7a573ae34ee2994c6840974",
+    "source_schema": "contracts/schemas/mary_calendar_slot.schema.json"
   },
   "MeetingTerminalNotificationCommand": {
     "schema_id": "https://schemas.axtro.ai/v2/meeting_terminal_notification_command.schema.json",

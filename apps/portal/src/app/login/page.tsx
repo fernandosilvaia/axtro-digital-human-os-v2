@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { calendarTime } from "@/lib/closers/mary-calendar";
 import { LoginForm } from "./login-form";
 import { AuthBrand } from "../auth-brand";
 import { createPageMetadata, SITE_NAME } from "@/lib/site";
@@ -14,9 +15,9 @@ export const metadata: Metadata = createPageMetadata({
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ confirm?: string }>;
+  searchParams: Promise<{ confirm?: string; mary_slot?: string }>;
 }) {
-  const { confirm } = await searchParams;
+  const { confirm, mary_slot } = await searchParams;
 
   return (
     <div className="auth-shell">
@@ -29,7 +30,7 @@ export default async function LoginPage({
             Conta criada. Confirme seu e-mail antes de entrar: enviamos um link de verificação.
           </p>
         )}
-        <LoginForm />
+        <LoginForm marySlot={calendarTime(mary_slot)} />
         <p className="auth-switch">
           <a href="/recuperar-senha">Esqueceu a senha?</a>
         </p>

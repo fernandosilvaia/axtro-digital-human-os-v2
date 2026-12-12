@@ -512,6 +512,11 @@ class LifeGuestAdmission(TypedDict):
     disclosure_hash: str
     accepted_at: str
 
+# Source: contracts/schemas/mary_calendar_slot.schema.json; schema: https://schemas.axtro.ai/v2/mary_calendar_slot.schema.json; version: 2.0.0.
+class MaryCalendarSlot(TypedDict):
+    schema_version: Literal['2.0.0']
+    starts_at: str
+
 # Source: contracts/schemas/meeting_terminal_notification_command.schema.json; schema: https://schemas.axtro.ai/v2/meeting_terminal_notification_command.schema.json; version: 2.0.0.
 class _MeetingTerminalNotificationCommandPayloadFrozenTrue(TypedDict):
     schema_version: Literal['2.0.0']
@@ -1529,6 +1534,12 @@ CONTRACT_METADATA: dict[str, dict[str, str]] = {
     "source_hash": "8f6db4f40e4d8b91d7a35648524803e0abef86bda268966c4944347b42dc5eb8",
     "source_schema": "contracts/schemas/life_guest_admission.schema.json"
   },
+  "MaryCalendarSlot": {
+    "schema_id": "https://schemas.axtro.ai/v2/mary_calendar_slot.schema.json",
+    "schema_version": "2.0.0",
+    "source_hash": "3847d2f69a702e0956cd8711f3d1ba575a1aac21c7a573ae34ee2994c6840974",
+    "source_schema": "contracts/schemas/mary_calendar_slot.schema.json"
+  },
   "MeetingTerminalNotificationCommand": {
     "schema_id": "https://schemas.axtro.ai/v2/meeting_terminal_notification_command.schema.json",
     "schema_version": "2.0.0",
@@ -1832,6 +1843,7 @@ __all__ = [
     'InteractionSessionState',
     'KnowledgeSearchResult',
     'LifeGuestAdmission',
+    'MaryCalendarSlot',
     'MeetingTerminalNotificationCommand',
     'MeetingTerminalNotificationDeliveryReceipt',
     'OperatorReconciliationReceipt',

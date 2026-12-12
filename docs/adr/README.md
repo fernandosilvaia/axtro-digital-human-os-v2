@@ -57,3 +57,6 @@ Accepted decisions for V2. The Constitution has precedence. A change to an accep
 - [ADR-050](ADR-050-brain-tool-bridge-and-regulated-closer-envelope.md): ponte de tool calling do cerebro proprio (so o nome vindo da Tavus, resultado de tool como dado rotulado, tool malformada sem travar o tenant), encaixe do contexto no teto de entrada fixado no banco, idioma falado separado, sentinela de compliance e trace sem conteudo.
 
 - [ADR-051](ADR-051-crm-participant-admission-for-billion-closer.md): rascunho (Proposed) de admissão emitida no servidor para usuários do CRM falarem em vídeo com a closer da Billion Leads Pro, com aviso de IA como rótulo permanente e recibo gravado antes do gasto.
+
+- [ADR-052](ADR-052-mary-life-appointments.md) descreve a sala privada da Mary.
+- [ADR-053](ADR-053-billion-calendar.md) conecta a Agenda da equipe à preparação do convite.
