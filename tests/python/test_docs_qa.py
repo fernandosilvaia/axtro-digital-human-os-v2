@@ -16,6 +16,11 @@ _spec.loader.exec_module(docs_qa)
 
 
 class DocsQaTests(unittest.TestCase):
+    def test_private_artifacts_do_not_enter_repository_documentation(self) -> None:
+        self.assertFalse(docs_qa.is_repository_markdown(ROOT / "artifacts/local/other/README.md"))
+        self.assertTrue(docs_qa.is_repository_markdown(ROOT / "artifacts/qa/report.md"))
+        self.assertTrue(docs_qa.is_repository_markdown(ROOT / "docs/artifacts/local/note.md"))
+
     def test_committed_docs_pass_the_deterministic_gate(self) -> None:
         completed = subprocess.run(
             [sys.executable, str(SCRIPT)],

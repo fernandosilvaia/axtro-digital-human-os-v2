@@ -655,20 +655,25 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
   const droppedToolCalls = (result.droppedToolCalls ?? 0) + (result.toolCalls?.length ?? 0) - toolCalls.length;
   await deps.logGenerationUsage(result.usage.inputTokens, result.usage.outputTokens, result.usage.reportedCostUsd);
   if (toolCalls.length === 0 && droppedToolCalls > 0) throw new BrainToolCallUnusableError(droppedToolCalls);
+  // A fala do mesmo turno da ação precede o recibo. Só a calculadora sem
+  // efeitos externos pode manter fala quando todas as chamadas são conhecidas.
+  const suppressSpeech = droppedToolCalls > 0 || toolCalls.some((call) => call.name !== "estimate_coverage_need");
   const sanitized = sanitizeSpokenReply(result.text);
   // O tamanho do turno é garantido aqui, não pelo prompt: a avaliação ao vivo
   // mostrou que o modelo passa de 4 frases em mais da metade das respostas. Vale
   // para toda fala de vídeo, porque a doutrina Silva já exige turnos curtos e
   // uma pergunta por vez; o chat de teste (texto) não é encurtado.
   const shaped = isVideo ? shapeSpokenReply(sanitized) : sanitized;
-  const shortenedFlag = shaped !== sanitized ? ["reply_shortened"] : [];
+  // Mesmo sem áudio, preserva os sinais de risco para a avaliação da geração.
+  const speechFlags = shaped !== sanitized ? ["reply_shortened"] : [];
+  if (suppressSpeech && sanitized.length > 0) speechFlags.push("tool_speech_suppressed");
   if (lifeInsuranceMode === undefined) {
     // A closer da Billion Leads Pro não pode inventar preço, prazo nem ganho: a trava é de saída, não de prompt.
     const billion = request.closerVertical === "billion_leads_sales"
       ? enforceBillionLeadsGuard(shaped, request.spokenLanguage ?? (request.language === "english" ? "english" : "portuguese"))
       : null;
     const spoken = billion === null || shaped.length === 0 ? shaped : billion.reply;
-    return { reply: spoken, usage: result.usage, guardrailFlags: [...detectGuardrailRisk(spoken), ...(billion?.violations ?? []), ...shortenedFlag], toolCalls, contextFit };
+    return { reply: suppressSpeech ? "" : spoken, usage: result.usage, guardrailFlags: [...detectGuardrailRisk(spoken), ...(billion?.violations ?? []), ...speechFlags], toolCalls, contextFit };
   }
   // Vertical regulada: a frase que cria exposição regulatória não chega ao
   // áudio, mesmo que o modelo ignore a instrução do prompt.
@@ -676,10 +681,10 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
   const guarded = enforceLifeInsuranceCompliance(shaped, request.spokenLanguage ?? (request.language === "english" ? "english" : "portuguese"));
   return {
     // Resposta só de tool não tem fala: a sentinela não inventa recuo para o vazio.
-    reply: sanitized.length === 0 ? "" : guarded.reply,
+    reply: suppressSpeech || sanitized.length === 0 ? "" : guarded.reply,
     contextFit,
     usage: result.usage,
-    guardrailFlags: [...detectGuardrailRisk(guarded.reply), ...guarded.violations, ...shortenedFlag],
+    guardrailFlags: [...detectGuardrailRisk(guarded.reply), ...guarded.violations, ...speechFlags],
     toolCalls,
   };
 }

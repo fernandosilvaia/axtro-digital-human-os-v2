@@ -9,6 +9,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
+    "qa:cliente": "playwright test -c playwright.local.config.ts",
     "e2e:public": "playwright test -c playwright.public.config.ts"
   },
   "dependencies": {
@@ -22,7 +23,7 @@
     "@daily-co/daily-js": "0.91.0",
     "@supabase/ssr": "0.12.3",
     "@supabase/supabase-js": "2.110.6",
-    "next": "16.4.2",
+    "next": "16.4.5",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },

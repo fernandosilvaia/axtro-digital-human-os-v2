@@ -6,7 +6,9 @@ import test from "node:test";
 import { retrieveBrainKnowledge } from "../../apps/portal/src/lib/brain/knowledge-retrieval.ts";
 import { parseKnowledgeSearchResult } from "../../apps/portal/src/lib/brain/knowledge-search-result.ts";
 import * as budget from "../../apps/portal/src/lib/ai-budget/reservations.ts";
-import { buildKnowledgeBlock, contextWasTrimmed, runBrainChatCompletion } from "../../apps/portal/src/lib/brain/chat-completion-core.ts";
+import { buildKnowledgeBlock, contextWasTrimmed, runBrainChatCompletion, parseCloserVertical } from "../../apps/portal/src/lib/brain/chat-completion-core.ts";
+import * as chat from "../../apps/portal/src/lib/brain/handle-chat-request.ts";
+import { applyVerticalOverride } from "../../apps/portal/src/lib/brain/vertical-override.ts";
 
 const tenant="019f0000-0074-7000-8000-000000000001";
 const agent="019f0000-0074-7000-8000-000000000002";
@@ -96,17 +98,27 @@ test("UTF8 knowledge block is <=3800 bytes with Unicode and full citation identi
   const messages=[];await runBrainChatCompletion({agentName:"Synthetic agent",tenantName:"Synthetic tenant",surface:"chat",knowledgeMatches:rows,history:[],userMessage:"consulta"},{generate:async m=>{messages.push(...m);return {text:"Synthetic reply",model:"fake",usage:{inputTokens:1,outputTokens:1}};},logGenerationUsage:async()=>{}});
   assert.equal(messages.find(m=>m.content===block)?.role,"user");
 });
-test("brain route executes the real injected retrieval helper",async()=>{
-  const h=harness();const source=await readFile(new URL("../../apps/portal/src/app/api/brain/[agentId]/chat/completions/route.ts",import.meta.url),"utf8");
+async function invokeBrain({ video = { data: null, error: null }, search = {}, expectedMatches = 1 } = {}) {
+  const h=harness(search);const source=await readFile(new URL("../../apps/portal/src/app/api/brain/[agentId]/chat/completions/route.ts",import.meta.url),"utf8");
+  const rpc = h.client.rpc;
+  h.client.rpc = async (name, args) => name === "portal_resolve_agent_brain_config_service"
+    ? { data: { found: true, tenant_id: tenant, agent_id: agent, agent_name: "Synthetic", tenant_name: "Synthetic" }, error: null }
+    : rpc(name, args);
+  const filters = [];
+  h.client.from = (table) => ({
+    select(columns) { assert.equal(table, "agent_video_config"); assert.equal(columns, "language, closer_vertical"); return this; },
+    eq(key, value) { filters.push([key, value]); return this; },
+    async maybeSingle() { if (video instanceof Error) throw video; return video; },
+  });
   const traces=[];const scheduled=[];
   const mocks=new Map([
     ["next/server",{after:(callback)=>scheduled.push(callback),NextRequest:class {},NextResponse:{json:(value,init)=>new Response(JSON.stringify(value),init)}}],
     ["@/lib/observability/brain-trace",{langfuseConfigFromEnv:()=>({endpoint:"https://trace.invalid",authorization:"Basic synthetic",environment:"test"}),exportBrainTurn:async(turn)=>{traces.push(turn);return true;}}],
     ["@axtro/domain",{createUuidV7:()=>agent}],["@axtro/provider-openrouter",{createOpenRouterTextGenerationPort:()=>({}),TextGenerationError:class extends Error{}}],
-    ["@/lib/brain/chat-completion-core",{parseCloserVertical:()=>"metodo_silva",contextWasTrimmed}],
-    ["@/lib/brain/vertical-override",{applyVerticalOverride:(vertical)=>vertical}],
+    ["@/lib/brain/chat-completion-core",{parseCloserVertical,contextWasTrimmed}],
+    ["@/lib/brain/vertical-override",{applyVerticalOverride}],
     ["@/lib/brain/completion-stream",{buildCompletionStream:(reply)=>new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({choices:[{delta:{content:reply}}]})}\n\n`));controller.close();}})}],
-    ["@/lib/brain/handle-chat-request",{BrainHttpError:class extends Error{},authenticateBrainRequest:async()=>({tenantId:tenant,agentId:agent,agentName:"Synthetic",tenantName:"Synthetic",enabled:true}),handleBrainChatRequest:async(_req,deps)=>{const rows=await deps.retrieveKnowledge(tenant,input.queryText);assert.equal(rows.length,1);return {reply:"Synthetic reply",degraded:false,guardrailFlags:[],toolCalls:[],contextFit:{knowledge:{offered:4,used:1},perception:"trimmed",providerContext:"none",history:{offered:6,kept:2}}};}}],
+    ["@/lib/brain/handle-chat-request",{...chat,handleBrainChatRequest:async(_req,deps)=>{const rows=await deps.retrieveKnowledge(tenant,input.queryText);assert.equal(rows.length,expectedMatches);return {reply:"Synthetic reply",degraded:false,guardrailFlags:[],toolCalls:[],contextFit:{knowledge:{offered:4,used:1},perception:"trimmed",providerContext:"none",history:{offered:6,kept:2}}};}}],
     ["@/lib/ai-budget/reservations",{...budget,configuredOpenRouterGenerationModel:()=>"openai/gpt-4.1-mini"}],
     ["@/lib/brain/knowledge-retrieval",{retrieveBrainKnowledge}],
     ["@/lib/http/read-bounded-body",{readBoundedTextBody:async()=>({ok:true,text:JSON.stringify({messages:[{role:"user",content:input.queryText}]})})}],
@@ -117,7 +129,12 @@ test("brain route executes the real injected retrieval helper",async()=>{
   const events=[];
   const exports={};const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   new vm.Script(compiled).runInNewContext({exports,require(name){if(!mocks.has(name))throw Error(`unmocked ${name}`);return mocks.get(name);},process:{env:{OPENROUTER_API_KEY:"synthetic-only"}},Response,ReadableStream,TextEncoder,Map,Date,JSON,Error});
-  const result=await exports.POST(new Request("https://local.invalid",{headers:{authorization:"Bearer synthetic"}}),{params:Promise.resolve({agentId:agent})});
+  const result=await exports.POST(new Request("https://local.invalid",{headers:{authorization:"Bearer " + "a".repeat(64)}}),{params:Promise.resolve({agentId:agent})});
+  assert.deepEqual(filters, [["tenant_id", tenant], ["agent_id", agent]]);
+  return { h, result, events, traces, scheduled };
+}
+test("brain route executes the real injected retrieval helper",async()=>{
+  const { h, result, events, traces, scheduled } = await invokeBrain();
   assert.equal(result.status,200);assert.equal(h.embeddings(),1);
   // O corte do encaixe vira evento com contagens, nunca silêncio.
   const trimmed=events.find(e=>e.event==="brain_context_trimmed");
@@ -127,6 +144,42 @@ test("brain route executes the real injected retrieval helper",async()=>{
   assert.equal(scheduled.length,1);await scheduled[0]();
   assert.equal(traces.length,1);assert.equal(traces[0].tenantId,tenant);assert.equal(traces[0].contextTrimmed,true);assert.equal(traces[0].contextFit,"knowledge 1/4, perception trimmed, provider none, history 2/6");assert.equal(traces[0].retrieval.matches,1);assert.equal(traces[0].retrieval.failed,false);
   assert.ok(!JSON.stringify(traces[0]).includes(input.queryText),"the trace never carries conversation text");
+  assert.equal(traces[0].vertical, "metodo_silva", "absence of a config row remains supported");
+});
+
+for (const [name, video] of [
+  ["failed lookup", { data: null, error: { message: "private diagnostic" } }],
+  ["thrown lookup", new Error("private diagnostic")],
+  ["missing vertical", { data: { language: "english" }, error: null }],
+  ["unknown vertical", { data: { language: "spanish", closer_vertical: "unknown" }, error: null }],
+  ["missing receipt", { data: null }],
+]) test(`brain blocks ${name} before any paid work`, async () => {
+  const { h, result, events, scheduled } = await invokeBrain({ video });
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { error: "brain_not_configured" });
+  assert.equal(h.embeddings(), 0);
+  assert.equal(h.calls.length, 0);
+  assert.equal(scheduled.length, 0);
+  assert.deepEqual(events.map(({ event }) => event), ["brain_video_config_unavailable"]);
+  assert.doesNotMatch(JSON.stringify(events), /private diagnostic/);
+});
+
+for (const [name, search, failed] of [
+  ["valid empty result", { data: wrapper([]) }, false],
+  ["search unavailable", { error: { message: "private diagnostic" } }, true],
+  ["search throws", { throwRpc: "portal_search_knowledge_hybrid_service" }, true],
+  ["foreign empty result", { data: { ...wrapper([]), tenant_id: agent } }, true],
+  ["invalid match", { data: wrapper([{ ...match, trusted: true }]) }, true],
+]) test(`brain trace distinguishes ${name} while preserving the regulated vertical`, async () => {
+  const video = { data: { language: "spanish", closer_vertical: "life_insurance_qualification" }, error: null };
+  const { result, scheduled, traces, events } = await invokeBrain({ video, search, expectedMatches: 0 });
+  assert.equal(result.status, 200);
+  await scheduled[0]();
+  assert.equal(traces[0].vertical, video.data.closer_vertical);
+  assert.equal(traces[0].language, "spanish");
+  assert.equal(traces[0].retrieval.matches, 0);
+  assert.equal(traces[0].retrieval.failed, failed);
+  assert.doesNotMatch(JSON.stringify([traces, events]), /private diagnostic|garantia premium|Guia/);
 });
 
 test("a paid answer with nothing usable closes the ledger with the billed usage, never as unknown",async()=>{

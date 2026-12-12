@@ -312,8 +312,18 @@ test("Stripe success responses are bounded for declared and chunked bodies", asy
   );
 });
 
+const METER_EVENT = Object.freeze({
+  object: "billing.meter_event",
+  created: 1786622401,
+  event_name: "axtro_conversation_overage",
+  identifier: "synthetic_event_1",
+  livemode: false,
+  payload: { stripe_customer_id: CUSTOMER_ID, value: "1" },
+  timestamp: 1786622400,
+});
+
 test("reportOverageUsage manda meter_events com Idempotency-Key e payload fechado", async () => {
-  const { calls, implementation } = fakeFetch(async () => new Response(JSON.stringify({ id: "me_1" }), { status: 200 }));
+  const { calls, implementation } = fakeFetch(async () => Response.json(METER_EVENT));
   const port = provider.createStripeBillingPort({ apiKey: API_KEY, fetchImplementation: implementation });
   await port.reportOverageUsage({
     stripeCustomerId: CUSTOMER_ID,
@@ -329,6 +339,33 @@ test("reportOverageUsage manda meter_events com Idempotency-Key e payload fechad
   assert.equal(body["payload[stripe_customer_id]"], CUSTOMER_ID);
   assert.equal(body["payload[value]"], "1");
   assert.equal(body.timestamp, "1786622400", "o instante real da unidade deve chegar ao Meter sem usar o relógio do retry");
+  assert.equal(body.identifier, undefined, "replay de uma chave existente preserva o corpo original");
+});
+
+test("reportOverageUsage exige resposta do mesmo evento, cliente, quantidade, modo e instante", async () => {
+  for (const invalid of [
+    undefined, null, {}, { id: "me_1" },
+    { ...METER_EVENT, object: "billing.meter" },
+    { ...METER_EVENT, event_name: "another_meter" },
+    { ...METER_EVENT, identifier: " " },
+    { ...METER_EVENT, livemode: true },
+    { ...METER_EVENT, timestamp: METER_EVENT.timestamp + 1 },
+    { ...METER_EVENT, payload: null },
+    { ...METER_EVENT, payload: { stripe_customer_id: "cus_other", value: "1" } },
+    { ...METER_EVENT, payload: { stripe_customer_id: CUSTOMER_ID, value: "2" } },
+  ]) {
+    const port = provider.createStripeBillingPort({
+      apiKey: API_KEY,
+      fetchImplementation: async () => invalid === undefined ? new Response("") : Response.json(invalid),
+    });
+    await assert.rejects(() => port.reportOverageUsage({
+      stripeCustomerId: CUSTOMER_ID,
+      eventName: METER_EVENT.event_name,
+      quantity: 1,
+      idempotencyKey: "overage:test",
+      eventTimestamp: "2026-08-13T12:00:00.937Z",
+    }), (error) => error.code === "malformed_provider_response" && !error.message.includes("cus_"));
+  }
 });
 
 test("reportOverageUsage rejeita quantity não-positiva/fracionária e exige idempotencyKey", async () => {

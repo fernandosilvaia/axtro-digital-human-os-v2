@@ -660,16 +660,35 @@ export function createStripeBillingPort(options: StripeAdapterOptions): StripeBi
         }
         timestamp = Math.floor(parsed / 1000);
       }
-      await call(
+      const { eventName, stripeCustomerId, quantity } = request;
+      const response = await call(
         "POST",
         "/billing/meter_events",
         {
-          event_name: request.eventName,
-          payload: { stripe_customer_id: request.stripeCustomerId, value: request.quantity },
+          event_name: eventName,
+          payload: { stripe_customer_id: stripeCustomerId, value: quantity },
           ...(timestamp === undefined ? {} : { timestamp }),
         },
         request.idempotencyKey,
       );
+      // Keep the wire body stable for replays. Stripe generates the identifier
+      // when omitted. Its echo proves intake only, never invoice settlement.
+      const event = (response ?? {}) as Record<string, unknown>;
+      const payload = (event.payload ?? {}) as Record<string, unknown>;
+      if (
+        event.object !== "billing.meter_event"
+        || event.event_name !== eventName
+        || typeof event.identifier !== "string" || !event.identifier.trim()
+        || typeof event.livemode !== "boolean"
+        || (/^(sk|rk)_test_/.test(apiKey) && event.livemode)
+        || (/^(sk|rk)_live_/.test(apiKey) && !event.livemode)
+        || typeof event.timestamp !== "number" || !Number.isSafeInteger(event.timestamp) || event.timestamp < 0
+        || (timestamp !== undefined && event.timestamp !== timestamp)
+        || payload.stripe_customer_id !== stripeCustomerId
+        || payload.value !== String(quantity)
+      ) {
+        throw new StripeBillingError("malformed_provider_response", "Stripe returned a missing or mismatched meter event");
+      }
     },
 
     async verifyBillingCatalog(request: VerifyStripeBillingCatalogRequest): Promise<StripeBillingCatalogReceipt> {

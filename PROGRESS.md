@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## Auditoria do closer em 2026-12-12
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `QA-01` | QA | done | Agente de QA, auditoria e correções da jornada | `IMP-04` | [Relatório](docs/operations/AUDITORIA_CLOSER_2026-12-12.md). Base e7d3df1, 20/20 Chrome local, 14/14 público otimizado, 2385 Node, 83 Python, 71 contratos, PostgreSQL descartável e RLS aprovados |
+
+Escopo local de QA-01 conforme o grafo. Encerrar após verificar a jornada pública e autenticada com dados de teste, executar regressões e documentar coberturas, limites e melhorias priorizadas. M6-04 continua em andamento. Sem promoção, cobrança ou operação sobre dados reais.
+
 ## Melhorias do closer de 2026-10-01, ciclo concluido
 
 - Autorizacao do proprietario para implementar melhorias e experimentos open source com autonomia local.

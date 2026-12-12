@@ -124,7 +124,9 @@ test("portal sitemap, legal metadata and AI discovery policy remain internally c
     assert.doesNotMatch(document, /portal-production-b43e\.up\.railway\.app/);
   }
   assert.match(pricing, /sala Axtro/);
-  assert.match(pricing, /aguardam rollout com consentimento individual por participante/);
+  assert.match(pricing, /ainda indisponíveis\. Reuniões externas exigem consentimento individual por participante/);
+  assert.match(pricing, /por conversa extra, quando autorizada/);
+  assert.doesNotMatch(read("apps/portal/src/app/page.tsx"), /teste [^"]*antes de assinar/i);
   assert.doesNotMatch(pricing, /reunião externa \(Zoom\/Meet\/Teams\) inclusos/);
   assert.match(privacy, /finalidade for consentida especificamente/);
   assert.match(privacy, /conversa em texto opera sem exigir nenhuma finalidade opcional/);

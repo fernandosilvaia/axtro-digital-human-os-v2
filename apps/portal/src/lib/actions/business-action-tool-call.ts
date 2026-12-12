@@ -46,6 +46,8 @@
  * auto_confirm_disabled, um código de Handoff, era alcançável antes).
  */
 
+import { createHash } from "node:crypto";
+
 import { formatDateTime } from "@/lib/format-date";
 import { dispatchMeetingReservation } from "@/lib/google-calendar/dispatch-meeting-reservation";
 import { proposeGoogleCalendarMeetingSlots } from "@/lib/google-calendar/propose-meeting-slots";
@@ -301,19 +303,14 @@ function validateRequestCheckoutArgs(value: Record<string, unknown>): RequestChe
  * Fix: um lock em memória de processo por `(tenantId, sessionId, actionKind)`
  * -- mesmo mecanismo e mesma ressalva operacional já documentada e aceita em
  * `oauth-state.ts`/`rate-limit.ts` (processo único no Railway hoje). Uma
- * segunda chamada para o MESMO (tenant, sessão, ação) que chega enquanto a
- * primeira ainda está em voo nunca inicia uma segunda admissão: ela espera o
- * resultado da tentativa já em andamento e devolve o mesmo resultado, mesmo
- * que isso signifique que ela também estoure o próprio timeout de 8s
- * aguardando (nesse caso o chamador recebe Handoff de qualquer forma, mas
- * NENHUMA escrita duplicada acontece). Isto é deliberadamente mais estreito
- * que cancelar a tentativa original (o que exigiria propagar AbortSignal por
- * cinco camadas até a chamada RPC do Supabase): fecha exatamente a janela de
- * corrida que o achado descreve, sem impedir uma reconvocação sequencial
- * genuína depois que a primeira tentativa já terminou (o comportamento que a
- * ADR-041 linha 113 já define como correto continua funcionando).
+ * segunda chamada simultânea só pode aproveitar o recibo da primeira quando
+ * o contexto e os argumentos validados coincidirem. Em conflito, devolve
+ * Handoff sem nova admissão. Quando a primeira termina, libera a próxima.
  */
-const inFlightBusinessActions = new Map<string, Promise<BusinessActionToolCallResult>>();
+const inFlightBusinessActions = new Map<string, {
+  fingerprint: string;
+  attempt: Promise<BusinessActionToolCallResult>;
+}>();
 
 function inFlightBusinessActionKey(tenantId: string, sessionId: string, actionKind: string): string {
   return `${tenantId}:${sessionId}:${actionKind}`;
@@ -329,9 +326,13 @@ async function admitAndDispatchBusinessAction(
   toolCallId: string,
   validatedArgs: RegisterLeadArgs | ProposeMeetingSlotsArgs | ConfirmMeetingSlotArgs | RequestCheckoutArgs,
   dependencies: Required<Omit<BusinessActionToolCallDependencies, "timeoutMs">>,
+  expired: () => boolean,
 ): Promise<BusinessActionToolCallResult> {
   // Passo 5: commandId de admissão determinístico a partir do tool_call_id do Tavus -- replay do mesmo tool_call_id sempre deriva o mesmo commandId.
   const admissionCommandId = deterministicBusinessActionCommandId(tenantId, agentId, sessionId, actionKind, toolCallId);
+  // Última barreira antes da primeira escrita. Uma vez iniciada a admissão,
+  // deixamos a tentativa produzir seu recibo mesmo se a resposta expirar.
+  if (expired()) return declaredOutcome("handoff");
   const admission = await dependencies.admitBusinessAction({
     tenantId,
     agentId,
@@ -443,16 +444,18 @@ async function runBusinessActionToolCall(
   toolCallId: string,
   rawArguments: string | Record<string, unknown>,
   dependencies: Required<Omit<BusinessActionToolCallDependencies, "timeoutMs">>,
+  expired: () => boolean,
 ): Promise<BusinessActionToolCallResult> {
   // Passo 1: tenantId sempre resolvido do lado do servidor, nunca aceito do chamador.
   const [overview, agents] = await Promise.all([dependencies.fetchTenantOverview(), dependencies.fetchAgents()]);
-  if (!overview.provisioned || !overview.tenant) return declaredOutcome("handoff");
+  if (expired() || !overview.provisioned || !overview.tenant) return declaredOutcome("handoff");
   const tenantId = overview.tenant.id;
   if (!agents.some((candidate) => candidate.id === agentId)) return declaredOutcome("handoff");
 
   // Passo 2: contexto da chamada viva, pela mesma chave de idempotência que start/stopVideoConversation já usam.
   const idempotencyKey = paidEffectIntentKey(commandId, mode === "video" ? "tavus:video" : "tavus:presentation");
   const liveContext = await dependencies.resolveLiveBusinessActionCallContext({ tenantId, agentId, idempotencyKey });
+  if (expired()) return declaredOutcome("handoff");
   if (liveContext.outcome !== "found") return declaredOutcome("session_not_found");
   const { sessionId, presenterId, generation } = liveContext.context;
 
@@ -477,25 +480,20 @@ async function runBusinessActionToolCall(
   else validatedArgs = validateRequestCheckoutArgs(parsedArguments);
   if (validatedArgs === null) return declaredOutcome("handoff");
 
-  // Lock em voo (ver comentário acima de admitAndDispatchBusinessAction):
-  // uma segunda tentativa concorrente pro mesmo (tenant, sessão, ação) nunca
-  // inicia uma segunda admissão -- ela espera e reflete o resultado real da
-  // tentativa já em andamento.
   const key = inFlightBusinessActionKey(tenantId, sessionId, actionKind);
+  // Os validadores constroem os campos em ordem fixa. Guardamos só o hash,
+  // sem dados de contato. Uma repetição pode vir com outro toolCallId.
+  const fingerprint = createHash("sha256")
+    .update(JSON.stringify([idempotencyKey, agentId, presenterId, generation, validatedArgs]))
+    .digest("hex");
   const existing = inFlightBusinessActions.get(key);
-  if (existing !== undefined) return existing;
+  if (existing !== undefined) return existing.fingerprint === fingerprint ? existing.attempt : declaredOutcome("handoff");
 
-  const attempt = admitAndDispatchBusinessAction(tenantId, agentId, sessionId, presenterId, generation, actionKind, toolCallId, validatedArgs, dependencies).finally(() => {
-    if (inFlightBusinessActions.get(key) === attempt) inFlightBusinessActions.delete(key);
+  const attempt = admitAndDispatchBusinessAction(tenantId, agentId, sessionId, presenterId, generation, actionKind, toolCallId, validatedArgs, dependencies, expired).finally(() => {
+    if (inFlightBusinessActions.get(key)?.attempt === attempt) inFlightBusinessActions.delete(key);
   });
-  inFlightBusinessActions.set(key, attempt);
+  inFlightBusinessActions.set(key, { fingerprint, attempt });
   return attempt;
-}
-
-function timeoutOutcome(ms: number): Promise<BusinessActionToolCallResult> {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(declaredOutcome("handoff")), ms);
-  });
 }
 
 /**
@@ -528,12 +526,25 @@ export async function executeBusinessActionToolCall(
     dispatchMeetingReservation: dependencies.dispatchMeetingReservation ?? dispatchMeetingReservation,
     requestBusinessCheckout: dependencies.requestBusinessCheckout ?? requestBusinessCheckout,
   };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutMs = dependencies.timeoutMs ?? INTERNAL_TIMEOUT_MS;
+  const deadline = performance.now() + timeoutMs;
+  let timedOut = false;
+  // O event loop pode processar o retorno do contexto antes de um timer já vencido.
+  const expired = () => timedOut || performance.now() >= deadline;
   try {
     return await Promise.race([
-      runBusinessActionToolCall(agentId, commandId, mode, toolName, toolCallId, rawArguments, resolved),
-      timeoutOutcome(dependencies.timeoutMs ?? INTERNAL_TIMEOUT_MS),
+      new Promise<BusinessActionToolCallResult>((resolve) => {
+        timer = setTimeout(() => {
+          timedOut = true;
+          resolve(declaredOutcome("handoff"));
+        }, timeoutMs);
+      }),
+      runBusinessActionToolCall(agentId, commandId, mode, toolName, toolCallId, rawArguments, resolved, expired),
     ]);
   } catch {
     return declaredOutcome("handoff");
+  } finally {
+    clearTimeout(timer);
   }
 }

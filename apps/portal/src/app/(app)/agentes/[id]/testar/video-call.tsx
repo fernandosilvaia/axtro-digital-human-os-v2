@@ -50,9 +50,15 @@ export function VideoCall({ tenantId, agentId, agentName, estimateLanguage = "po
 
   if (phase === "recovery") {
     return <section className="card" style={{ marginTop: 16 }}>
-      <p role="status">Há uma intenção de chamada pendente nesta aba. Confirme o pedido de encerramento antes de iniciar outra conversa.</p>
+      <p role="status">{providerStopConfirmed
+        ? "O fornecedor de vídeo confirmou o pedido de encerramento. Falta concluir a limpeza nesta aba."
+        : stopping
+          ? "Você saiu da tela da chamada. Aguardando a confirmação do fornecedor. Se demorar, procure o suporte."
+          : "O encerramento da chamada ainda não foi confirmado. Tente novamente antes de iniciar outra conversa."}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button type="button" className="btn" onClick={end} disabled={stopping}>{stopping ? "Confirmando encerramento…" : "Tentar encerrar chamada pendente"}</button>
+      <button type="button" className="btn" onClick={end} disabled={stopping}>
+        {providerStopConfirmed ? "Tentar limpar registro local" : stopping ? "Confirmando encerramento…" : "Tentar encerrar chamada pendente"}
+      </button>
     </section>;
   }
 
@@ -129,7 +135,7 @@ export function VideoCall({ tenantId, agentId, agentName, estimateLanguage = "po
         <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "0.88rem" }}>
           {providerStopConfirmed
             ? "O fornecedor de vídeo confirmou o pedido de encerramento da conversa."
-            : "Conversa finalizada nesta tela."} <button type="button" className="btn" onClick={reset} style={{ marginLeft: 8 }}>Nova conversa</button>
+            : "Conversa finalizada nesta tela."} <button type="button" className="btn" onClick={() => { setConsent(INITIAL_CONSENT); reset(); }} style={{ marginLeft: 8 }}>Nova conversa</button>
         </p>
       </section>
     );

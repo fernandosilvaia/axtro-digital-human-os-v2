@@ -71,6 +71,8 @@ function describeContextFit(fit: ContextFitReport): string {
   return `knowledge ${fit.knowledge.used}/${fit.knowledge.offered}, perception ${fit.perception}, provider ${fit.providerContext}, history ${fit.history.kept}/${fit.history.offered}`;
 }
 
+class VideoConfigUnavailableError extends Error {}
+
 async function resolveConfig(secretHash: string): Promise<ResolvedBrainAgent | null> {
   const supabase = createServiceRoleClient();
   const { data, error } = await supabase.rpc("portal_resolve_agent_brain_config_service", {
@@ -94,18 +96,29 @@ async function resolveConfig(secretHash: string): Promise<ResolvedBrainAgent | n
   // Idioma da persona (agent_video_config.language): sem ele o cérebro
   // sempre falava pt-BR mesmo em persona EN (achado da auditoria 2026-08-02).
   // Espanhol usa as instruções em inglês e fala espanhol (D-V2-197).
-  const { data: videoConfig } = await supabase
-    .from("agent_video_config")
-    .select("language, closer_vertical")
-    .eq("tenant_id", record.tenant_id)
-    .eq("agent_id", record.agent_id)
-    .maybeSingle();
+  // Apenas a ausência confirmada da linha admite o padrão. Uma falha de
+  // leitura não pode retirar a proteção de uma vertical regulada (ADR-050).
+  let videoConfig;
+  try {
+    const lookup = await supabase
+      .from("agent_video_config")
+      .select("language, closer_vertical")
+      .eq("tenant_id", record.tenant_id)
+      .eq("agent_id", record.agent_id)
+      .maybeSingle();
+    videoConfig = lookup.data;
+    if (lookup.error !== null || (videoConfig !== null && (
+      typeof videoConfig?.language !== "string"
+      || parseCloserVertical(videoConfig.closer_vertical) !== videoConfig.closer_vertical
+    ))) {
+      throw new VideoConfigUnavailableError();
+    }
+  } catch {
+    logEvent("brain_video_config_unavailable", { agent_id: record.agent_id, tenant_id: record.tenant_id });
+    throw new VideoConfigUnavailableError();
+  }
   const languages = brainLanguagesFromVideoConfig(videoConfig?.language);
 
-  // Vertical de doutrina (0063). Valor ausente ou desconhecido cai em
-  // `metodo_silva` dentro de parseCloserVertical: se a coluna ainda nao
-  // existir neste banco o select inteiro falha, videoConfig vem undefined e a
-  // call degrada para a doutrina generica em vez de cair.
   // BRAIN_VERTICAL_OVERRIDES liga a vertical `billion_leads_sales` por agente sem migration;
   // só sobe `metodo_silva` (ver vertical-override.ts).
   const closerVertical = applyVerticalOverride(parseCloserVertical(videoConfig?.closer_vertical), record.agent_id, process.env.BRAIN_VERTICAL_OVERRIDES);
@@ -124,12 +137,17 @@ async function resolveConfig(secretHash: string): Promise<ResolvedBrainAgent | n
 /** Hybrid knowledge is untrusted data, bounded and scoped to the resolved tenant. */
 async function retrieveKnowledge(
   tenantId: string, agentId: string, queryText: string, idempotencyMaterial: string,
-): Promise<readonly BrainKnowledgeMatch[]> {
-  return retrieveBrainKnowledge({ tenantId, agentId, queryText, idempotencyMaterial }, {
+): Promise<{ matches: readonly BrainKnowledgeMatch[]; failed: boolean }> {
+  let failed = false;
+  const matches = await retrieveBrainKnowledge({ tenantId, agentId, queryText, idempotencyMaterial }, {
     client: createServiceRoleClient(), apiKey: process.env.OPENROUTER_API_KEY ?? "",
     prepare: prepareEmbeddingQueryForReservedUsage, embed: embedQuery,
-    recordEvent: (code) => logEvent(code, { tenant_id: tenantId, agent_id: agentId }),
+    recordEvent: (code) => {
+      if (code === "brain_knowledge_search_unavailable") failed = true;
+      logEvent(code, { tenant_id: tenantId, agent_id: agentId });
+    },
   });
+  return { matches, failed };
 }
 
 
@@ -152,7 +170,9 @@ export async function POST(
     );
   } catch (error) {
     if (error instanceof BrainHttpError) return NextResponse.json({ error: "unauthorized" }, { status: error.status });
-    if (error instanceof ServiceRoleUnavailableError) return NextResponse.json({ error: "brain_not_configured" }, { status: 503 });
+    if (error instanceof ServiceRoleUnavailableError || error instanceof VideoConfigUnavailableError) {
+      return NextResponse.json({ error: "brain_not_configured" }, { status: 503 });
+    }
     throw error;
   }
   if (isRateLimited(authenticatedConfig.agentId)) {
@@ -290,8 +310,8 @@ export async function POST(
         retrieveKnowledge: async (tenantId, queryText) => {
           const startedAtMs = Date.now();
           try {
-            const matches = await retrieveKnowledge(tenantId, agentId, queryText, reservationMaterial);
-            retrievalStep = { startedAtMs, endedAtMs: Date.now(), matches: matches.length, failed: false };
+            const { matches, failed } = await retrieveKnowledge(tenantId, agentId, queryText, reservationMaterial);
+            retrievalStep = { startedAtMs, endedAtMs: Date.now(), matches: matches.length, failed };
             return matches;
           } catch (error) {
             retrievalStep = { startedAtMs, endedAtMs: Date.now(), matches: 0, failed: true };

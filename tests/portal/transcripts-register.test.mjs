@@ -94,6 +94,16 @@ test("registerTranscriptPlaceholder nunca lança quando a própria chamada rejei
 });
 
 test("registerTranscriptPlaceholder returns true only after a durable service receipt", async () => {
-  const fakeSupabase = { rpc: async () => ({ data: { ok: true, replayed: true }, error: null }) };
-  assert.equal(await register.registerTranscriptPlaceholder("tenant-1", "agent-1", "video", "conv-1", fakeSupabase), true);
+  for (const replayed of [true, false]) {
+    const fakeSupabase = { rpc: async () => ({ data: { ok: true, replayed }, error: null }) };
+    assert.equal(await register.registerTranscriptPlaceholder("tenant-1", "agent-1", "video", "conv-1", fakeSupabase), true);
+  }
+});
+
+test("registerTranscriptPlaceholder rejects a missing or malformed receipt even without an RPC error", async () => {
+  for (const data of [null, undefined, [], {}, { ok: false, replayed: false }, { ok: true },
+    { ok: true, replayed: "false" }, { ok: 1, replayed: true }, Object.create({ ok: true, replayed: false })]) {
+    const fakeSupabase = { rpc: async () => ({ data, error: null }) };
+    assert.equal(await register.registerTranscriptPlaceholder("tenant-1", "agent-1", "meeting", "bot-1", fakeSupabase), false);
+  }
 });

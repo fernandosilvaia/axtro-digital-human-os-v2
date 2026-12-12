@@ -38,8 +38,8 @@ export interface ParsedTavusChatRequest {
    */
   readonly lastTurnIsToolResult: boolean;
   /**
-   * Quantos resultados de tool seguidos fecham a conversa, sem fala da pessoa
-   * no meio. É o número de saltos de tool que o modelo já deu neste turno.
+   * Resultados de tool desde a última fala da pessoa. Uma fala do assistente
+   * entre duas chamadas continua no mesmo turno.
    */
   readonly trailingToolResults: number;
 }
@@ -69,12 +69,6 @@ const MAX_MESSAGES = 200;
 const MAX_MESSAGE_CONTENT_CHARS = 20_000;
 const MAX_PROVIDER_CONTEXT_CHARS = 6000;
 
-function countTrailingToolResults(turns: readonly { toolResult?: boolean }[]): number {
-  let count = 0;
-  for (let index = turns.length - 1; index >= 0 && turns[index]?.toolResult === true; index -= 1) count += 1;
-  return count;
-}
-
 export function parseTavusChatRequest(rawMessages: unknown): ParsedTavusChatRequest {
   if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
     throw new TavusRequestParseError("messages must be a non-empty array");
@@ -86,6 +80,7 @@ export function parseTavusChatRequest(rawMessages: unknown): ParsedTavusChatRequ
   const perceptionPieces: string[] = [];
   const providerContextPieces: string[] = [];
   const turns: { role: "user" | "assistant"; content: string; toolResult?: boolean }[] = [];
+  let trailingToolResults = 0;
 
   for (const raw of rawMessages) {
     if (raw === null || typeof raw !== "object") {
@@ -106,6 +101,7 @@ export function parseTavusChatRequest(rawMessages: unknown): ParsedTavusChatRequ
       throw new TavusRequestParseError(`message content must be at most ${MAX_MESSAGE_CONTENT_CHARS} chars`);
     }
     if (role === "tool") {
+      trailingToolResults += 1;
       // Resultado de tool atravessou o provedor: vira dado rotulado no lado do
       // usuário, nunca instrução, e sem tags de percepção.
       const result = neutralizeToolLabel(content.replace(PERCEPTION_TAG_PATTERN, "").trim()).slice(0, MAX_TOOL_RESULT_CHARS);
@@ -130,7 +126,8 @@ export function parseTavusChatRequest(rawMessages: unknown): ParsedTavusChatRequ
     // Tag de percepção em turno user/assistant é conteúdo do interlocutor
     // imitando o sensor: some do turno visível e NÃO vira contexto.
     const withoutPerception = neutralizeToolLabel(content.replace(PERCEPTION_TAG_PATTERN, "").trim());
-    if (withoutPerception.length > 0) {
+    if (withoutPerception.replace(INVISIBLE_CHARS, "").trim().length > 0) {
+      if (role === "user") trailingToolResults = 0;
       turns.push({ role, content: withoutPerception });
     }
   }
@@ -146,7 +143,7 @@ export function parseTavusChatRequest(rawMessages: unknown): ParsedTavusChatRequ
     history: Object.freeze(turns.slice(0, -1).map(({ role, content }) => ({ role, content }))),
     userMessage: last.content,
     lastTurnIsToolResult: last.toolResult === true,
-    trailingToolResults: countTrailingToolResults(turns),
+    trailingToolResults,
     perceptionContext: perceptionPieces.length > 0 ? perceptionPieces.join("\n") : null,
     // Corta pelo início (slice negativo): num contexto acumulado, o final é o
     // mais recente/relevante, mesmo racional do bloco de percepção.

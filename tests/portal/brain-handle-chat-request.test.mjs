@@ -163,6 +163,8 @@ test("teto diário esgotado degrada com fala de encerramento ANTES de gerar (din
   assert.equal(result.degraded, true);
   assert.equal(result.degradedReason, "budget_exhausted");
   assert.match(result.reply, /limite da sessão/);
+  assert.match(result.reply, /entre em contato com a equipe/i);
+  assert.doesNotMatch(result.reply, /contexto|vou pedir/i);
   assert.equal(calls.generate.length, 0);
   assert.equal(calls.logGenerationUsage.length, 0);
 });
@@ -188,6 +190,8 @@ test("persona EN degrada em inglês (fallback e teto localizados) e passa o idio
     deps,
   );
   assert.match(capped.reply, /session limit/);
+  assert.match(capped.reply, /contact the team/i);
+  assert.doesNotMatch(capped.reply, /context|I'll have/i);
 
   const ok = fakeDeps({ resolveConfig: () => enAgent });
   await handler.handleBrainChatRequest(
@@ -272,6 +276,8 @@ test("tools attached by the provider reach the generation and the model's tool c
   assert.deepEqual(calls.generate[0].options.tools.map((tool) => tool.name), ["propose_meeting_slots"]);
   assert.equal(result.degraded, false);
   assert.deepEqual(result.toolCalls.map((call) => call.name), ["propose_meeting_slots"]);
+  assert.equal(result.reply, "");
+  assert.ok(result.guardrailFlags.includes("tool_speech_suppressed"));
 });
 
 test("a turn that is only a tool result does not pay for a knowledge search", async () => {
@@ -313,7 +319,10 @@ test("a Spanish persona hears its fixed lines in Spanish, never in Portuguese", 
   assert.match(fallback.reply, /^Disculpe/);
 
   const exhausted = fakeDeps({ resolveConfig: () => SPANISH, budget: "exhausted" });
-  assert.match((await handler.handleBrainChatRequest(request, exhausted.deps)).reply, /^Llegamos al límite/);
+  const capped = await handler.handleBrainChatRequest(request, exhausted.deps);
+  assert.match(capped.reply, /^Llegamos al límite/);
+  assert.match(capped.reply, /póngase en contacto con el equipo/i);
+  assert.doesNotMatch(capped.reply, /contexto|le pido/i);
 
   const malformed = fakeDeps({ resolveConfig: () => SPANISH });
   assert.match((await handler.handleBrainChatRequest({ ...request, rawMessages: [{ role: "assistant", content: "Hola" }] }, malformed.deps)).reply, /^Disculpe/);

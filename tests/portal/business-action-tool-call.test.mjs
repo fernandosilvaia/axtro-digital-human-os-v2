@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { test } from "node:test";
@@ -79,6 +80,7 @@ function loadBusinessActionToolCall(options = {}) {
   };
 
   const mocks = new Map([
+    ["node:crypto", { createHash }],
     ["@/lib/paid-effects", {
       // Fake propositalmente simples (não é o sha256 real de paid-effects/index.ts):
       // só precisa ser determinístico por (commandId, discriminator) para os
@@ -182,9 +184,9 @@ function loadBusinessActionToolCall(options = {}) {
   // criado pelo JSON.parse do PRÓPRIO vm), a comparação falha sempre,
   // mesmo com shape idêntico (confirmado author-side com um repro isolado
   // antes de fixar isto). Sem overrides, o vm auto-popula um conjunto
-  // consistente de intrínsecos do MESMO realm; só process/setTimeout
+  // consistente de intrínsecos do MESMO realm; só process, relógio e timers
   // precisam ser injetados (são globais do Node, não da linguagem).
-  wrapper.runInNewContext({ process, setTimeout })(requireMock, moduleObj, moduleObj.exports);
+  wrapper.runInNewContext({ process, performance: options.clock ?? performance, setTimeout, clearTimeout })(requireMock, moduleObj, moduleObj.exports);
   return { actions: moduleObj.exports, calls };
 }
 
@@ -696,7 +698,8 @@ test("achado de revisão de segurança: uma segunda tool call CONCORRENTE pro me
   // Espera até a primeira tentativa realmente ter entrado em admitBusinessAction
   // (não só ter sido despachada) antes de disparar a "retentativa" concorrente,
   // pra reproduzir com precisão a janela de corrida real.
-  while (calls.admit.length < 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls.admit.length, 1);
 
   const retryCall = actions.executeBusinessActionToolCall(
     AGENT_ID, "019b0000-0000-7000-8000-0000000000c1", "presentation", "register_lead", "tool-call-retry",
@@ -707,7 +710,7 @@ test("achado de revisão de segurança: uma segunda tool call CONCORRENTE pro me
   // sessão/ação, tool_call_id diferente) NUNCA deve ter iniciado sua própria
   // admissão -- ela está esperando o resultado da primeira, não abrindo uma
   // segunda janela de escrita concorrente.
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(calls.admit.length, 1, "a segunda tentativa não pode ter chamado admitBusinessAction enquanto a primeira ainda está em voo");
   assert.equal(calls.registerLead.length, 0, "nenhum lead pode ter sido registrado ainda -- a primeira tentativa continua bloqueada");
 
@@ -720,9 +723,121 @@ test("achado de revisão de segurança: uma segunda tool call CONCORRENTE pro me
   assert.equal(calls.registerLead.length, 1, "só UM lead registrado -- o achado da revisão de segurança descrevia exatamente uma duplicação aqui");
 });
 
+test("a concurrent confirmation shares the receipt only with the same arguments and live call context", async () => {
+  let generation = 0;
+  let presenterId = PRESENTER_ID;
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const { actions, calls } = loadBusinessActionToolCall({
+    liveContext: () => ({ outcome: "found", context: { sessionId: SESSION_ID, presenterId, generation } }),
+    async admit(input) {
+      await gate;
+      return { outcome: "issued", code: "issued", grant: defaultGrant(input) };
+    },
+  });
+  const args = { slotNumber: 1, contactEmail: "ana@example.test" };
+  const confirm = (id, input = args, mode = "presentation") => actions.executeBusinessActionToolCall(
+    AGENT_ID, "019b0000-0000-7000-8000-0000000000c1", mode, "confirm_meeting_slot", id, JSON.stringify(input),
+  );
+  const original = confirm("call-original");
+  const retry = confirm("call-retry", { contactEmail: args.contactEmail, slotNumber: args.slotNumber });
+  const conflicts = [
+    confirm("call-other-slot", { ...args, slotNumber: 2 }),
+    confirm("call-original", { ...args, contactEmail: "other@example.test" }),
+    confirm("call-other-mode", args, "video"),
+  ];
+  // Let each call resolve the live context before changing it. Admission is still blocked.
+  await new Promise((resolve) => setImmediate(resolve));
+  generation = 1;
+  conflicts.push(confirm("new-generation"));
+  await new Promise((resolve) => setImmediate(resolve));
+  generation = 0;
+  presenterId = "019b0000-0000-7000-8000-00000000000b";
+  conflicts.push(confirm("other-presenter"));
+  await new Promise((resolve) => setImmediate(resolve));
+  release();
+  const [first, replay, ...rejected] = await Promise.all([original, retry, ...conflicts]);
+  assertResult(first, { status: "success", output: "Reunião confirmada." });
+  assertResult(replay, first);
+  assert.deepEqual(rejected.map((result) => result.status), conflicts.map(() => "error"));
+  for (const result of rejected) assert.match(result.output, /^Ação indisponível/);
+  assert.equal(calls.admit.length, 1);
+  assert.deepEqual(calls.resolveSlot.map(({ slotIndex }) => slotIndex), [0]);
+  assert.equal(calls.dispatchMeetingReservation.length, 1);
+});
+
 // ---------------------------------------------------------------------------
 // Timeout interno
 // ---------------------------------------------------------------------------
+
+test("a live context arriving after the timeout cannot start an admission or a write", async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const { actions, calls } = loadBusinessActionToolCall({
+    clock: { now: () => 0 },
+    async liveContext() {
+      await gate;
+      return { outcome: "found", context: { sessionId: SESSION_ID, presenterId: PRESENTER_ID, generation: 0 } };
+    },
+  });
+  const result = await actions.executeBusinessActionToolCall(
+    AGENT_ID, "019b0000-0000-7000-8000-0000000000c1", "presentation", "register_lead", "late-live-context",
+    JSON.stringify({ contactName: "Ana", contactEmail: "one@example.test" }), { timeoutMs: 10 },
+  );
+  assert.equal(result.status, "error");
+  assert.equal(calls.liveContext.length, 1);
+  assert.equal(calls.admit.length, 0);
+  release();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls.admit.length, 0);
+  assert.equal(calls.registerLead.length, 0);
+});
+
+test("admission checks elapsed time even when the timer callback has not run yet", async () => {
+  let now = 0;
+  const { actions, calls } = loadBusinessActionToolCall({
+    clock: { now: () => now },
+    liveContext() {
+      now = 8_000;
+      return { outcome: "found", context: { sessionId: SESSION_ID, presenterId: PRESENTER_ID, generation: 0 } };
+    },
+  });
+  const result = await actions.executeBusinessActionToolCall(
+    AGENT_ID, "019b0000-0000-7000-8000-0000000000c1", "presentation", "confirm_meeting_slot", "late-timer",
+    JSON.stringify({ slotNumber: 1, contactEmail: "qa@example.test" }),
+  );
+  assert.equal(result.status, "error");
+  assert.equal(calls.admit.length, 0);
+  assert.equal(calls.dispatchMeetingReservation.length, 0);
+});
+
+test("a timeout leaves the lock with the pending write until it completes, then releases it", async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const { actions, calls } = loadBusinessActionToolCall({
+    clock: { now: () => 0 },
+    async registerLead() {
+      await gate;
+      return { outcome: "registered", code: "registered", leadId: LEAD_ID };
+    },
+  });
+  const send = (id, email, timeoutMs) => actions.executeBusinessActionToolCall(
+    AGENT_ID, "019b0000-0000-7000-8000-0000000000c1", "presentation", "register_lead", id,
+    JSON.stringify({ contactName: "Ana", contactEmail: email }), { timeoutMs },
+  );
+  const first = await send("first", "one@example.test", 1);
+  assert.equal(first.status, "error");
+  assert.equal(calls.registerLead.length, 1);
+  const retry = send("repeat", "one@example.test");
+  const conflict = send("other-contact", "two@example.test");
+  await new Promise((resolve) => setImmediate(resolve));
+  release();
+  assert.equal((await retry).status, "success");
+  assert.equal((await conflict).status, "error");
+  assert.equal(calls.registerLead.length, 1);
+  assert.equal((await send("new-intent", "two@example.test")).status, "success");
+  assert.equal(calls.registerLead.length, 2);
+});
 
 test("an internal timeout always resolves to the Handoff category, never leaves the tool call unanswered", async () => {
   const { actions } = loadBusinessActionToolCall({

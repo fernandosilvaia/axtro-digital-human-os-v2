@@ -3,7 +3,9 @@ import Link from "next/link";
 
 import { formatDateTime, formatLongDate } from "@/lib/format-date";
 import {
+  fetchAgents,
   fetchConversationTranscripts,
+  fetchKnowledgeSources,
   fetchTenantOverview,
   fetchUsageSummary,
   type UsageSummary,
@@ -14,10 +16,10 @@ import { StatusBadge } from "@/components/status-badge";
 export const metadata: Metadata = { title: `Visão geral, ${SITE_NAME}` };
 
 const METRICS = [
-  { key: "agents", label: "Agentes configurados", hint: "Presenças digitais sob controle da equipe" },
+  { key: "agents", label: "Agentes cadastrados", hint: "Inclui rascunhos e agentes inativos" },
   { key: "sessions", label: "Sessões registradas", hint: "Interações registradas pela operação" },
-  { key: "knowledge_sources", label: "Fontes autorizadas", hint: "Contexto liberado para recuperação" },
-  { key: "contacts", label: "Contatos", hint: "Perfis de contato ativos" },
+  { key: "knowledge_sources", label: "Fontes cadastradas", hint: "Inclui fontes pendentes e revogadas" },
+  { key: "contacts", label: "Contatos", hint: "Perfis de contato cadastrados" },
 ] as const;
 
 const DAILY_TOKEN_CAP = 500_000;
@@ -68,10 +70,12 @@ function timeZoneLabel(timeZone: string): string {
 }
 
 export default async function DashboardPage() {
-  const [overviewResult, usageResult, transcriptsResult] = await Promise.allSettled([
+  const [overviewResult, usageResult, transcriptsResult, agentsResult, sourcesResult] = await Promise.allSettled([
     fetchTenantOverview(),
     fetchUsageSummary(),
     fetchConversationTranscripts(undefined, 4),
+    fetchAgents(),
+    fetchKnowledgeSources(),
   ]);
 
   if (overviewResult.status === "rejected") {
@@ -90,39 +94,48 @@ export default async function DashboardPage() {
   const tenant = overview.tenant;
   const counts = overview.counts;
   const timeZone = tenant?.default_timezone ?? "America/Sao_Paulo";
+  const activeAgent = agentsResult.status === "fulfilled" ? agentsResult.value.find((agent) => agent.status === "active") : undefined;
+  const noAgents = agentsResult.status === "fulfilled" && agentsResult.value.length === 0;
+  const isAdmin = overview.role === "tenant_admin";
   const readiness = [
     {
-      label: "Primeiro agente configurado",
-      state: readinessState(counts ? counts.agents > 0 : null),
-      href: "/agentes",
-      action: "Configurar agente",
+      label: "Agente ativo",
+      next: !isAdmin
+        ? "Peça a um administrador para ativar um agente"
+        : noAgents ? "Crie o primeiro agente" : "Ative o primeiro agente",
+      state: readinessState(agentsResult.status === "fulfilled" ? activeAgent !== undefined : null),
+      href: isAdmin && noAgents ? "/agentes#novo-agente" : "/agentes",
+      action: isAdmin && noAgents ? "Criar agente" : "Ver agentes",
     },
     {
-      label: "Conhecimento autorizado",
-      state: readinessState(counts ? counts.knowledge_sources > 0 : null),
+      label: "Fonte de conhecimento ativa",
+      next: isAdmin ? "Prepare uma fonte de conhecimento" : "Peça a um administrador para ativar uma fonte",
+      state: readinessState(sourcesResult.status === "fulfilled" ? sourcesResult.value.some((source) => source.status === "active") : null),
       href: "/conhecimento",
-      action: "Adicionar contexto",
+      action: "Ver fontes",
     },
     {
-      label: "Primeira conversa registrada",
+      label: "Registro no histórico",
+      next: "Teste a primeira conversa",
       state: readinessState(transcripts ? transcripts.length > 0 : null),
-      href: "/conversas",
-      action: "Abrir conversas",
+      href: activeAgent ? `/agentes/${activeAgent.id}/testar` : "/agentes",
+      action: "Testar agente",
     },
   ] as const;
   const completedReadiness = readiness.filter((item) => item.state === "done").length;
   const unverifiedReadiness = readiness.filter((item) => item.state === "unknown").length;
   const readinessPercent = Math.round((completedReadiness / readiness.length) * 100);
-  const nextAction = readiness.find((item) => item.state === "pending") ?? {
-    label: "Revisar conversas registradas",
+  const nextAction = readiness.find((item) => item.state !== "done") ?? {
+    next: "Revise as conversas registradas",
+    state: "done",
     href: "/conversas",
     action: "Abrir conversas",
   };
-  const nextActionDescription = readiness.some((item) => item.state === "pending")
-    ? "Conclua a etapa abaixo para deixar a próxima conversa mais bem preparada."
-    : unverifiedReadiness > 0
-      ? "Há dados que não puderam ser verificados agora. Revise as conversas enquanto a central se reconecta."
-      : "A preparação essencial está confirmada. Use o histórico para transformar cada conversa em próximo passo.";
+  const nextActionDescription = nextAction.state === "unknown"
+    ? "Não foi possível consultar todas as etapas agora. Atualize os dados para conferir o progresso."
+    : nextAction.state === "pending"
+      ? "Confira as etapas abaixo antes de iniciar a conversa."
+      : "Use o histórico para acompanhar o que ficou combinado em cada conversa.";
   const readinessSummary = unverifiedReadiness > 0
     ? `${completedReadiness} etapa(s) confirmada(s); ${unverifiedReadiness} não verificada(s)`
     : `${completedReadiness}/${readiness.length} etapas concluídas`;
@@ -171,9 +184,9 @@ export default async function DashboardPage() {
               </div>
             </div>
             <div>
-              <span className="metric-label">Conversas em vídeo hoje</span>
+              <span className="metric-label">Salas de vídeo hoje</span>
               <div className="metric-value">{usage.conversations_today.toLocaleString("pt-BR")}</div>
-              <div className="metric-hint">Conversas registradas na conta</div>
+              <div className="metric-hint">Inclui salas abertas sem conversa</div>
             </div>
             <div>
               <span className="metric-label">Custo atribuído hoje</span>
@@ -218,12 +231,16 @@ export default async function DashboardPage() {
         <div className="workspace-readiness-top">
           <div>
             <span className="metric-label">Próximo melhor passo</span>
-            <h2 id="prontidao-operacional">{nextAction.label}</h2>
+            <h2 id="prontidao-operacional">{nextAction.state === "unknown" ? "Verifique o progresso" : nextAction.next}</h2>
             <p className="workspace-section-lead">
               {nextActionDescription}
             </p>
           </div>
-          <a className="btn btn-primary btn-small" href={nextAction.href}>{nextAction.action}</a>
+          {nextAction.state === "unknown" ? (
+            <a className="btn btn-primary btn-small" href="/dashboard">Atualizar dados</a>
+          ) : (
+            <a className="btn btn-primary btn-small" href={nextAction.href}>{nextAction.action}</a>
+          )}
         </div>
         <div className="workspace-readiness-meter" role="progressbar" aria-label="Prontidão operacional confirmada" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readinessPercent} aria-valuetext={readinessSummary}>
           <span style={{ width: `${readinessPercent}%` }} />

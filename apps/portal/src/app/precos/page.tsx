@@ -30,12 +30,12 @@ export default function PricingPage() {
 
       <header style={{ marginBottom: 48, maxWidth: 640 }}>
         <h1 style={{ fontSize: "2rem", marginBottom: 12, lineHeight: 1.2 }}>
-          Um preço que carrega o que uma conversa em vídeo realmente custa
+          Planos de conversas em vídeo
         </h1>
         <p style={{ color: "var(--text-muted)", fontSize: "1rem", lineHeight: 1.6 }}>
-          Cada plano inclui um número de conversas de vídeo na sala Axtro e apresentações com
-          slides por mês. O uso adicional é registrado conforme o plano e permanece sujeito às
-          políticas operacionais e de cobrança da conta.
+          A mensalidade inclui conversas e apresentações na sala Axtro. O vídeo precisa
+          ser ativado na conta. Ao atingir o limite mensal, novas chamadas podem ficar
+          indisponíveis mesmo quando há um preço para uso adicional.
         </p>
       </header>
 
@@ -71,10 +71,10 @@ export default function PricingPage() {
 
               <ul style={{ margin: 0, paddingLeft: 18, fontSize: "0.88rem", color: "var(--text)", display: "grid", gap: 6 }}>
                 <li><strong>{plan.includedConversationsPerMonth} conversas de vídeo</strong> incluídas por mês</li>
-                <li>Excedente: {formatUsdCents(plan.overageUsdCentsPerConversation)} por conversa extra</li>
+                <li>{formatUsdCents(plan.overageUsdCentsPerConversation)} por conversa extra, quando autorizada</li>
                 <li>Agentes e fontes de conhecimento incluídos</li>
-                <li>Reuniões externas (Zoom/Meet/Teams) aguardam rollout com consentimento individual por participante</li>
-                <li>Painel de uso e custo em tempo real</li>
+                <li>Zoom, Meet e Teams ainda indisponíveis. Reuniões externas exigem consentimento individual por participante.</li>
+                <li>Painel de uso e custos registrados</li>
               </ul>
 
               <div style={{ marginTop: "auto", paddingTop: 8 }}>

@@ -201,9 +201,15 @@ export function PresentationRoom({ tenantId, agentId, agentName, estimateLanguag
 
   if (phase === "recovery") {
     return <section className="card" style={{ marginTop: 16 }}>
-      <p role="status">Há uma intenção de apresentação pendente nesta aba. Confirme o pedido de encerramento antes de iniciar outra apresentação.</p>
+      <p role="status">{providerStopConfirmed
+        ? "O fornecedor de vídeo confirmou o pedido de encerramento. Falta concluir a limpeza nesta aba."
+        : stopping
+          ? "Você saiu da tela da apresentação. Aguardando a confirmação do fornecedor. Se demorar, procure o suporte."
+          : "O encerramento da apresentação ainda não foi confirmado. Tente novamente antes de iniciar outra apresentação."}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button type="button" className="btn" onClick={leave} disabled={stopping}>{stopping ? "Confirmando encerramento…" : "Tentar encerrar apresentação pendente"}</button>
+      <button type="button" className="btn" onClick={leave} disabled={stopping}>
+        {providerStopConfirmed ? "Tentar limpar registro local" : stopping ? "Confirmando encerramento…" : "Tentar encerrar apresentação pendente"}
+      </button>
     </section>;
   }
 
@@ -275,7 +281,7 @@ export function PresentationRoom({ tenantId, agentId, agentName, estimateLanguag
         <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "0.88rem" }}>
           {providerStopConfirmed
             ? "O fornecedor de vídeo confirmou o pedido de encerramento da apresentação."
-            : "Apresentação finalizada nesta tela."} <button type="button" className="btn" onClick={() => { reset(); setDeck(null); setSimulated(false); }} style={{ marginLeft: 8 }}>Nova apresentação</button>
+            : "Apresentação finalizada nesta tela."} <button type="button" className="btn" onClick={() => { setConsent(INITIAL_CONSENT); reset(); setDeck(null); setSimulated(false); }} style={{ marginLeft: 8 }}>Nova apresentação</button>
         </p>
       </section>
     );

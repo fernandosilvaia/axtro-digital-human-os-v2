@@ -26,7 +26,7 @@ try {
       .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
   );
 } catch {
-  // .env.e2e-local.local ausente: beforeAll abaixo pula a suíte inteira.
+  // A descoberta de testes continua funcionando. A execução exige fixture.
 }
 
 const E2E_TENANT_ADMIN_EMAIL = env.E2E_TENANT_ADMIN_EMAIL ?? "";
@@ -59,15 +59,41 @@ function authCookiesAreIdentical(
 }
 
 test.beforeAll(() => {
-  test.skip(
-    E2E_TENANT_ADMIN_EMAIL.length === 0 || E2E_TENANT_ADMIN_PASSWORD.length === 0,
-    "E2E_TENANT_ADMIN_EMAIL/E2E_TENANT_ADMIN_PASSWORD ausentes em .env.e2e-local.local",
-  );
+  if (!E2E_TENANT_ADMIN_EMAIL || !E2E_TENANT_ADMIN_PASSWORD) {
+    throw new Error("Fixture local incompleta em .env.e2e-local.local. QA não executado.");
+  }
 });
 
 test.describe.configure({ mode: "serial" });
 
+// Registre apenas contagens de interações. Nunca valores de campos, URLs,
+// nomes de controles, cookies ou o HTML autenticado.
+let interactions = 0;
+let externalRequests = 0;
+let pageErrors = 0;
+test.beforeEach(async ({ page, context, baseURL }) => {
+  expect(baseURL).toBe("http://localhost:3101");
+  await context.route(/^https?:/, async (route) => {
+    const origin = new URL(route.request().url()).origin;
+    if (origin === baseURL || origin === "http://127.0.0.1:58421") return route.continue();
+    externalRequests++;
+    await route.abort("blockedbyclient");
+  });
+  page.on("pageerror", () => { pageErrors++; });
+  await page.exposeFunction("qaInteraction", () => { interactions++; });
+  await page.addInitScript(() => {
+    document.addEventListener("click", (event) => {
+      if (event.isTrusted && event.target instanceof Element &&
+        event.target.closest("a,button,summary,input,select,textarea")) {
+        void (window as Window & { qaInteraction?: () => Promise<void> }).qaInteraction?.();
+      }
+    }, true);
+  });
+});
+
 test.afterAll(() => {
+  console.log("QA local", JSON.stringify({ interactions, externalRequests, pageErrors }));
+  expect({ externalRequests, pageErrors }).toEqual({ externalRequests: 0, pageErrors: 0 });
   if (E2E_TENANT_ADMIN_EMAIL && E2E_TENANT_ADMIN_PASSWORD) {
     expect(fixturePasswordRequests, "a suíte deve autenticar por senha uma única vez e reutilizar a sessão real").toBe(1);
   }
@@ -156,8 +182,20 @@ test("demo isolada preserva cookies, tenant e papel do cliente autenticado", asy
   await page.goto("/");
   await page.getByRole("button", { name: "Explorar a demonstração" }).click();
   await expect(page).toHaveURL(/\/demo$/);
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/demo/command", async (route) => {
+    await pending;
+    await route.continue();
+  });
   await page.getByRole("button", { name: /Agente/i }).click();
-  await page.getByRole("button", { name: "Sair da demonstração" }).click();
+  const exit = page.getByRole("button", { name: "Sair da demonstração" });
+  try {
+    await expect(exit).toBeDisabled();
+  } finally {
+    release();
+  }
+  await exit.click();
   await expect(page).toHaveURL(/\/$/);
 
   const authCookiesAfter = (await context.cookies())
@@ -283,10 +321,13 @@ test("apresentação simulada abre o deck e navega slides", async ({ page }) => 
   // apresentação: a página também renderiza consentimento pro vídeo/reunião
   // externa com texto parecido, e um getByLabel solto bate nos dois.
   const presentationConsent = page.getByRole("group", { name: "Consentimento para esta apresentação" });
+  const start = page.getByRole("button", { name: "Iniciar apresentação" });
+  await expect(start).toBeDisabled();
   await presentationConsent.getByLabel(/processamento essencial/).check();
   await presentationConsent.getByLabel(/gravação de áudio/).check();
   await presentationConsent.getByLabel(/transcrição persistente/).check();
   await presentationConsent.getByLabel(/análise comportamental/).check();
+  await expect(start).toBeDisabled();
   await presentationConsent.getByLabel(/análise visual/).check();
   await page.getByRole("button", { name: "Iniciar apresentação" }).click();
   await expect(page.getByText("Modo demonstração: sem fornecedor de vídeo")).toBeVisible({ timeout: 30_000 });
@@ -296,6 +337,17 @@ test("apresentação simulada abre o deck e navega slides", async ({ page }) => 
   await expect(page.getByText("Nossa agenda")).toBeVisible();
   await page.getByRole("button", { name: "← Anterior" }).click();
   await expect(page.getByText("1/7")).toBeVisible();
+  await expect(page.getByRole("button", { name: "← Anterior" })).toBeDisabled();
+  const next = page.getByRole("button", { name: "Próximo →" });
+  for (let slide = 2; slide <= 7; slide++) {
+    await next.click();
+    await expect(page.getByText(`· ${slide}/7`)).toBeVisible();
+  }
+  await expect(next).toBeDisabled();
+  await page.getByRole("button", { name: "Encerrar", exact: true }).click();
+  await page.getByRole("button", { name: "Nova apresentação" }).click();
+  await expect(start).toBeDisabled();
+  await expect(presentationConsent.getByRole("checkbox", { checked: true })).toHaveCount(0);
 });
 
 test("signup renderiza o formulário de criação de conta", async ({ page }) => {
@@ -345,6 +397,7 @@ test("conhecimento: revogar e reativar uma fonte restaura o estado", async ({ pa
 
   await page.getByRole("button", { name: `Revogar a fonte ${sourceName}` }).click();
   await expect(page.getByRole("button", { name: `Reativar a fonte ${sourceName}` })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: `Atualizar o conteúdo da fonte ${sourceName}` })).toHaveCount(0);
 
   await page.getByRole("button", { name: `Reativar a fonte ${sourceName}` }).click();
   await expect(page.getByRole("button", { name: `Revogar a fonte ${sourceName}` })).toBeVisible({ timeout: 20_000 });
@@ -449,6 +502,115 @@ test("ciclo de vida da fonte: preservar pendente e manter revogação reversíve
   await page.reload();
   await expect(ingestedRow.getByRole("button", { name: `Revogar a fonte ${ingestedName}` })).toBeVisible();
   await expect(row).toBeVisible();
+});
+
+test("visitante compara planos, explora as perguntas e valida os formulários sem enviar dados", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "FAQ", exact: true }).click();
+  const questions = page.locator("details");
+  expect(await questions.count()).toBeGreaterThanOrEqual(4);
+  for (const item of await questions.all()) {
+    const summary = item.locator("summary");
+    await summary.click();
+    await expect(item.locator("p")).toBeVisible();
+    await summary.click();
+    await expect(item.locator("p")).toBeHidden();
+  }
+  await page.getByRole("link", { name: "Planos e preços" }).click();
+  const plans = page.getByRole("link", { name: "Começar" });
+  await expect(plans).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    await plans.nth(i).click();
+    await expect(page).toHaveURL(/\/signup$/);
+    if (i < 2) await page.goBack();
+  }
+  for (const link of ["Entrar", "Esqueceu a senha?", "Entrar", "Criar conta"]) {
+    const email = page.locator('input[type="email"]');
+    await email.fill("incompleto");
+    await page.locator('button[type="submit"]').click();
+    await expect(email).toBeFocused();
+    await page.getByRole("link", { name: link, exact: true }).click();
+  }
+  await expect(page).toHaveURL(/\/signup$/);
+});
+
+test("integração CRM desativada recusa todas as operações antes de qualquer ação", async ({ request }) => {
+  for (const operation of ["admission", "chat", "video-session", "revoke"]) {
+    const result = await request.post(`/api/closers/billion/${operation}`, { data: {}, maxRedirects: 0 });
+    expect(result.status(), operation).toBe(503);
+    expect(await result.json()).toEqual({ error: "closer_unavailable" });
+  }
+});
+
+test("administrador percorre o painel, simula proposta, confere histórico e encerra a sessão", async ({ page }) => {
+  await login(page);
+  const visit = async (path: string) => {
+    await page.locator(`aside a[href="${path}"]`).click();
+    await expect(page).toHaveURL(new RegExp(path + "$"));
+  };
+  await test.step("Agente, idioma e proposta sem disparo", async () => {
+    await visit("/agentes");
+    await page.locator(`a[href="/agentes/${RAFAELA_ID}/testar"]`).click();
+    await expect(page.getByText("A apresentação é simulada", { exact: false })).toBeVisible();
+    const languages = page.locator("#video-language");
+    for (const value of ["english", "spanish", "portuguese"]) {
+      await languages.selectOption(value);
+      await expect(languages).toHaveValue(value);
+    }
+    const submit = page.getByRole("button", { name: "Simular proposta" });
+    await submit.click();
+    await expect(page.locator("#proposal-company")).toBeFocused();
+    await page.locator("#proposal-company").fill("Oficina de testes");
+    await page.locator("#proposal-email").fill("cliente-qa@example.invalid");
+    for (const index of [1, 2, 0]) await page.locator("#proposal-plan").selectOption({ index });
+    await submit.click();
+    await expect(page.getByText("Simulação concluída.", { exact: false })).toBeVisible();
+    await page.getByRole("link", { name: "← Agentes" }).click();
+  });
+  await test.step("Limite de conteúdo por bytes e histórico", async () => {
+    await visit("/conhecimento");
+    const field = page.locator("#source-content");
+    const create = page.getByRole("button", { name: /Cadastrar/ });
+    await page.locator("#source-name").fill("Limite de teste");
+    await field.fill("🙂".repeat(4985));
+    await expect(create).toBeDisabled();
+    await expect(page.getByText("Divida o conteúdo em mais de uma fonte.", { exact: false })).toBeVisible();
+    await field.fill("🙂".repeat(4984));
+    await expect(create).toBeEnabled();
+    await visit("/conversas");
+    const detail = page.locator('main a[href^="/conversas/"]').first();
+    if (await detail.count()) {
+      await detail.click();
+      await expect(page).toHaveURL(/\/conversas\/[^/]+$/);
+      await page.getByRole("link", { name: "← Conversas" }).click();
+      await expect(page).toHaveURL(/\/conversas$/);
+    } else {
+      console.log("Histórico local sem registro para detalhar");
+      await expect(page.getByRole("heading", { name: "Conversas", exact: true })).toBeVisible();
+    }
+  });
+  await test.step("Perfil, retorno do checkout e saída", async () => {
+    await visit("/configuracoes");
+    await page.locator("#default_language").selectOption({ index: 1 });
+    await page.locator("#default_timezone").selectOption({ index: 1 });
+    await page.locator("#legal_name").fill("");
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.locator("#legal_name")).toBeFocused();
+    await page.goto("/configuracoes?billing_success=1");
+    await expect(page.getByRole("heading", { name: "Plano e cobrança" })).toBeVisible();
+    await expect(page.getByText(/assinatura confirmada|pagamento confirmado/i)).toHaveCount(0);
+    const pricing = page.waitForEvent("popup");
+    await page.getByRole("link", { name: "Ver todos os planos" }).click();
+    const tab = await pricing;
+    await expect(tab).toHaveURL(/\/precos$/);
+    await expect(tab.getByRole("link", { name: "Começar" })).toHaveCount(3);
+    await tab.close();
+    await visit("/dashboard");
+    await page.getByRole("button", { name: "Sair da conta" }).click();
+    await expect(page).toHaveURL(/\/login$|^http:\/\/localhost:3101\/$/);
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login/);
+  });
 });
 
 async function login(page: import("@playwright/test").Page): Promise<void> {

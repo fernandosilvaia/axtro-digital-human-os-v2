@@ -180,7 +180,8 @@ export function PublicDemoWorkspace({ initialView }: { initialView: PublicDemoVi
         <div className={styles.headerActions}>
           <a className={styles.secondaryButton} href="/signup">Criar minha conta</a>
           <form action="/demo/end" method="post">
-            <button className={styles.textButton} type="submit">Sair da demonstração</button>
+            {/* Um comando pendente ainda pode substituir o cookie da demonstração. */}
+            <button className={styles.textButton} type="submit" disabled={isPending}>Sair da demonstração</button>
           </form>
         </div>
       </header>

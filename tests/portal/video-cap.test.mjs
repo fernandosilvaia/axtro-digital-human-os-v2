@@ -3,6 +3,19 @@ import { test } from "node:test";
 
 const videoCap = await import("../../apps/portal/src/lib/video-cap.ts");
 
+function meterResponse(init) {
+  const body = new URLSearchParams(init.body);
+  return Response.json({
+    object: "billing.meter_event",
+    created: 1786622401,
+    event_name: body.get("event_name"),
+    identifier: "synthetic_meter_event",
+    livemode: false,
+    payload: { stripe_customer_id: "cus_abc123", value: "1" },
+    timestamp: 1786622400,
+  });
+}
+
 function fakeSupabase(billingStatus, { rpcError = null } = {}) {
   const calls = [];
   return {
@@ -133,7 +146,7 @@ test("reportConversationOverageIfNeeded reporta 1 unidade à Stripe com idempote
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url, init });
-    return new Response(JSON.stringify({ id: "me_1" }), { status: 200 });
+    return meterResponse(init);
   };
   try {
     const supabase = fakeSupabase({ plan_id: "crescimento", status: "active", stripe_customer_id: "cus_abc123" });
@@ -199,7 +212,7 @@ test("reportConversationOverageIfNeeded: uma falha transitória seguida de suces
     attempt += 1;
     calls.push({ url, init });
     if (attempt === 1) return new Response("boom", { status: 503 });
-    return new Response(JSON.stringify({ id: "me_2" }), { status: 200 });
+    return meterResponse(init);
   };
   try {
     const supabase = fakeSupabase({ plan_id: "crescimento", status: "active", stripe_customer_id: "cus_abc123" });

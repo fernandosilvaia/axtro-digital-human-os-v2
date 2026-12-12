@@ -159,7 +159,7 @@ function errorCode(error: unknown, permanent: boolean): string {
   return error instanceof StripeBillingError ? error.code : "dispatcher_error";
 }
 
-function parseUsageRow(candidate: unknown): UsageRow {
+function parseUsageRow(candidate: unknown, verifiedEventName: string): UsageRow {
   const row = candidate as Partial<UsageRow> | null;
   if (row === null || typeof row !== "object" || Array.isArray(row)) {
     throw new Error("billing usage lease returned an invalid row");
@@ -174,6 +174,9 @@ function parseUsageRow(candidate: unknown): UsageRow {
     || typeof row.eventName !== "string"
     || row.eventName.length < 1
     || row.eventName.length > 100
+    // Never migrate an outstanding usage unit to a different meter. A
+    // catalog rotation needs reconciliation of the frozen historical rows.
+    || row.eventName !== verifiedEventName
     || !Number.isInteger(row.quantity)
     || (row.quantity ?? 0) < 1
     || (row.quantity ?? 0) > 100_000
@@ -284,7 +287,7 @@ export async function dispatchBillingUsageOutbox(
     const candidate = data[0];
     let row: UsageRow;
     try {
-      row = parseUsageRow(candidate);
+      row = parseUsageRow(candidate, catalogReceipt.eventName);
     } catch (validationError) {
       const identity = poisonRowIdentity(candidate);
       if (identity === null) {

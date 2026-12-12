@@ -6,6 +6,24 @@ import { test } from "node:test";
 // (caminho pago de ingestão de conhecimento) não tinham nenhum teste,
 // direto ou indireto.
 const knowledge = await import("../../apps/portal/src/lib/knowledge.ts");
+const { MAX_INGESTION_BYTES, measureKnowledgeContent } = await import("../../apps/portal/src/lib/knowledge-content.ts");
+const { AI_USAGE_LIMITS } = await import("../../apps/portal/src/lib/ai-budget/reservations.ts");
+const { embeddingInputTokenUpperBound } = await import("../../apps/portal/src/lib/ai-budget/envelope.ts");
+
+test("contador usa o mesmo limite UTF-8 e os mesmos trechos do servidor", () => {
+  const limit = AI_USAGE_LIMITS.knowledge_ingestion_embedding.maxInputTokens;
+  assert.equal(MAX_INGESTION_BYTES, limit - embeddingInputTokenUpperBound([]));
+  const atLimit = "🙂".repeat(4984);
+  assert.deepEqual(measureKnowledgeContent(atLimit), { bytes: MAX_INGESTION_BYTES, error: null });
+  for (const content of [atLimit, atLimit + "a", "  Ação\r\n\r\n🙂 ", "a".repeat(1200) + "\n\nb"]) {
+    const texts = knowledge.chunkContent(content);
+    const measured = measureKnowledgeContent(content);
+    assert.equal(measured.bytes, embeddingInputTokenUpperBound(texts) - embeddingInputTokenUpperBound([]));
+    if (measured.error) assert.throws(() => knowledge.assertEmbeddingInputsWithinReservedBudget(texts, limit));
+    else assert.doesNotThrow(() => knowledge.assertEmbeddingInputsWithinReservedBudget(texts, limit));
+  }
+  assert.ok(measureKnowledgeContent("a".repeat(knowledge.MAX_CONTENT_CHARS + 1)).error);
+});
 
 // ---------------------------------------------------------------------------
 // chunkContent
@@ -56,6 +74,13 @@ test("chunkContent: parágrafo maior que o teto é fatiado em pedaços de TARGET
     assert.equal(chunk.length, 1200, "toda fatia exceto a última deve ter exatamente o teto de tamanho");
   }
   assert.ok(chunks[chunks.length - 1].length > 0 && chunks[chunks.length - 1].length <= 1200);
+});
+
+test("chunkContent: mantém pares UTF-16 inteiros mesmo em cortes consecutivos", () => {
+  const input = "a".repeat(1199) + "🙂" + "b".repeat(1197) + "🗺fim";
+  const chunks = knowledge.chunkContent(input);
+  assert.deepEqual(chunks, ["a".repeat(1199), "🙂" + "b".repeat(1197), "🗺fim"]);
+  assert.equal(chunks.map(chunk => Buffer.from(chunk).toString()).join(""), input);
 });
 
 test("chunkContent: parágrafo longo seguido de parágrafo curto. O curto começa um chunk novo, não gruda na última fatia", () => {
@@ -165,6 +190,10 @@ function withFakeProviders(fn) {
 test("embedChunks (fake): lista vazia devolve chunks vazios e 0 tokens", withFakeProviders(async () => {
   const result = await knowledge.embedChunks("any-key", []);
   assert.deepEqual(result, { chunks: [], inputTokens: 0 });
+}));
+
+test("embedChunks (fake): recusa o mesmo excesso de bytes que o provider real", withFakeProviders(async () => {
+  await assert.rejects(() => knowledge.embedChunks("", knowledge.chunkContent("🙂".repeat(4985))), /reserved token envelope/);
 }));
 
 test("embedChunks (fake): shape correto, ordem preservada, vetor com 1536 dims, cid/eid únicos", withFakeProviders(async () => {

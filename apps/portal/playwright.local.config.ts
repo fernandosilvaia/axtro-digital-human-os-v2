@@ -25,14 +25,20 @@ export default defineConfig({
     trace: "off",
   },
   webServer: {
-    command: "next dev -p 3101",
+    command: "next dev -H 127.0.0.1 -p 3101",
     url: "http://localhost:3101",
-    // PW_REUSE=1: aponta pra um servidor já rodando, mesmo padrão de
-    // playwright.config.ts (debug contra um dev server manual já de pé).
-    reuseExistingServer: process.env.PW_REUSE === "1",
+    // Esta suíte realiza escritas. Nunca reutilize um processo sem isolamento.
+    reuseExistingServer: false,
     timeout: 120_000,
     env: {
       PORTAL_FAKE_PROVIDERS: "1",
+      NEXT_TELEMETRY_DISABLED: "1",
+      PORTAL_RUNTIME_BRIDGE_ENABLED: "false",
+      PORTAL_BUSINESS_ACTION_BRIDGE_ENABLED: "false",
+      PORTAL_PROVIDER_TERMINATION_ENABLED: "false",
+      BILLION_CLOSER_ENABLED: "false",
+      LANGFUSE_PUBLIC_KEY: "",
+      LANGFUSE_SECRET_KEY: "",
       // Explicit empties override inherited credentials and Next .env files.
       TAVUS_API_KEY: "",
       RECALL_API_KEY: "",

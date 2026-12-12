@@ -30,7 +30,9 @@ EXCLUDED_DIR_NAMES = {"legacy", ".git", ".pnpm-store", ".uv-cache", ".venv", ".n
 
 
 def is_repository_markdown(path: Path) -> bool:
-    return EXCLUDED_DIR_NAMES.isdisjoint(path.parts)
+    # Matches the private, unversioned provider artifacts in .gitignore.
+    relative = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+    return relative.parts[:2] != ("artifacts", "local") and EXCLUDED_DIR_NAMES.isdisjoint(relative.parts)
 
 
 def load_yaml(path: Path) -> dict[str, Any]:

@@ -3,6 +3,7 @@
  * quatro funções service_role. Qualquer falha de banco vira "unavailable" e o canal fecha: sem o
  * recibo gravado não existe aviso de IA provado (ADR-038).
  */
+import { UUID_V7_PATTERN } from "@axtro/domain";
 import type { BillionAdmission } from "./billion-admission.ts";
 
 interface RpcClient {
@@ -13,7 +14,7 @@ export const ADMISSIONS_PER_ACCOUNT_PER_DAY = 6;
 export const VIDEOS_PER_ACCOUNT_PER_DAY = 2;
 
 export type IssueOutcome = "issued" | "limit" | "revoked" | "unavailable";
-export type CheckOutcome = { readonly valid: true } | { readonly valid: false; readonly reason: "not_found" | "revoked" | "expired" | "unavailable" };
+export type CheckOutcome = { readonly valid: true; readonly agentId: string } | { readonly valid: false; readonly reason: "not_found" | "revoked" | "expired" | "unavailable" };
 export type VideoOutcome = "reserved" | "already" | "limit" | "invalid" | "unavailable";
 
 function record(data: unknown): Record<string, unknown> | null {
@@ -39,12 +40,19 @@ export async function recordAdmission(client: RpcClient, admission: BillionAdmis
 }
 
 export async function checkAdmission(client: RpcClient, admissionId: string): Promise<CheckOutcome> {
-  const { data, error } = await client.rpc("portal_check_billion_closer_admission_service", { p_id: admissionId });
-  const result = record(data);
-  if (error || result === null) return { valid: false, reason: "unavailable" };
-  if (result.valid === true) return { valid: true };
-  const reason = result.reason;
-  return { valid: false, reason: reason === "not_found" || reason === "revoked" || reason === "expired" ? reason : "unavailable" };
+  try {
+    const { data, error } = await client.rpc("portal_check_billion_closer_admission_service", { p_id: admissionId });
+    const result = record(data);
+    if (error || result === null) return { valid: false, reason: "unavailable" };
+    const { valid, reason, agentId } = result;
+    if (valid === true && reason === "ok" && typeof agentId === "string" && UUID_V7_PATTERN.test(agentId)) {
+      return { valid: true, agentId };
+    }
+    if (valid === false && (reason === "not_found" || reason === "revoked" || reason === "expired")) return { valid, reason };
+    return { valid: false, reason: "unavailable" };
+  } catch {
+    return { valid: false, reason: "unavailable" };
+  }
 }
 
 export async function reserveVideo(client: RpcClient, admissionId: string): Promise<VideoOutcome> {

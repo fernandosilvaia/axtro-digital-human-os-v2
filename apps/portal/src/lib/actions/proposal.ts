@@ -2,20 +2,12 @@
 
 import { fakeProvidersEnabled } from "@/lib/knowledge";
 import { isPlanId, PLAN_CATALOG } from "@/lib/billing/plans";
-import { sendProposalEmail } from "@/lib/email";
 import { fetchAgents, fetchTenantOverview } from "@/lib/portal-data";
-import { portalPublicOrigin } from "@/lib/public-origin";
 import { isRateLimited } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { logEvent } from "@/lib/telemetry";
 
-/**
- * Fechamento ao vivo (D-V2-123): depois de um closer pedir a decisão numa
- * call, um admin revisa empresa/e-mail/plano e dispara a proposta, nunca
- * a própria IA, meio da call ("IA rascunha, humano manda",
- * docs/BRIEFING_RAISSA_CLOSER_VIDEO.md §6). O checkout real de prospect fica
- * deliberadamente fechado até ganhar intent durável e reconciliação próprios.
- */
+/** Apenas simulação. Checkout real exige intenção durável e reconciliação próprias. */
 
 export interface ProposalActionState {
   readonly error: string | null;
@@ -51,11 +43,11 @@ export async function sendClosingProposal(
   }
 
   const overview = await fetchTenantOverview();
-  if (!overview.provisioned || overview.tenant === undefined) {
+  if (!overview.provisioned || !overview.tenant?.id) {
     return { error: "Conta ainda não provisionada.", done: false };
   }
   if (overview.role !== "tenant_admin") {
-    return { error: "Somente administradores podem enviar propostas.", done: false };
+    return { error: "Somente administradores podem simular propostas.", done: false };
   }
 
   const agents = await fetchAgents();
@@ -80,19 +72,6 @@ export async function sendClosingProposal(
     };
   }
 
-  const checkoutUrl = `${portalPublicOrigin()}/precos?fake_checkout=1&plan=${plan.id}`;
-
-  const emailResult = await sendProposalEmail({
-    to: prospectEmail,
-    prospectCompanyName: companyName,
-    closerName: agent.name,
-    planLabel: plan.name,
-    checkoutUrl,
-  });
-  if (!emailResult.sent && emailResult.reason === "provider_error") {
-    return { error: "O link foi gerado, mas o e-mail não pôde ser enviado agora. Copie o link manualmente.", done: false };
-  }
-
-  logEvent("closing_proposal_sent", { plan_id: plan.id, agent_id: agentId, mocked: !emailResult.sent });
+  logEvent("closing_proposal_simulated", { plan_id: plan.id, agent_id: agentId });
   return { error: null, done: true };
 }

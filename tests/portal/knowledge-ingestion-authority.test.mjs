@@ -25,7 +25,9 @@ function load(options = {}) {
     ['@/lib/knowledge', {
       MAX_CONTENT_CHARS: 10000, fakeProvidersEnabled: () => options.fake === true,
       contentSha256: () => 'a'.repeat(64), chunkContent: () => ['synthetic content'],
-      assertEmbeddingInputsWithinReservedBudget() {},
+      assertEmbeddingInputsWithinReservedBudget(_texts, max) {
+        if (options.overBudget || max !== 20_000) throw new Error('over budget');
+      },
       assertKnowledgeChunksDispatchable() {if (options.blankChunks) throw new Error('blank chunk');},
       assertEmbeddingProviderConfigured() {if (options.noProvider) throw new Error('no provider key');},
       async embedChunks() {calls.push('provider'); return {chunks: [], inputTokens: 10};},
@@ -40,9 +42,49 @@ function load(options = {}) {
   const exports = {};
   new vm.Script(compiled).runInNewContext({exports, require(name) {if (!mocks.has(name)) throw Error(`unmocked ${name}`); return mocks.get(name);}, process: {env: {OPENROUTER_API_KEY: 'synthetic-test-only'}}, Date, FormData, Error});
   const form = new FormData(); form.set('source_id', id); form.set('content', 'synthetic content');
-  return {calls, run: () => exports.updateKnowledgeSourceContent({error: null, done: false}, form), create: () => { const createForm = new FormData(); createForm.set('display_name', 'Synthetic source'); createForm.set('source_type', 'faq'); createForm.set('data_classification', 'internal'); createForm.set('content', 'synthetic content'); return exports.createKnowledgeSource({error: null, done: false}, createForm); }};
+  return {
+    calls, run: () => exports.updateKnowledgeSourceContent({error: null, done: false}, form),
+    create: (content = 'synthetic content') => {
+      const createForm = new FormData();
+      createForm.set('display_name', 'Synthetic source');
+      createForm.set('source_type', 'faq');
+      createForm.set('data_classification', 'internal');
+      createForm.set('content', content);
+      return exports.createKnowledgeSource({error: null, done: false}, createForm);
+    },
+  };
 }
 for (const fake of [false, true]) {
+  test(`pending source without content requires no provider (fake=${fake})`, async () => {
+    const h = load({fake, noProvider: true, blankChunks: true});
+    assert.equal((await h.create(' ')).done, true);
+    assert.deepEqual(h.calls, ['client', 'portal_create_knowledge_source', 'revalidate', 'revalidate']);
+  });
+  test(`registration followed by failed lookup refreshes the list without claiming activation (fake=${fake})`, async () => {
+    const h = load({fake, listError: {message: 'synthetic'}});
+    const result = await h.create();
+    assert.equal(result.done, false);
+    assert.match(result.error, /A fonte foi registrada, mas/);
+    assert.deepEqual(h.calls, ['client', 'portal_create_knowledge_source', 'portal_list_knowledge_sources',
+      'revalidate', 'revalidate']);
+  });
+  for (const option of ['blankChunks', 'overBudget', ...(!fake ? ['noProvider'] : [])]) {
+    test(`${option} blocks create and update before any resource RPC (fake=${fake})`, async () => {
+      const h = load({[option]: true, fake});
+      for (const action of [h.create, h.run]) {
+        const result = await action();
+        assert.equal(result.done, false);
+        assert.ok(result.error);
+        assert.deepEqual(h.calls, []);
+      }
+    });
+  }
+  test(`valid content creates and ingests a source (fake=${fake})`, async () => {
+    const h = load({fake});
+    assert.equal((await h.create()).done, true);
+    assert.deepEqual(h.calls, ['client', 'portal_create_knowledge_source', 'portal_list_knowledge_sources',
+      ...(fake ? [] : ['service', 'reserve']), 'provider', 'portal_ingest_knowledge', 'revalidate', 'revalidate']);
+  });
   for (const role of ['tenant_operator', 'unknown']) test(`role ${role} cannot dispatch (fake=${fake})`, async () => {
     const h = load({role, fake}); assert.equal((await h.run()).done, false); assert.deepEqual(h.calls, []);
   });

@@ -134,6 +134,21 @@ test("a tool round trip becomes labelled system data on the user side, never an 
   assert.equal(parsed.perceptionContext, null);
 });
 
+test("empty tool results count, and invisible or perception-only turns cannot reset the hop limit", () => {
+  const parsed = tavus.parseTavusChatRequest([
+    { role: "user", content: "Calcular" },
+    { role: "tool", content: "" },
+    { role: "assistant", content: "Vou conferir" },
+    { role: "tool", content: "ok" },
+    { role: "user", content: "<user_emotions>neutra</user_emotions>" },
+    { role: "user", content: " \u200B " },
+    { role: "tool", content: "ok" },
+  ]);
+  assert.equal(parsed.trailingToolResults, 3);
+  assert.equal(parsed.lastTurnIsToolResult, true);
+  assert.equal(parsed.history.length, 3);
+});
+
 test("an ordinary turn is never marked as a tool result", () => {
   const parsed = tavus.parseTavusChatRequest([{ role: "user", content: "oi" }]);
   assert.equal(parsed.lastTurnIsToolResult, false);

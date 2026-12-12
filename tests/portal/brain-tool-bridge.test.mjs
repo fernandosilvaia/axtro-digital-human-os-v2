@@ -67,8 +67,52 @@ test("with tools offered, the generation receives our reviewed definitions, prom
   assert.match(system, /SCHEDULING TOOLS/);
   assert.match(system, /COVERAGE MATH/);
   assert.doesNotMatch(system, /NEXT STEP WITHOUT TOOLS/);
-  assert.equal(result.reply, "Let me check the calendar.");
+  assert.equal(result.reply, "");
   assert.deepEqual(result.toolCalls, [{ id: "call_1", name: "propose_meeting_slots", argumentsJson: "{\"durationMinutes\":30}" }]);
+});
+
+test("a business call reaches SSE without premature confirmation, with usage recorded across verticals", async () => {
+  const toolCalls = [{ id: "call_1", name: "confirm_meeting_slot", argumentsJson: JSON.stringify({ slotNumber: 1, contactEmail: "qa@example.test" }) }];
+  for (const closerVertical of ["metodo_silva", "life_insurance_qualification", "billion_leads_sales"]) {
+    const logged = [];
+    const { deps: d } = deps({ text: "Your appointment is confirmed.", toolCalls });
+    d.logGenerationUsage = async (...usage) => { logged.push(usage); };
+    const result = await core.runBrainChatCompletion({ ...REQUEST, closerVertical, availableTools: ALL }, d);
+    assert.deepEqual(logged, [[10, 5, undefined]]);
+    assert.deepEqual(result.toolCalls, toolCalls);
+    const wire = await new Response(stream.buildCompletionStream(result.reply, "m", result.toolCalls)).text();
+    assert.doesNotMatch(wire, /confirmed/);
+    assert.match(wire, /"finish_reason":"tool_calls"/);
+    assert.match(wire, /confirm_meeting_slot/);
+    assert.equal(result.reply, "");
+    assert.ok(result.guardrailFlags.includes("tool_speech_suppressed"));
+  }
+});
+
+test("muting business speech keeps compliance findings without playing a fallback over the action", async () => {
+  const { deps: d } = deps({
+    text: "Federal license.",
+    toolCalls: [{ id: "call_2", name: "register_lead", argumentsJson: JSON.stringify({ contactName: "Ana" }) }],
+  });
+  const result = await core.runBrainChatCompletion({ ...REQUEST, availableTools: ALL }, d);
+  assert.equal(result.reply, "");
+  assert.ok(result.guardrailFlags.includes("li_federal_license"));
+  assert.ok(result.guardrailFlags.includes("tool_speech_suppressed"));
+});
+
+test("only a standalone calculator can keep speech alongside tool calls", async () => {
+  const calculator = { id: "call_math", name: "estimate_coverage_need", argumentsJson: "{}" };
+  const lead = { id: "call_lead", name: "register_lead", argumentsJson: JSON.stringify({ contactName: "Ana" }) };
+  for (const [toolCalls, droppedToolCalls, expected] of [
+    [[calculator], 0, "Let me calculate."],
+    [[calculator, lead], 0, ""],
+    [[calculator], 1, ""],
+  ]) {
+    const { deps: d } = deps({ text: "Let me calculate.", toolCalls, droppedToolCalls });
+    const result = await core.runBrainChatCompletion({ ...REQUEST, availableTools: ALL }, d);
+    assert.equal(result.reply, expected);
+    assert.deepEqual(result.toolCalls, toolCalls);
+  }
 });
 
 test("a tool call with no speech passes through with an empty reply, never a fallback sentence", async () => {
@@ -320,4 +364,11 @@ test("the handler feeds the trailing tool results into the hop cap", async () =>
   }
   assert.ok(seen[0] > 0, "one hop: tools still offered");
   assert.equal(seen[1], 0, "three hops: no tools");
+
+  const interleaved = messages(3).flatMap((turn) => turn.role === "tool" ? [{ role: "assistant", content: "Let me check." }, turn] : [turn]);
+  for (const rawMessages of [interleaved, [...interleaved, { role: "user", content: "One more question." }]]) {
+    await handler.handleBrainChatRequest({ authorizationHeader: `Bearer ${raw}`, agentIdFromPath: "agent-1", rawMessages, rawTools }, handlerDeps);
+  }
+  assert.equal(seen[2], 0, "interleaved assistant speech must not reset the cap");
+  assert.ok(seen[3] > 0, "a real user turn can start a new sequence");
 });

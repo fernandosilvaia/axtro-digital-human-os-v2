@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-import { StripeBillingError } from "../../packages/provider-stripe/dist/index.js";
+import { createStripeBillingPort, StripeBillingError } from "../../packages/provider-stripe/dist/index.js";
 
 import {
   authorizeBillingDispatch,
@@ -109,6 +109,68 @@ test("catalog preflight rejects semantic drift before leasing a billable row", a
   );
   await assert.rejects(() => dispatchBillingUsageOutbox(20, deps), /old US\$10 overage price/);
   assert.equal(rpcCalls, 0, "a mismatched Stripe catalog cannot acquire an outbox lease");
+});
+
+test("a lease for a different meter is neither forwarded nor rewritten to the verified meter", async () => {
+  for (const attempts of [1, 8]) {
+    const reports = [];
+    const failures = [];
+    const acknowledgements = [];
+    const rpc = async (name, parameters) => {
+      if (name === "portal_lease_billing_usage_service") return ok([{ ...ROW, eventName: "another_meter", attempts }]);
+      if (name === "portal_fail_billing_usage_service") failures.push(parameters);
+      if (name === "portal_ack_billing_usage_service") acknowledgements.push(parameters);
+      return ok(name === "portal_billing_usage_backlog_service" ? BACKLOG : true);
+    };
+    const result = await dispatchBillingUsageOutbox(1, dependencies(rpc, async (request) => reports.push(request)));
+    assert.equal(reports.length, 0);
+    assert.equal(acknowledgements.length, 0);
+    assert.equal(result.delivered, 0);
+    assert.equal(failures.length, 1);
+    assert.equal(failures[0].p_id, ROW.id);
+    assert.equal(failures[0].p_permanent, attempts === 8);
+    assert.equal(failures[0].p_error_code, "invalid_outbox_row");
+  }
+});
+
+test("an empty 200 cannot acknowledge a lease, and a valid retry uses the same key and body", async () => {
+  const requests = [];
+  const failures = [];
+  const acknowledgements = [];
+  const adapter = createStripeBillingPort({
+    apiKey: "sk_test_dispatcher",
+    fetchImplementation: async (_url, init) => {
+      requests.push({ key: init.headers["Idempotency-Key"], body: init.body });
+      return Response.json(requests.length === 1 ? {} : {
+        object: "billing.meter_event",
+        identifier: "synthetic_meter_event",
+        event_name: ROW.eventName,
+        livemode: false,
+        created: 1786622401,
+        timestamp: 1786622400,
+        payload: { stripe_customer_id: ROW.stripeCustomerId, value: String(ROW.quantity) },
+      });
+    },
+  });
+  let attempt = 0;
+  const rpc = async (name, parameters) => {
+    if (name === "portal_lease_billing_usage_service") return ok([{ ...ROW, attempts: ++attempt }]);
+    if (name === "portal_fail_billing_usage_service") failures.push(parameters);
+    if (name === "portal_ack_billing_usage_service") acknowledgements.push(parameters);
+    return ok(name === "portal_billing_usage_backlog_service" ? BACKLOG : true);
+  };
+  const first = await dispatchBillingUsageOutbox(1, dependencies(rpc, adapter.reportOverageUsage));
+  assert.equal(first.failed, 1);
+  assert.equal(first.delivered, 0);
+  assert.equal(acknowledgements.length, 0);
+  assert.equal(failures[0].p_error_code, "malformed_provider_response");
+  assert.equal(failures[0].p_permanent, false);
+  const second = await dispatchBillingUsageOutbox(1, dependencies(rpc, adapter.reportOverageUsage));
+  assert.equal(second.delivered, 1);
+  assert.equal(acknowledgements.length, 1);
+  assert.equal(acknowledgements[0].p_id, ROW.id);
+  assert.equal(requests[0].key, ROW.idempotencyKey);
+  assert.deepEqual(requests[0], requests[1]);
 });
 
 test("transient retry carries meter name and persisted meter timestamp with one stable idempotency key", async () => {

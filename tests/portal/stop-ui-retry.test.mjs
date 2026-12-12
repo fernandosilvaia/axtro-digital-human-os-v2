@@ -21,7 +21,10 @@ test("operator stop controls retain retryable client state until the server conf
   const stop = functionBody(lifecycle, "const end = useCallback", "  const reset = useCallback");
   assert.match(stop, /await stopAction\(agentId, attempt\.commandId\)/);
   assert.match(stop, /if \(!result\.stopped\)[\s\S]*setError/);
-  assert.ok(stop.indexOf("if (!result.stopped)") < stop.indexOf("clearCommand(attempt.commandId)"));
+  assert.doesNotMatch(stop, /clearCommand\(/);
+  assert.ok(stop.indexOf("if (!result.stopped)") < stop.indexOf("finishAcceptedStop(attempt)"));
+  const finish = functionBody(lifecycle, "const finishAcceptedStop = useCallback", "  useEffect(");
+  assert.match(finish, /if \(!current\(attempt\)\) return;[\s\S]*clearCommand\(attempt\.commandId\)[\s\S]*attemptRef\.current = null/);
   for (const source of [videoCall, presentationRoom]) {
     assert.match(source, /useCallLifecycle/);
     assert.match(source, /Confirmando encerramento/);

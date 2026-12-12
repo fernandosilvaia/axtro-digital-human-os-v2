@@ -30,9 +30,9 @@ A migration não faz backfill histórico. Linhas terminais anteriores ficam marc
 
 1. Em um ambiente isolado, manter `PORTAL_FAKE_PROVIDERS=1` e ativar a flag do outbox.
 2. Criar uma única sessão de teste e fazê-la chegar a estado terminal.
-3. Disparar manualmente o workflow `Dispatch meeting terminal notifications` pelo `workflow_dispatch`.
+3. Enviar um único POST para `http://127.0.0.1:3101/api/internal/meeting-terminal-notifications` no processo local isolado da etapa 1, com autorização exclusiva da fixture local, sem redirecionamento. Nunca usar o workflow de produção neste ensaio. Se a porta ou a identidade do ambiente não corresponder, interromper.
 4. Exigir HTTP 200, `simulated=1`, todos os contadores de falha em zero e heartbeat `meeting_terminal_notification` fresco.
-5. Repetir o webhook terminal e o workflow. O segundo processamento não pode criar novo comando nem novo efeito lógico.
+5. Repetir o webhook terminal e o POST local. O segundo processamento não pode criar novo comando nem novo efeito lógico.
 6. Desligar a flag antes de sair do ambiente de teste.
 
 O workflow versionado é deliberadamente manual, não faz checkout de código, injeta o bearer somente no passo de dispatch e faz uma única chamada sem retry HTTP. Nenhuma agenda foi criada por M6-01. O bootstrap valida configuração e backlog, mas nunca grava heartbeat do worker; somente uma execução real e limpa do dispatcher pode provar sua saúde.

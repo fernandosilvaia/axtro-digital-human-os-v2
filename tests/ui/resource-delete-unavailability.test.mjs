@@ -94,17 +94,21 @@ test("actual knowledge page explains retention and exposes no delete or tenant d
   const html = renderToStaticMarkup(await KnowledgePage());
   assert.match(html, /A exclusão individual de fontes está indisponível/);
   assert.match(html, /Revogar impede o uso do conteúdo e preserva o registro/);
+  assert.match(html, /0 de 19\.936 bytes UTF-8/);
+  assert.doesNotMatch(html, /<textarea[^>]+maxlength=/i);
   assertNoDeletionControls(html);
 });
 
-for (const [status, canRevoke, canReactivate] of [
-  ["pending", false, false], ["active", true, false], ["disabled", false, true], ["stale", true, true],
+for (const [status, canRevoke, canReactivate, canEdit] of [
+  ["pending", false, false, true], ["active", true, false, true], ["disabled", false, true, false],
+  ["stale", true, true, true], ["revoked", false, false, false], ["deleted", false, false, false],
+  ["unknown", false, false, false],
 ]) {
   test(`actual ${status} source controls preserve valid revoke/reactivate actions without deletion`, () => {
     const html = renderToStaticMarkup(createElement(SourceActions, { sourceId: "source-fixture", sourceName: "Synthetic source", status }));
     assert.equal(html.includes('aria-label="Revogar a fonte Synthetic source"'), canRevoke);
     assert.equal(html.includes('aria-label="Reativar a fonte Synthetic source"'), canReactivate);
-    assert.match(html, /Atualizar o conteúdo da fonte Synthetic source/);
+    assert.equal(html.includes("Atualizar o conteúdo da fonte Synthetic source"), canEdit);
     assertNoDeletionControls(html);
   });
 }

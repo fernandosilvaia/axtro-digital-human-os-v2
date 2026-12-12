@@ -73,6 +73,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     }
     const agent = await resolveBillionAgent(process.env);
     if (agent === null) return NextResponse.json({ error: "closer_unavailable" }, { status: 503 });
+    if (agent.agentId.toLowerCase() !== receipt.agentId) return NextResponse.json({ error: "admission_invalid" }, { status: 401 });
     const brainAgent = billionBrainAgent(agent, admission);
     const rawMessages = buildBrainMessages(admission, agent.agentName, parsed.messages);
 

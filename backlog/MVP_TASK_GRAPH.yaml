@@ -1,5 +1,5 @@
 version: 2
-as_of: 2026-10-01
+as_of: 2026-12-12
 execution_rule: A task may start only when all dependencies are green and its owned files are not being edited by another worktree.
 milestones:
   M0:
@@ -26,7 +26,22 @@ milestones:
   Improvements:
     name: Closer quality and open source experiments
     exit_gate: IMP-04
+  QA:
+    name: Customer journey and reliability audit
+    exit_gate: QA-01
 tasks:
+  - id: QA-01
+    milestone: QA
+    title: Exercise and repair the closer journey with isolated browser fixtures
+    lane: quality
+    dependencies: [IMP-04]
+    objective: Reproduce customer journeys, verify server decisions and distinguish synthetic and live evidence.
+    primary_files: [apps/portal/, packages/provider-stripe/, tests/portal/, tests/providers/, tests/ui/, tests/python/test_docs_qa.py, scripts/, experiments/closer-lab/, tests/golden/, pnpm-lock.yaml, docs/operations/, artifacts/qa-2026-12-12/, PROGRESS.md]
+    acceptance:
+      - repeatable browser QA with synthetic local users, explicit isolation and control coverage
+      - user-facing outcomes reflect actual authority, including failed and unavailable actions
+      - backend checks, inspection findings, remaining risks, visual evidence and open source alternatives recorded
+    tests: [local browser, production build, negative cases, PostgreSQL profiles, regression suite, reviews]
   - id: IMP-01
     milestone: Improvements
     title: Implement receipt-based closer quality lab and offline Promptfoo bridge

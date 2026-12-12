@@ -17,9 +17,8 @@ import { assertEmbeddingFitsReservedInput } from "./ai-budget/envelope.ts";
 export const EMBEDDING_MODEL = "openai/text-embedding-3-small";
 export const EMBEDDING_DIMENSIONS = 1536;
 
-export const MAX_CONTENT_CHARS = 80_000;
+export { MAX_CONTENT_CHARS, chunkContent } from "./knowledge-content.ts";
 export const MAX_EMBEDDING_QUERY_CHARS = 4_000;
-const TARGET_CHUNK_CHARS = 1200;
 // Igual ao teto de entradas por requisição do adapter OpenRouter. Uma reserva
 // paga é UMA tentativa ao provider: com o envelope de 20k bytes um documento
 // nunca passa de ~34 chunks, então um único POST cobre qualquer conteúdo
@@ -57,50 +56,6 @@ function fakeEmbedding(text: string): number[] {
     vector[index] = Number(((vector[index] ?? 0) / norm).toFixed(8));
   }
   return vector;
-}
-
-/**
- * Quebra o conteúdo em chunks de até ~1200 chars respeitando parágrafos:
- * parágrafos curtos são agrupados, parágrafos longos são fatiados. Nunca
- * produz chunk vazio.
- */
-export function chunkContent(content: string): string[] {
-  const normalized = content.replace(/\r\n/g, "\n").trim();
-  if (normalized.length === 0) return [];
-
-  const paragraphs = normalized.split(/\n{2,}/).map((p) => p.trim()).filter((p) => p.length > 0);
-  const chunks: string[] = [];
-  let current = "";
-
-  const flush = () => {
-    if (current.length > 0) {
-      chunks.push(current);
-      current = "";
-    }
-  };
-
-  for (const paragraph of paragraphs) {
-    if (paragraph.length > TARGET_CHUNK_CHARS) {
-      flush();
-      for (let offset = 0; offset < paragraph.length; offset += TARGET_CHUNK_CHARS) {
-        const slice = paragraph.slice(offset, offset + TARGET_CHUNK_CHARS);
-        // Uma sequência longa de espaços dentro do parágrafo gera uma fatia em
-        // branco, que o provider recusaria depois de a reserva cruzar a fence.
-        if (slice.trim().length > 0) chunks.push(slice);
-      }
-      continue;
-    }
-    if (current.length === 0) {
-      current = paragraph;
-    } else if (current.length + 2 + paragraph.length <= TARGET_CHUNK_CHARS) {
-      current = `${current}\n\n${paragraph}`;
-    } else {
-      flush();
-      current = paragraph;
-    }
-  }
-  flush();
-  return chunks;
 }
 
 export function contentSha256(content: string): string {
@@ -177,6 +132,7 @@ export async function embedChunks(
   texts: readonly string[],
   maxInputTokens = AI_USAGE_LIMITS.knowledge_ingestion_embedding.maxInputTokens,
 ): Promise<EmbeddingRunResult> {
+  assertEmbeddingInputsWithinReservedBudget(texts, maxInputTokens);
   if (fakeProvidersEnabled()) {
     return {
       chunks: texts.map((text, index) => ({
@@ -189,7 +145,6 @@ export async function embedChunks(
       inputTokens: 0,
     };
   }
-  assertEmbeddingInputsWithinReservedBudget(texts, maxInputTokens);
   const port = createOpenRouterEmbeddingPort({
     apiKey,
     appUrl: "https://portal-production-b43e.up.railway.app",

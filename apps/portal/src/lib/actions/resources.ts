@@ -74,6 +74,29 @@ export async function createAgent(_prevState: ResourceActionState, formData: For
 const SOURCE_TYPES = ["document", "faq", "url"] as const;
 const CLASSIFICATIONS = ["internal", "confidential", "restricted"] as const;
 
+// Validação local antes de criar uma fonte, gastar sua cota ou reservar uso.
+// O servidor repete a verificação de bytes mesmo quando a UI já a executou.
+function prepareKnowledgeContent(content: string):
+  | { error: string }
+  | { texts: readonly string[]; fakeMode: boolean; contentHash: string } {
+  const texts = chunkContent(content);
+  const fakeMode = fakeProvidersEnabled();
+  try {
+    assertKnowledgeChunksDispatchable(texts);
+    assertEmbeddingInputsWithinReservedBudget(texts, AI_USAGE_LIMITS.knowledge_ingestion_embedding.maxInputTokens);
+  } catch {
+    return { error: "Revise o texto e divida conteúdos grandes em mais de uma fonte." } as const;
+  }
+  if (!fakeMode) {
+    try {
+      assertEmbeddingProviderConfigured(process.env.OPENROUTER_API_KEY ?? "");
+    } catch {
+      return { error: "O serviço de busca da base de conhecimento ainda não está configurado neste ambiente." } as const;
+    }
+  }
+  return { texts, fakeMode, contentHash: contentSha256(content) } as const;
+}
+
 export async function createKnowledgeSource(
   _prevState: ResourceActionState,
   formData: FormData,
@@ -95,13 +118,6 @@ export async function createKnowledgeSource(
   if (content.length > MAX_CONTENT_CHARS) {
     return { error: `O conteúdo pode ter no máximo ${MAX_CONTENT_CHARS.toLocaleString("pt-BR")} caracteres.`, done: false };
   }
-  // Modo demonstração tem embeddings determinísticos (embedChunks resolve
-  // sozinho). A guarda de chave só vale fora dele (contrato T3: todos os
-  // fluxos de UI testáveis sem chave; auditoria 2026-08-02).
-  if (content.length > 0 && !fakeProvidersEnabled() && (process.env.OPENROUTER_API_KEY ?? "").trim().length === 0) {
-    return { error: "O serviço de busca da base de conhecimento ainda não está configurado neste ambiente.", done: false };
-  }
-
   const overview = await fetchTenantOverview();
   if (!overview.provisioned || !overview.tenant) {
     return { error: "Conta ainda não provisionada.", done: false };
@@ -109,6 +125,8 @@ export async function createKnowledgeSource(
   if (overview.role !== "tenant_admin") {
     return { error: "Somente administradores podem cadastrar fontes.", done: false };
   }
+  const prepared = content.length > 0 ? prepareKnowledgeContent(content) : null;
+  if (prepared && "error" in prepared) return { error: prepared.error, done: false };
   const supabase = await createClient();
   const sourceId = createUuidV7();
   const { error } = await supabase.rpc("portal_create_knowledge_source", {
@@ -125,12 +143,14 @@ export async function createKnowledgeSource(
 
   // Ingestão real: chunking + embeddings via OpenRouter + RPC de ingestão.
   // Sem conteúdo a fonte fica pendente, como antes.
-  if (content.length > 0) {
-    const ingestError = await ingestContentForSource(supabase, overview.tenant.id, sourceId, content);
+  if (prepared) {
+    const ingestError = await ingestContentForSource(supabase, overview.tenant.id, sourceId, prepared);
     if (ingestError) {
       // NUNCA sugerir reenviar este form: a fonte JÁ foi criada. Reenvio
       // criaria uma duplicata pendente e queimaria mais uma vaga do limite.
-      return { error: `A fonte foi registrada, mas ${ingestError} Ela aparece como pendente na lista abaixo. Adicione o conteúdo por lá quando quiser tentar de novo.`, done: false };
+      revalidatePath("/conhecimento");
+      revalidatePath("/dashboard");
+      return { error: `A fonte foi registrada, mas ${ingestError} Confira o status na lista de fontes antes de prosseguir.`, done: false };
     }
   }
 
@@ -144,10 +164,9 @@ async function ingestContentForSource(
   supabase: Awaited<ReturnType<typeof createClient>>,
   tenantId: string,
   sourceId: string,
-  content: string,
+  prepared: { texts: readonly string[]; fakeMode: boolean; contentHash: string },
 ): Promise<string | null> {
-  const fakeMode = fakeProvidersEnabled();
-  const contentHash = contentSha256(content);
+  const { texts, fakeMode, contentHash } = prepared;
   try {
     // Read through caller RLS before fake or paid dispatch. A revoked source
     // cannot consume a reservation merely to be rejected by the ingest RPC.
@@ -158,30 +177,6 @@ async function ingestContentForSource(
     const source = sources.find((item) => item !== null && typeof item === "object" && item.id === sourceId);
     if (!source || !["pending", "active", "stale"].includes(source.status)) {
       return "a fonte não está disponível para ingestão nesta conta.";
-    }
-    const texts = chunkContent(content);
-    // Esta validação é determinística e acontece antes de a reserva cruzar a
-    // fence de dispatch. Sem ela, um documento Unicode dentro do limite de
-    // caracteres poderia gastar acima dos 20k tokens e só falhar no commit.
-    if (!fakeMode) {
-      try {
-        assertKnowledgeChunksDispatchable(texts);
-      } catch {
-        return "o conteúdo não tem texto aproveitável ou excede o limite de uma ingestão; revise o conteúdo antes de tentar novamente.";
-      }
-      try {
-        assertEmbeddingInputsWithinReservedBudget(
-          texts,
-          AI_USAGE_LIMITS.knowledge_ingestion_embedding.maxInputTokens,
-        );
-      } catch {
-        return "o conteúdo excede o limite seguro de ingestão para esta conta; reduza-o antes de tentar novamente.";
-      }
-      try {
-        assertEmbeddingProviderConfigured(process.env.OPENROUTER_API_KEY ?? "");
-      } catch {
-        return "o serviço de busca da base de conhecimento não está configurado nesta conta; nenhum custo foi gerado.";
-      }
     }
     const embedded = fakeMode
       ? { outcome: "committed" as const, value: await embedChunks(process.env.OPENROUTER_API_KEY ?? "", texts) }
@@ -258,10 +253,6 @@ export async function updateKnowledgeSourceContent(
   if (content.length === 0 || content.length > MAX_CONTENT_CHARS) {
     return { error: `O conteúdo precisa ter entre 1 e ${MAX_CONTENT_CHARS.toLocaleString("pt-BR")} caracteres.`, done: false };
   }
-  if (!fakeProvidersEnabled() && (process.env.OPENROUTER_API_KEY ?? "").trim().length === 0) {
-    return { error: "O serviço de busca da base de conhecimento ainda não está configurado neste ambiente.", done: false };
-  }
-
   const overview = await fetchTenantOverview();
   if (!overview.provisioned || !overview.tenant) {
     return { error: "Conta ainda não provisionada.", done: false };
@@ -269,8 +260,10 @@ export async function updateKnowledgeSourceContent(
   if (overview.role !== "tenant_admin") {
     return { error: "Somente administradores podem atualizar o conteúdo das fontes.", done: false };
   }
+  const prepared = prepareKnowledgeContent(content);
+  if ("error" in prepared) return { error: prepared.error, done: false };
   const supabase = await createClient();
-  const ingestError = await ingestContentForSource(supabase, overview.tenant.id, sourceId, content);
+  const ingestError = await ingestContentForSource(supabase, overview.tenant.id, sourceId, prepared);
   if (ingestError) {
     return { error: `Não foi possível atualizar: ${ingestError}`, done: false };
   }

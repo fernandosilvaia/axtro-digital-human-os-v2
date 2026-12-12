@@ -4,7 +4,7 @@ import {
   type AiUsageReservation, type AiUsageRpcClient,
 } from "../ai-budget/reservations.ts";
 import type { BrainKnowledgeMatch } from "./chat-completion-core.ts";
-import { parseKnowledgeSearchResult } from "./knowledge-search-result.ts";
+import { checkedKnowledgeSearchResult } from "./knowledge-search-result.ts";
 
 export interface KnowledgeRetrievalPorts {
   readonly client: AiUsageRpcClient;
@@ -97,7 +97,10 @@ export async function retrieveBrainKnowledge(
     const result = await boundedRead(ports.client, {
       p_tenant_id: input.tenantId, p_query_text: query, p_embedding: embedding, p_limit: 5,
     }, ports.readTimeoutMs);
-    if (result.error === null) return parseKnowledgeSearchResult(result.data, input.tenantId);
+    if (result.error === null) {
+      const matches = checkedKnowledgeSearchResult(result.data, input.tenantId);
+      if (matches !== null) return matches;
+    }
     // No fallback to historical retrieval: unavailable schema cannot prove
     // current validity and policy admission. Never buy another embedding.
     event("brain_knowledge_search_unavailable");

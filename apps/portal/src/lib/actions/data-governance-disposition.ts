@@ -135,7 +135,7 @@ function readBoolean(record: Record<string, unknown>, key: string): boolean | nu
   return typeof value === "boolean" ? value : null;
 }
 
-function parseStatus(record: Record<string, unknown>): DataGovernanceDispositionStatus | null {
+function parseStatus(record: Record<string, unknown>, expectedRequestId: string): DataGovernanceDispositionStatus | null {
   const tenantId = readString(record, "tenantId");
   const requestId = readString(record, "requestId");
   const scope = readString(record, "scope");
@@ -147,14 +147,18 @@ function parseStatus(record: Record<string, unknown>): DataGovernanceDisposition
   const policyFingerprint = readString(record, "policyFingerprint");
   const inventoryFingerprint = readString(record, "inventoryFingerprint");
   const commandFingerprint = readString(record, "commandFingerprint");
+  // A RPC também atende pedidos de titular. Esta tela só trata pedidos da conta inteira.
   if (
-    tenantId === null || requestId === null || scope === null || state === null || purposeCode === null ||
-    requiredApprovals === null || approvedCount === null || deniedCount === null ||
-    policyFingerprint === null || inventoryFingerprint === null || commandFingerprint === null
+    tenantId === null || !UUID_V7_PATTERN.test(tenantId) || requestId !== expectedRequestId ||
+    scope !== "tenant" || record.subjectId !== null || record.requestedAction !== "irreversible_delete" ||
+    !isTenantDispositionPurposeCode(purposeCode) || !state || requiredApprovals !== 2 ||
+    approvedCount === null || !Number.isInteger(approvedCount) || approvedCount < 0 || approvedCount > requiredApprovals ||
+    deniedCount === null || !Number.isInteger(deniedCount) || deniedCount < 0 ||
+    !policyFingerprint || !inventoryFingerprint || !commandFingerprint
   ) return null;
   return Object.freeze({
     tenantId, requestId, scope, state, purposeCode,
-    subjectId: readString(record, "subjectId"),
+    subjectId: null,
     requiredApprovals, approvedCount, deniedCount,
     policyFingerprint, inventoryFingerprint, commandFingerprint,
     authorizationExpiresAt: readString(record, "authorizationExpiresAt"),
@@ -166,7 +170,7 @@ function parseStatus(record: Record<string, unknown>): DataGovernanceDisposition
 async function fetchStatus(client: RpcClient, requestId: string): Promise<{ readonly status: DataGovernanceDispositionStatus } | { readonly errorOutcome: "unauthorized" | "service_unavailable" }> {
   const result = await callRpc(client, "portal_data_governance_status_authenticated", { p_request_id: requestId });
   if (!result.ok) return { errorOutcome: result.code === "42501" ? "unauthorized" : "service_unavailable" };
-  const status = parseStatus(result.data);
+  const status = parseStatus(result.data, requestId);
   if (status === null) return { errorOutcome: "service_unavailable" };
   return { status };
 }
@@ -185,7 +189,8 @@ export async function getActiveTenantDataGovernanceDisposition(
   const activeResult = await callRpc(authenticatedClient, "portal_data_governance_active_request_authenticated", {});
   if (!activeResult.ok) return Object.freeze({ outcome: activeResult.code === "42501" ? "unauthorized" : "service_unavailable" });
   const requestId = readString(activeResult.data, "requestId");
-  if (requestId === null) return Object.freeze({ outcome: "none" });
+  if (activeResult.data.requestId === null) return Object.freeze({ outcome: "none" });
+  if (requestId === null || !UUID_V7_PATTERN.test(requestId)) return Object.freeze({ outcome: "service_unavailable" });
   const statusResult = await fetchStatus(authenticatedClient, requestId);
   if ("errorOutcome" in statusResult) return Object.freeze({ outcome: statusResult.errorOutcome });
   return Object.freeze({ outcome: "found", status: statusResult.status });
@@ -200,6 +205,7 @@ export async function requestTenantDataGovernanceDisposition(
   purposeCode: TenantDispositionPurposeCode,
   dependencies: DataGovernanceDispositionDependencies = {},
 ): Promise<RequestDataGovernanceDispositionResult> {
+  if (!isTenantDispositionPurposeCode(purposeCode)) return Object.freeze({ outcome: "unauthorized" });
   const authenticatedClient = dependencies.authenticatedClient ?? (await createClient());
   const serviceClient = dependencies.serviceClient ?? createServiceRoleClientSafely();
   if (serviceClient === null) return Object.freeze({ outcome: "service_unavailable" });
@@ -222,7 +228,7 @@ export async function requestTenantDataGovernanceDisposition(
   const catalogComplete = readBoolean(prepareResult.data, "catalogComplete");
   const attestationReady = readBoolean(prepareResult.data, "attestationReady");
   if (
-    tenantId === null || policyVersion === null || inventoryVersion === null || policyFingerprint === null ||
+    tenantId === null || !UUID_V7_PATTERN.test(tenantId) || policyVersion === null || inventoryVersion === null || policyFingerprint === null ||
     inventoryFingerprint === null || commandFingerprint === null || catalogComplete === null || attestationReady === null
   ) return Object.freeze({ outcome: "service_unavailable" });
   if (!catalogComplete) return Object.freeze({ outcome: "not_ready", reason: "catalog_incomplete" });
@@ -242,6 +248,8 @@ export async function requestTenantDataGovernanceDisposition(
     return Object.freeze({ outcome: "service_unavailable" });
   }
 
+  if (requestResult.data.requestId !== requestId || requestResult.data.state !== "requested") return Object.freeze({ outcome: "service_unavailable" });
+
   // Passo automático de política: nesta versão não existe nenhuma regra
   // discricionária (nenhuma tabela de política é consultada dentro de
   // `portal_decide_data_governance_policy_service`) -- toda solicitação que
@@ -254,10 +262,13 @@ export async function requestTenantDataGovernanceDisposition(
     p_decision: "allow", p_reason_code: "policy_allowed",
     p_policy_fingerprint: policyFingerprint, p_authorization_expires_at: authorizationExpiresAt,
   });
-  if (!decideResult.ok) return Object.freeze({ outcome: "service_unavailable" });
+  if (!decideResult.ok || decideResult.data.tenantId !== tenantId || decideResult.data.requestId !== requestId ||
+      decideResult.data.state !== "approval_pending") return Object.freeze({ outcome: "service_unavailable" });
 
   const statusResult = await fetchStatus(authenticatedClient, requestId);
-  if ("errorOutcome" in statusResult) return Object.freeze({ outcome: statusResult.errorOutcome === "unauthorized" ? "unauthorized" : "service_unavailable" });
+  if ("errorOutcome" in statusResult) return Object.freeze({ outcome: statusResult.errorOutcome });
+  if (statusResult.status.tenantId !== tenantId || statusResult.status.purposeCode !== purposeCode ||
+      statusResult.status.commandFingerprint !== commandFingerprint) return Object.freeze({ outcome: "service_unavailable" });
   return Object.freeze({ outcome: "requested", status: statusResult.status });
 }
 
@@ -302,6 +313,8 @@ export async function approveTenantDataGovernanceDisposition(
     return Object.freeze({ outcome: "service_unavailable" });
   }
 
+  if (approveResult.data.requestId !== requestId ||
+      approveResult.data.state !== (decision === "approve" ? "approval_pending" : "denied")) return Object.freeze({ outcome: "service_unavailable" });
   if (decision === "approve") {
     // Serviço só é resolvido aqui, nunca antes: negar uma solicitação nunca
     // deveria poder falhar por causa de uma chave de service-role mal
@@ -320,6 +333,8 @@ export async function approveTenantDataGovernanceDisposition(
 
   const afterStatus = await fetchStatus(authenticatedClient, requestId);
   if ("errorOutcome" in afterStatus) return Object.freeze({ outcome: afterStatus.errorOutcome });
+  if (afterStatus.status.tenantId !== beforeStatus.status.tenantId ||
+      afterStatus.status.commandFingerprint !== beforeStatus.status.commandFingerprint) return Object.freeze({ outcome: "service_unavailable" });
   return Object.freeze({ outcome: "recorded", status: afterStatus.status });
 }
 
@@ -331,6 +346,8 @@ export async function cancelTenantDataGovernanceDisposition(
   const authenticatedClient = dependencies.authenticatedClient ?? (await createClient());
   const idGenerator = dependencies.idGenerator ?? createUuidV7;
 
+  const beforeStatus = await fetchStatus(authenticatedClient, requestId);
+  if ("errorOutcome" in beforeStatus) return Object.freeze({ outcome: beforeStatus.errorOutcome });
   const receiptId = idGenerator();
   const cancelResult = await callRpc(authenticatedClient, "portal_cancel_data_governance_request_authenticated", {
     p_request_id: requestId, p_receipt_id: receiptId,
@@ -340,6 +357,10 @@ export async function cancelTenantDataGovernanceDisposition(
     if (cancelResult.code === "55000") return Object.freeze({ outcome: "not_cancellable" });
     return Object.freeze({ outcome: "service_unavailable" });
   }
+  const receipt = cancelResult.data;
+  if (receipt.tenantId !== beforeStatus.status.tenantId || receipt.requestId !== requestId || receipt.state !== "cancelled" ||
+      typeof receipt.receiptId !== "string" || !UUID_V7_PATTERN.test(receipt.receiptId) ||
+      (receipt.replayed !== true && receipt.receiptId !== receiptId)) return Object.freeze({ outcome: "service_unavailable" });
   return Object.freeze({ outcome: "cancelled" });
 }
 

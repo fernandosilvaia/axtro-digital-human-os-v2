@@ -54,7 +54,9 @@ function harness(mode, options = {}) {
         return (async () => { try { await (options.leave?.promise ?? Promise.resolve()); } catch { /* leave errors are swallowed */ } state.registry.delete(call); })();
       },
       sendAppMessage(message) { call.messages.push(message); },
-      setLocalAudio() {},
+      participants: () => ({local: {tracks: options.localTracks}}),
+      setLocalAudio(enabled) { state.logs.push(["local-audio", enabled]); options.onMute?.(call); },
+      setLocalVideo(enabled) { state.logs.push(["local-video", enabled]); },
     };
     state.calls.push(call);
     if (options.strictRegistry) state.registry.add(call);
@@ -62,7 +64,7 @@ function harness(mode, options = {}) {
   }};
   const actions = {
     async startVideoConversation(...args) { state.starts.push(args); state.logs.push("start"); assert.equal(stored.getItem(recoveryKey(props.tenantId, mode)), args[1], "opaque command must be persisted before dispatch"); return options.start?.(...args) ?? {url: "https://tavus.daily.co/synthetic", conversationId: `conversation-${state.starts.length}`, effect: effect(), error: null, ...(mode === "presentation" ? {deck} : {})}; },
-    async stopVideoConversation(...args) { state.stops.push(args); return options.stop?.(...args) ?? {stopped: true, error: null}; },
+    async stopVideoConversation(...args) { state.stops.push(args); state.logs.push("stop"); return options.stop?.(...args) ?? {stopped: true, error: null}; },
   };
   actions.startPresentationConversation = actions.startVideoConversation;
   actions.stopPresentationConversation = actions.stopVideoConversation;
@@ -127,6 +129,7 @@ function harness(mode, options = {}) {
   state.nodes = nodes;
   state.text = () => all(tree).filter((item) => typeof item === "string").join(" ");
   state.buttons = () => all(tree).filter((item) => item.type === "button");
+  state.checked = () => all(tree).filter((item) => item.type === "input").map((item) => item.props.checked);
   state.button = (text) => state.buttons().find((item) => text.test(typeof item.props.children === "string" ? item.props.children : ""));
   state.click = (text) => { const button = state.button(text); assert.ok(button, `button missing: ${text} (${state.text()})`); assert.equal(Boolean(button.props.disabled), false, "button disabled"); button.props.onClick(); render(); };
   state.consent = () => { for (let position = 0; position < 5; position++) { all(tree).filter((item) => item.type === "input")[position].props.onChange({target: {checked: true}}); render(); } };
@@ -272,11 +275,100 @@ for (const mode of ["video", "presentation"]) {
     assert.ok(restored.button(/^Tentar encerrar/)); assert.equal(restored.starts.length, 0); assert.ok(shared.getItem(recoveryKey(tenantId, mode)));
     restored.click(/^Tentar encerrar/); await restored.settle(); assert.equal(restored.stops[0][1], h.starts[0][1]); assert.equal(shared.values.size, 0); restored.unmount();
   });
-  test(`${mode}: failed storage cleanup preserves stop retry even after server acceptance`, async () => {
+  test(`${mode}: local inputs, playback and tools stop before the remote response, even when leave hangs`, async () => {
+    const stop = deferred(), leave = deferred(), tool = deferred();
+    const track = (kind) => ({kind, enabled: true, stops: 0, stop() { this.stops++; }});
+    const mic = track("audio"), camera = track("video"), persistent = track("audio"), remote = track("video");
+    const h = harness(mode, {
+      stop: () => stop.promise, leave, tool,
+      localTracks: {audio: {persistentTrack: persistent}, video: {track: camera, persistentTrack: camera}},
+      onMute(call) { call.emit("app-message", toolMessage()); throw new Error("Synthetic mute failure"); },
+    });
+    await h.start();
+    const call = h.calls[0];
+    for (const input of [mic, camera]) call.emit("track-started", {track: input, participant: {local: true}});
+    call.emit("track-started", {track: remote});
+    call.emit("app-message", toolMessage());
+    const elements = [...h.nodes.values()];
+    assert.ok(elements.some((node) => node.srcObject));
+    const end = h.button(/^Encerrar$/).props.onClick;
+    end();
+    assert.deepEqual(h.logs, ["start", ["local-audio", false], ["local-video", false], "stop"]);
+    for (const input of [mic, camera, persistent]) { assert.equal(input.enabled, false); assert.equal(input.stops, 1); }
+    assert.equal(remote.stops, 0);
+    assert.ok(elements.every((node) => node.srcObject === null), "detach before React re-renders");
+    assert.equal(call.leaves, 1); assert.equal(call.destroys, 1);
+    for (const kind of ["audio", "video"]) {
+      const late = track(kind);
+      call.emit("track-started", {track: late, participant: {local: true}});
+      assert.equal(late.enabled, false); assert.equal(late.stops, 1);
+      const incoming = track(kind);
+      call.emit("track-started", {track: incoming, participant: {local: false}});
+      assert.equal(incoming.enabled, true); assert.equal(incoming.stops, 0);
+    }
+    call.emit("app-message", toolMessage());
+    tool.resolve({toolCallId: "tool", output: "Late result", status: "success"});
+    end(); await h.settle();
+    assert.equal(h.dispatches.length, 1); assert.equal(call.messages.length, 0); assert.equal(h.stops.length, 1);
+    assert.ok(h.button(/^Confirmando encerramento/).props.disabled); assert.equal(h.button(/^Nova|^Iniciar/), undefined);
+    assert.equal(h.stored.getItem(recoveryKey(tenantId, mode)), h.starts[0][1]);
+    assert.doesNotMatch(h.text(), /confirmou o pedido/);
+    stop.resolve({stopped: false, error: "Synthetic refusal"}); await h.settle();
+    assert.ok(h.button(/^Tentar encerrar/)); assert.equal(h.nodes.size, 0); assert.equal(h.starts.length, 1);
+    leave.resolve(); h.unmount(); await flush(); assert.equal(call.destroys, 1);
+  });
+  for (const timing of ["before", "after"]) test(`${mode}: stop accepted ${timing} remount is consumed without another click or stop`, async () => {
+    const stop = deferred(), options = {storage: storage(), bridge: {}, sharedModules: new Map()};
+    const h = harness(mode, {...options, stop: () => stop.promise}); await h.start();
+    h.click(/^Encerrar$/); h.unmount();
+    if (timing === "before") { stop.resolve({stopped: true, error: null}); await flush(); }
+    const restored = harness(mode, options);
+    if (timing === "after") stop.resolve({stopped: true, error: null});
+    await restored.settle();
+    assert.match(restored.text(), /confirmou o pedido/); assert.ok(restored.button(/^Nova/));
+    assert.equal(options.storage.values.size, 0); assert.equal(restored.stops.length, 0); assert.equal(h.stops.length, 1);
+    restored.unmount();
+  });
+  test(`${mode}: remounted retry joins the original stop until it settles and preserves the command after failure`, async () => {
+    const stop = deferred(), options = {storage: storage(), bridge: {}, sharedModules: new Map()};
+    const h = harness(mode, {...options, stop: () => stop.promise}); await h.start();
+    h.click(/^Encerrar$/); h.unmount();
+    const restored = harness(mode, options);
+    restored.click(/^Tentar encerrar/); await restored.settle();
+    assert.equal(restored.stops.length, 0); assert.equal(h.stops.length, 1);
+    stop.reject(new Error("Lost response")); await restored.settle();
+    assert.equal(options.storage.getItem(recoveryKey(tenantId, mode)), h.starts[0][1]);
+    restored.click(/^Tentar encerrar/); await restored.settle();
+    assert.deepEqual(restored.stops, h.stops); assert.equal(restored.starts.length, 0);
+    assert.equal(options.storage.values.size, 0); restored.unmount();
+  });
+  test(`${mode}: late stop acceptance must not clean or confirm a different stored command`, async () => {
+    const stop = deferred(), options = {storage: storage(), bridge: {}, sharedModules: new Map()};
+    const h = harness(mode, {...options, stop: () => stop.promise}); await h.start();
+    h.click(/^Encerrar$/); h.unmount();
+    const key = recoveryKey(tenantId, mode), other = "00000000-0000-4000-8000-000000000777";
+    options.storage.setItem(key, other);
+    const restored = harness(mode, options);
+    stop.resolve({stopped: true, error: null}); await restored.settle();
+    assert.doesNotMatch(restored.text(), /confirmou o pedido/); assert.ok(restored.button(/^Tentar encerrar/));
+    assert.equal(options.storage.getItem(key), other); assert.equal(restored.stops.length, 0); restored.unmount();
+  });
+  test(`${mode}: failed storage cleanup retries locally without repeating the accepted remote stop`, async () => {
     const stored = storage(), remove = stored.removeItem; stored.removeItem = () => {throw new Error("Synthetic storage removal denied");};
     const h = harness(mode, {storage: stored}); await h.start(); h.click(/^Encerrar$/); await h.settle();
-    assert.ok(stored.getItem(recoveryKey(tenantId, mode))); assert.ok(h.button(/^Encerrar$/)); assert.equal(h.button(/^Nova/), undefined); assert.equal(h.calls[0].destroys, 0);
-    stored.removeItem = remove; h.click(/^Encerrar$/); await h.settle(); assert.equal(stored.values.size, 0); assert.equal(h.calls[0].destroys, 1); h.unmount();
+    assert.ok(stored.getItem(recoveryKey(tenantId, mode))); assert.match(h.text(), /confirmou o pedido/);
+    assert.equal(h.button(/^Nova/), undefined); assert.equal(h.calls[0].destroys, 1); assert.equal(h.nodes.size, 0);
+    stored.removeItem = () => {}; h.click(/^Tentar limpar/); await h.settle();
+    assert.ok(h.button(/^Tentar limpar/)); assert.equal(h.stops.length, 1); assert.ok(stored.getItem(recoveryKey(tenantId, mode)));
+    stored.removeItem = remove; h.click(/^Tentar limpar/); await h.settle();
+    assert.equal(stored.values.size, 0); assert.equal(h.stops.length, 1); assert.equal(h.calls[0].destroys, 1); h.unmount();
+  });
+  test(`${mode}: contradictory stop response cannot release the command or claim confirmation`, async () => {
+    const h = harness(mode, {stop: () => ({stopped: true, error: "contradiction"})});
+    await h.start(); h.click(/^Encerrar$/); await h.settle();
+    assert.doesNotMatch(h.text(), /confirmou o pedido/); assert.ok(h.button(/^Tentar encerrar/));
+    assert.equal(h.stored.getItem(recoveryKey(tenantId, mode)), h.starts[0][1]); assert.equal(h.calls[0].destroys, 1);
+    h.unmount();
   });
   test(`${mode}: a marker created after mount is recovered rather than overwritten`, async () => {
     const stored = storage(), h = harness(mode, {storage: stored}); h.consent();
@@ -340,8 +432,12 @@ for (const mode of ["video", "presentation"]) {
     h.click(/^Encerrar$/); await h.settle();
     assert.equal(h.calls[0].destroys, 1);
     h.click(/^Nova/); await h.settle();
+    assert.deepEqual(h.checked(), [false, false, false, false, false]); assert.ok(h.button(/^Iniciar/).props.disabled);
     await h.start();
     assert.equal(h.starts.length, 2); assert.equal(h.calls.length, 2);
+    const currentTrack = {kind: "video", enabled: true, stops: 0, stop() { this.stops++; }};
+    for (const call of [h.calls[1], h.calls[0]]) call.emit("track-started", {track: currentTrack, participant: {local: true}});
+    assert.equal(currentTrack.enabled, true); assert.equal(currentTrack.stops, 0);
     assert.ok(h.button(/^Encerrar$/)); h.unmount();
   });
   test(`${mode}: a hung leave refuses the next start before any paid effect and allows it once released`, async () => {

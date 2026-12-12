@@ -3987,13 +3987,31 @@ async function assertPreV48TavusStageTimestampRegression(databaseUrl) {
   const legacySettle = runSqlAsync(databaseUrl, asRoleSql("service_role", null, `
     BEGIN;
     SELECT pg_advisory_xact_lock(${raceBarrierLockId});
-    SELECT pg_sleep(0.2);
+    DO $barrier$
+    DECLARE deadline timestamptz := clock_timestamp() + interval '5 seconds';
+    BEGIN
+      LOOP
+        EXIT WHEN EXISTS (SELECT 1 FROM public.axtro_supabase_test_barriers WHERE name='stage-before-v48');
+        IF clock_timestamp() >= deadline THEN RAISE EXCEPTION 'pre-v48 stage barrier timeout'; END IF;
+        PERFORM pg_sleep(0.01);
+      END LOOP;
+    END
+    $barrier$;
     SELECT public.portal_settle_provider_effect_termination_service('${tenantId}','${receiptId}','${leaseToken}','provider_accepted');
     COMMIT;
   `));
-  await waitForAdvisoryLockHolder(databaseUrl, raceBarrierLockId);
-  const creator = await runSqlAsync(databaseUrl, asRoleSql("service_role", null,
-    `SELECT public.portal_create_tavus_stage_capability_service('${tenantId}','${agentId}','${reservationId}','${stageTokenHash}','https://tavus.daily.co/v48-pre-race');`));
+  // The settlement must have an older transaction timestamp, yet run after
+  // creation commits. A sleep cannot establish either fact on a busy host.
+  let creator;
+  try {
+    await waitForAdvisoryLockHolder(databaseUrl, raceBarrierLockId);
+    creator = await runSqlAsync(databaseUrl, asRoleSql("service_role", null,
+      `SELECT public.portal_create_tavus_stage_capability_service('${tenantId}','${agentId}','${reservationId}','${stageTokenHash}','https://tavus.daily.co/v48-pre-race');`));
+  } finally {
+    assertSucceeded(runSql(databaseUrl, "INSERT INTO public.axtro_supabase_test_barriers(name) VALUES ('stage-before-v48');"), "release pre-v48 stage");
+    await legacySettle;
+    assertSucceeded(runSql(databaseUrl, "DELETE FROM public.axtro_supabase_test_barriers WHERE name='stage-before-v48';"), "clear pre-v48 stage");
+  }
   assertSucceeded(creator, "pre-v48 stage creator after the settle transaction has started");
   assert.equal(parseLastJson(creator.stdout).created, true);
   assertFailed(await legacySettle, "pre-v48 settle must fail the expiry constraint under the observed transaction ordering", /tavus_stage_expiry_chk/);

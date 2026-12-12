@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { DailyCall as DailyClient } from "@daily-co/daily-js";
 import type { PortalVideoStartEffect } from "@axtro/contracts-ts";
 import { isTrustedTavusConversationUrl } from "@axtro/provider-tavus";
 import type { VideoChannelConsent } from "@/lib/actions/video-conversation";
@@ -12,12 +13,15 @@ type DailyCall = {
   join(options: { url: string }): Promise<unknown>;
   leave(): Promise<unknown>;
   destroy(): Promise<unknown>;
+  participants: DailyClient["participants"];
   setLocalAudio(enabled: boolean): unknown;
+  setLocalVideo(enabled: boolean): unknown;
   sendAppMessage(message: unknown, to?: string): unknown;
   on(event: string, handler: (event: never) => void): unknown;
 };
 type Phase = "idle" | "starting" | "live" | "ended" | "recovery";
-type Slot = "remoteVideo" | "remoteAudio" | "localVideo";
+type Slot = "remoteVideo" | "remoteAudio" | "localVideo" | "localAudio";
+type StopResult = { stopped: boolean; error: string | null };
 type StartResult = {
   url: string | null;
   conversationId: string | null;
@@ -33,6 +37,7 @@ type Attempt = {
   disposed: boolean;
   simulated: boolean;
   stopInFlight?: boolean;
+  stopAccepted?: boolean;
   restored?: boolean;
   tracks: Partial<Record<Slot, MediaStreamTrack>>;
 };
@@ -42,6 +47,33 @@ const COMMAND_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0
 
 // Only a typed completion, never storage absence, releases another mounted owner.
 const completionSubscribers = new Map<string, Set<(commandId: string) => void>>();
+// A manual retry after remount can join an outstanding stop for this exact command.
+const pendingStops = new Map<string, Promise<StopResult>>();
+// Keep the acceptance only in this JS runtime until its owner clears storage.
+const acceptedStops = new Map<string, string>();
+const trackOwners = new WeakMap<MediaStreamTrack, DailyCall>();
+
+function stopInput(track: MediaStreamTrack) {
+  try { track.enabled = false; } catch { /* Still attempt stop. */ }
+  try { track.stop(); } catch { /* Leave and destroy remain independent. */ }
+}
+
+function stopCapture(call: DailyCall, tracks: Attempt["tracks"]) {
+  // Snapshot before muting. Daily may still own a persistent input when muted.
+  const local = new Set([tracks.localAudio, tracks.localVideo]);
+  try {
+    const inputs = call.participants().local?.tracks;
+    for (const input of [inputs?.audio, inputs?.video]) {
+      local.add(input?.track);
+      local.add(input?.persistentTrack);
+    }
+  } catch { /* A partially joined call may have only event tracks. */ }
+  try { call.setLocalAudio(false); } catch { /* Still stop the tracks and leave. */ }
+  try { call.setLocalVideo(false); } catch { /* Same for a missing camera. */ }
+  for (const track of local) {
+    if (track && (!trackOwners.has(track) || trackOwners.get(track) === call)) stopInput(track);
+  }
+}
 
 // daily-js 0.91 keeps one global registry of call objects. destroy() awaits leave()
 // and only then frees the entry, so while a previous teardown is pending (or its
@@ -94,7 +126,7 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
   mode: "video" | "presentation";
   consent: VideoChannelConsent;
   startAction: (agentId: string, commandId: string, consent: VideoChannelConsent) => Promise<T>;
-  stopAction: (agentId: string, commandId: string) => Promise<{ stopped: boolean; error: string | null }>;
+  stopAction: (agentId: string, commandId: string) => Promise<StopResult>;
   acceptResult?: (result: T) => boolean;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
@@ -128,11 +160,15 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
   const dispose = useCallback((attempt: Attempt) => {
     if (attempt.disposed) return;
     attempt.disposed = true;
+    const call = attempt.call;
+    if (call) stopCapture(call, attempt.tracks);
     attempt.tracks = {};
     if (attemptRef.current === attempt) {
-      for (const element of Object.values(elements.current)) if (element) element.srcObject = null;
+      for (const element of Object.values(elements.current)) {
+        if (!element) continue;
+        try { element.srcObject = null; } catch { /* Continue disposing the other streams. */ }
+      }
     }
-    const call = attempt.call;
     if (!call) return;
     // Both operations are attempted once, including when leave rejects or throws.
     // destroy() itself awaits leave() in daily-js, so the registry entry is only
@@ -147,8 +183,28 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
     if (!storage) throw new Error(STORAGE_ERROR);
     const storedCommand = storage.getItem(key);
     if (storedCommand !== null && storedCommand !== commandId) throw new Error(STORAGE_ERROR);
-    if (storedCommand === commandId) storage.removeItem(key);
+    if (storedCommand === commandId) {
+      storage.removeItem(key);
+      if (storage.getItem(key) !== null) throw new Error(STORAGE_ERROR);
+    }
   }, [key]);
+
+  const finishAcceptedStop = useCallback((attempt: Attempt) => {
+    if (!current(attempt)) return;
+    attempt.stopAccepted = true;
+    setProviderStopConfirmed(true);
+    setStopping(false);
+    try {
+      clearCommand(attempt.commandId);
+    } catch {
+      setError("Não foi possível limpar o registro nesta aba. Verifique o armazenamento do navegador e tente novamente.");
+      return;
+    }
+    acceptedStops.delete(key);
+    attemptRef.current = null;
+    epoch.current += 1;
+    setPhase("ended");
+  }, [clearCommand, current, key]);
 
   useEffect(() => {
     mounted.current = true;
@@ -163,10 +219,20 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
       const storage = window.sessionStorage;
       storageRef.current = storage;
       const commandId = storage.getItem(key);
+      if (acceptedStops.get(key) !== commandId) acceptedStops.delete(key);
       if (commandId !== null) {
         if (!COMMAND_UUID.test(commandId)) throw new Error(STORAGE_ERROR);
-        attemptRef.current = { epoch: epoch.current, commandId, conversationId: null, call: null, disposed: false, simulated: false, restored: true, tracks: {} };
+        const restored: Attempt = { epoch: epoch.current, commandId, conversationId: null, call: null, disposed: false, simulated: false, restored: true, tracks: {} };
+        attemptRef.current = restored;
         setPhase("recovery");
+        if (acceptedStops.get(key) === commandId) {
+          finishAcceptedStop(restored);
+        } else {
+          // Subscribe without dispatching. An explicit retry joins the same request.
+          void pendingStops.get(`${key}:${commandId}`)?.then((result) => {
+            if (!restored.stopInFlight && result.stopped === true && result.error === null) finishAcceptedStop(restored);
+          }).catch(() => { /* Manual recovery remains available. */ });
+        }
       }
       setStorageReady(true);
     } catch {
@@ -198,7 +264,7 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
       attemptRef.current = null;
       storageRef.current = null;
     };
-  }, [agentId, current, dispose, key, tenantId]);
+  }, [agentId, current, dispose, finishAcceptedStop, key, tenantId]);
 
   const sendToolResult = useCallback((attempt: Attempt, call: DailyCall, toolCallId: string, output: string, status: string) => {
     if (!currentCall(attempt, call) || !attempt.conversationId) return;
@@ -312,11 +378,20 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
         const call = DailyIframe.createCallObject() as unknown as DailyCall;
         attempt.call = call;
         call.on("track-started", ((event: { participant?: { local?: boolean }; track?: MediaStreamTrack }) => {
-          if (!currentCall(attempt, call) || !event.track) return;
-          const slot = event.track.kind === "video" ? (event.participant?.local ? "localVideo" : "remoteVideo") : event.track.kind === "audio" && !event.participant?.local ? "remoteAudio" : null;
+          if (!event.track) return;
+          if (!currentCall(attempt, call)) {
+            const owner = trackOwners.get(event.track);
+            if (attempt.disposed && attempt.call === call && event.participant?.local === true && (!owner || owner === call)) {
+              stopInput(event.track);
+            }
+            return;
+          }
+          trackOwners.set(event.track, call);
+          const slot = event.track.kind === "video" ? (event.participant?.local ? "localVideo" : "remoteVideo")
+            : event.track.kind === "audio" ? (event.participant?.local ? "localAudio" : "remoteAudio") : null;
           if (!slot) return;
           attempt.tracks[slot] = event.track;
-          bind(slot, elements.current[slot] ?? null);
+          if (slot !== "localAudio") bind(slot, elements.current[slot] ?? null);
         }) as never);
         call.on("track-stopped", ((event: { track?: MediaStreamTrack }) => {
           if (!currentCall(attempt, call) || !event.track) return;
@@ -360,27 +435,37 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
       return;
     }
     attempt.stopInFlight = true;
-    let accepted = false;
+    // Local exit must not wait on the network or sessionStorage. Keep the
+    // command owner alive for reconciliation, but reject further media/tools.
+    dispose(attempt);
+    setPhase("recovery");
     setStopping(true);
     setError(null);
     try {
-      const result = await stopAction(agentId, attempt.commandId);
-      if (!current(attempt)) return;
-      if (!result.stopped) { setError(result.error ?? STOP_ERROR); return; }
-      clearCommand(attempt.commandId);
-      dispose(attempt);
-      attemptRef.current = null;
-      epoch.current += 1;
-      accepted = true;
-      setProviderStopConfirmed(true);
-      setPhase("ended");
+      if (!attempt.stopAccepted) {
+        const stopKey = `${key}:${attempt.commandId}`;
+        let pending = pendingStops.get(stopKey);
+        if (!pending) {
+          const requestStop = async () => await stopAction(agentId, attempt.commandId);
+          pending = requestStop().then((result) => {
+            if (result.stopped === true && result.error === null) acceptedStops.set(key, attempt.commandId);
+            return result;
+          }).finally(() => { pendingStops.delete(stopKey); });
+          pendingStops.set(stopKey, pending);
+        }
+        const result = await pending;
+        if (!current(attempt)) return;
+        if (!result.stopped) { setError(result.error ?? STOP_ERROR); return; }
+        if (result.stopped !== true || result.error !== null) { setError(STOP_ERROR); return; }
+      }
+      finishAcceptedStop(attempt);
     } catch {
       if (current(attempt)) setError(STOP_ERROR);
     } finally {
       attempt.stopInFlight = false;
-      if (current(attempt) || (accepted && mounted.current && attemptRef.current === null && epoch.current === attempt.epoch + 1)) setStopping(false);
+      if (current(attempt)) setStopping(false);
     }
-  }, [agentId, clearCommand, current, dispose, stopAction]);
+  }, [agentId, current, dispose, finishAcceptedStop, key, stopAction]);
 
   const reset = useCallback(() => {
     if (attemptRef.current || !storageReady) return;

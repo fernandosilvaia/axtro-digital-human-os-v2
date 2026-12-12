@@ -7,23 +7,17 @@ import { PLAN_CATALOG, PLAN_ORDER } from "@/lib/billing/plans";
 
 const initialState: ProposalActionState = { error: null, done: false };
 
-/**
- * Fechamento ao vivo (D-V2-123): depois da call, um admin revisa e dispara
- * a proposta, nunca a IA sozinha ("IA rascunha, humano manda"). Fica no
- * Testar do agente porque é o mesmo lugar onde a conversa/apresentação
- * aconteceu: o link de checkout sai por e-mail pro prospect, não aqui.
- */
+/** Admin-only rehearsal. The server separately checks role and fake mode. */
 export function ClosingProposal({ agentId, agentName }: { agentId: string; agentName: string }) {
   const [state, formAction, pending] = useActionState(sendClosingProposal, initialState);
 
   return (
     <section className="card" style={{ marginTop: 16 }} aria-labelledby="fechar-proposta">
       <h3 id="fechar-proposta" style={{ fontSize: "0.95rem", marginBottom: 4 }}>
-        Fechar e enviar proposta 📩
+        Simulação de proposta
       </h3>
       <p style={{ color: "var(--text-muted)", fontSize: "0.84rem", margin: "0 0 14px" }}>
-        Depois de {agentName} conduzir o fechamento numa call, registre a empresa e o plano combinado:
-        a proposta com o link de confirmação vai por e-mail pro prospect. Revisão sua, nunca automático.
+        Para testar o fechamento com {agentName}, use dados fictícios. Nenhum e-mail será enviado e nenhuma cobrança será criada.
       </p>
 
       <form action={formAction}>
@@ -35,7 +29,7 @@ export function ClosingProposal({ agentId, agentName }: { agentId: string; agent
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
             <label htmlFor="proposal-email">E-mail do prospect</label>
-            <input id="proposal-email" name="prospect_email" type="email" required autoComplete="off" />
+            <input id="proposal-email" name="prospect_email" type="email" maxLength={255} required autoComplete="off" />
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
             <label htmlFor="proposal-plan">Plano combinado</label>
@@ -50,12 +44,12 @@ export function ClosingProposal({ agentId, agentName }: { agentId: string; agent
         {state.error && <p className="form-error" role="alert" style={{ margin: "12px 0 0" }}>{state.error}</p>}
         {state.done && !state.error && (
           <p className="saved-flag" role="status" style={{ marginTop: 12 }}>
-            ✓ Proposta enviada, o prospect recebeu o link de confirmação por e-mail.
+            Simulação concluída. Nenhum e-mail ou cobrança foi gerado.
           </p>
         )}
 
         <button type="submit" className="btn btn-primary" disabled={pending} style={{ padding: "11px 20px", marginTop: 14 }}>
-          {pending ? "Enviando…" : "Enviar proposta"}
+          {pending ? "Simulando…" : "Simular proposta"}
         </button>
       </form>
     </section>

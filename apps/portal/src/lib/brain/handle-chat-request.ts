@@ -100,10 +100,10 @@ export interface BrainChatHttpResult {
 
 const FALLBACK_REPLY_PT = "Peço desculpa, deixa eu reorganizar isso rapidinho. Pode repetir a última parte pra mim?";
 const FALLBACK_REPLY_EN = "My apologies, let me collect that for a second. Could you repeat the last part for me?";
-const BUDGET_REPLY_PT = "Nosso tempo de hoje chegou ao limite da sessão. Vou pedir pro time humano continuar com você daqui, com todo o nosso contexto. Obrigada pela conversa até aqui!";
-const BUDGET_REPLY_EN = "We've reached today's session limit. I'll have our human team continue from here with full context. Thank you for the conversation so far!";
+const BUDGET_REPLY_PT = "Chegamos ao limite da sessão de hoje. Para continuar, entre em contato com a equipe. Obrigada pela conversa!";
+const BUDGET_REPLY_EN = "We've reached today's session limit. Please contact the team if you'd like to continue. Thank you for your time!";
 const FALLBACK_REPLY_ES = "Disculpe, déjeme organizar eso un momento. ¿Me repite la última parte, por favor?";
-const BUDGET_REPLY_ES = "Llegamos al límite de la sesión de hoy. Le pido a nuestro equipo humano que continúe con usted desde aquí, con todo el contexto. ¡Gracias por la conversación!";
+const BUDGET_REPLY_ES = "Llegamos al límite de la sesión de hoy. Para continuar, póngase en contacto con el equipo. ¡Gracias por la conversación!";
 const BEARER_PATTERN = /^Bearer\s+([a-f0-9]{64})$/;
 
 // As frases fixas saem no idioma que a persona FALA: uma persona em espanhol

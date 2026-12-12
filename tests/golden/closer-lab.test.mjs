@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import OfflineCloserProvider from "../../experiments/closer-lab/provider.js";
 import config from "../../experiments/closer-lab/promptfooconfig.js";
-import { safeCliEnvironment, syntheticReport } from "../../experiments/closer-lab/run.mjs";
+import { safeCliEnvironment, syntheticReport, verifyPromptfooInstallation, verifyPromptfooResults } from "../../experiments/closer-lab/run.mjs";
 import { projectCloserReceiptEvidence, ReceiptEvidenceError } from "../../packages/evaluation/dist/index.js";
 import { receiptInput } from "../../experiments/closer-lab/fixtures.mjs";
 
@@ -40,6 +42,64 @@ test("every fixed Promptfoo case asserts its intended block or human-review resu
     assert.equal(assertion(JSON.stringify(wrong), { vars: entry.vars }), false);
   }
 });
+test("the optional CLI must resolve the installed libSQL platform binding and pinned CLI from the local lock", (t) => {
+  // No optional installation or native execution required for the default test.
+  const lab = mkdtempSync(join(tmpdir(), "closer-pin-"));
+  t.after(() => rmSync(lab, { recursive: true, force: true }));
+  const lock = JSON.parse(readFileSync(join(root, "experiments/closer-lab/package-lock.json"), "utf8"));
+  const writeJson = (key, obj) => writeFileSync(join(lab, key), JSON.stringify(obj));
+  writeJson("package.json", lock.packages[""]);
+  writeJson("package-lock.json", lock);
+  const install = (name, main, options = {}) => {
+    const key = `node_modules/${name}`;
+    mkdirSync(join(lab, key), { recursive: true });
+    writeJson(`${key}/package.json`, { name, version: lock.packages[key]?.version, main, ...options });
+    writeFileSync(join(lab, key, main), "fake");
+  };
+  mkdirSync(join(lab, "node_modules/promptfoo/dist/src"), { recursive: true });
+  const bin = lock.packages["node_modules/promptfoo"].bin;
+  install("promptfoo", bin.promptfoo, { bin });
+  install("@libsql/client", "index.js");
+  const optionalDependencies = lock.packages["node_modules/libsql"].optionalDependencies;
+  install("libsql", "index.js", { optionalDependencies });
+  writeJson("node_modules/.package-lock.json", lock);
+  assert.throws(() => verifyPromptfooInstallation(lab), /isolated @libsql.*installation/);
+  for (const name of Object.keys(optionalDependencies)) {
+    install(name, "index.node", { neon: { node: name.split("/")[1] } });
+  }
+  assert.equal(verifyPromptfooInstallation(lab).version, lock.packages[""].devDependencies.promptfoo);
+  install("libsql", "index.js", { optionalDependencies, version: "0.0.0" });
+  assert.throws(() => verifyPromptfooInstallation(lab), /version mismatch/);
+  install("libsql", "index.js", { optionalDependencies });
+  // Node caches successful resolution by path. Use a fresh root for a shadowed package.
+  const shadow = mkdtempSync(join(tmpdir(), "closer-shadow-"));
+  t.after(() => rmSync(shadow, { recursive: true, force: true }));
+  cpSync(lab, shadow, { recursive: true });
+  cpSync(join(lab, "node_modules/@libsql/client"), join(shadow, "node_modules/promptfoo/node_modules/@libsql/client"), { recursive: true });
+  assert.throws(() => verifyPromptfooInstallation(shadow), /resolution mismatch/);
+  lock.packages["node_modules/promptfoo"].integrity = "sha512-invalid";
+  writeJson("node_modules/.package-lock.json", lock);
+  assert.throws(() => verifyPromptfooInstallation(lab), /does not match lock/);
+});
+
+test("ten CLI successes must cover each intended scenario with a passing assertion", () => {
+  const rows = config.tests.map(({ vars }) => ({
+    vars, success: true, provider: { id: "axtro-synthetic-closer" },
+    gradingResult: { pass: true, componentResults: [{ pass: true }] },
+  }));
+  const stats = { successes: 10, failures: 0, errors: 0 };
+  const check = (results) => verifyPromptfooResults({ stats, results });
+  check([...rows].reverse());
+  assert.throws(() => check(rows.slice(0, -1)), /did not all pass/);
+  assert.throws(() => check([...rows.slice(1), rows[1]]), /duplicated/);
+  for (const invalid of [{ success: false }, { provider: { id: "other" } },
+    { gradingResult: { pass: true, componentResults: [] } },
+    { gradingResult: { pass: true, componentResults: [{ pass: false }] } },
+    { vars: { ...rows[0].vars, expectedDecision: "approved" } }]) {
+    assert.throws(() => check([{ ...rows[0], ...invalid }, ...rows.slice(1)]), /failed offline/);
+  }
+});
+
 test("CLI environment excludes inherited credentials, proxy and code injection options", () => {
   const env = safeCliEnvironment({ PATH: "/synthetic/bin", OPENAI_API_KEY: "synthetic-secret", STRIPE_SECRET_KEY: "synthetic-secret", NODE_OPTIONS: "--import=evil", HTTPS_PROXY: "https://untrusted.example", PROMPTFOO_API_KEY: "synthetic-secret", PROMPTFOO_DISABLE_TELEMETRY: "0" }, "/synthetic/config");
   for (const key of ["OPENAI_API_KEY", "STRIPE_SECRET_KEY", "NODE_OPTIONS", "HTTPS_PROXY", "PROMPTFOO_API_KEY"]) assert.equal(Object.hasOwn(env, key), false);

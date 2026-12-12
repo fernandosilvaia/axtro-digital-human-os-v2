@@ -192,7 +192,7 @@ export default function LandingPage() {
             </div>
             <div className="hero-proof-row" aria-label="Compromissos da demonstração">
               <span><CheckIcon /> IA sempre identificada</span>
-              <span><CheckIcon /> {demoEnabled ? "Dados fictícios na demo" : "Teste antes de assinar"}</span>
+              <span><CheckIcon /> {demoEnabled ? "Dados fictícios na demo" : "Vídeo sujeito à ativação"}</span>
               <span><CheckIcon /> Sem cartão</span>
             </div>
           </div>
@@ -354,7 +354,7 @@ export default function LandingPage() {
               </>
             ) : (
               <>
-                <p>Crie sua conta, configure a sua agente e teste a conversa antes de assinar um plano.</p>
+                <p>Crie sua conta e configure sua agente. As conversas em vídeo dependem da ativação do serviço e do acesso da sua conta.</p>
                 <a className="btn btn-light btn-large" href="/signup">Criar minha conta <ArrowIcon /></a>
                 <span className="closing-note">Sem cartão para explorar a plataforma. Você escolhe o plano depois.</span>
               </>

@@ -32,7 +32,6 @@ export async function POST(request: NextRequest): Promise<Response> {
   let reservation: ProviderEffectReservation | null = null;
   let tenantId: string | null = null;
   let agentId: string | null = null;
-  const port = createTavusVideoConversationPort({ apiKey: tavusKey });
 
   try {
     authenticateCrmCaller(request.headers.get("authorization"), process.env.BILLION_CLOSER_SERVICE_SECRET);
@@ -55,16 +54,18 @@ export async function POST(request: NextRequest): Promise<Response> {
         ? NextResponse.json({ error: "closer_unavailable" }, { status: 503 })
         : NextResponse.json({ error: receipt.reason === "expired" ? "admission_expired" : "admission_invalid" }, { status: 401 });
     }
+    const agent = await resolveBillionAgent(process.env);
+    if (agent === null || agent.personaId === null) return NextResponse.json({ error: "closer_unavailable" }, { status: 503 });
+    if (agent.agentId.toLowerCase() !== receipt.agentId) return NextResponse.json({ error: "admission_invalid" }, { status: 401 });
+    tenantId = agent.tenantId;
+    agentId = agent.agentId;
+    const port = createTavusVideoConversationPort({ apiKey: tavusKey });
+
     // Teto diário de salas por conta, no banco. "already" segue: a idempotência devolve a mesma sala.
     const video = await reserveVideo(createServiceRoleClient(), admission.id);
     if (video === "limit") return NextResponse.json({ error: "rate_limited" }, { status: 429 });
     if (video === "invalid") return NextResponse.json({ error: "admission_invalid" }, { status: 401 });
     if (video === "unavailable") return NextResponse.json({ error: "closer_unavailable" }, { status: 503 });
-
-    const agent = await resolveBillionAgent(process.env);
-    if (agent === null || agent.personaId === null) return NextResponse.json({ error: "closer_unavailable" }, { status: 503 });
-    tenantId = agent.tenantId;
-    agentId = agent.agentId;
 
     const reservationInput = {
       tenantId: agent.tenantId,
@@ -81,13 +82,25 @@ export async function POST(request: NextRequest): Promise<Response> {
     }
     if (reservation.outcome === "blocked_unknown" || reservation.reservationId === null) return NextResponse.json({ error: "closer_unavailable" }, { status: 503 });
 
-    // Repetição da mesma admissão: devolve a sala já criada.
-    if (reservation.state === "committed" && reservation.providerRef && reservation.providerUrl) {
+    const reservationId = reservation.reservationId;
+    // Um commit pode anteceder a gravação do histórico. Retome a mesma sala sem novo despacho.
+    if (reservation.state === "committed") {
+      if (!reservation.providerRef || !reservation.providerUrl ||
+          (reservation.customerDeliveryState !== "activated" && reservation.customerDeliveryState !== "held")) {
+        return NextResponse.json({ error: "closer_unavailable" }, { status: 503 });
+      }
       if (!isTrustedTavusConversationUrl(reservation.providerUrl)) return NextResponse.json({ error: "provider_unavailable" }, { status: 502 });
+      // A sala pode estar em uso antes de o webhook confirmar a entrega. Falha de leitura no replay nunca encerra a sala.
+      if (reservation.customerDeliveryState === "held" &&
+          !(await registerTranscriptPlaceholder(agent.tenantId, agent.agentId, "video", reservation.providerRef))) {
+        return NextResponse.json({ error: "persistence_failed" }, { status: 503 });
+      }
       return NextResponse.json({ url: reservation.providerUrl, conversationId: reservation.providerRef, replayed: true });
     }
 
-    const reservationId = reservation.reservationId;
+    if (reservation.state !== "reserved" || reservation.customerDeliveryState !== "held") {
+      return NextResponse.json({ error: "closer_unavailable" }, { status: 503 });
+    }
     const callbackUrl = (await prepareTavusWebhookCallback(reservationId)).callbackUrl;
     let conversation: Awaited<ReturnType<typeof port.createConversation>>;
     try {
@@ -102,7 +115,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       });
       await commitProviderEffectOrCompensate(
         reservationId, "tavus", conversation.conversationId,
-        () => port.endConversation(conversation.conversationId), conversation.conversationUrl, "billion-closer-video",
+        () => port.endConversation(conversation.conversationId), conversation.conversationUrl,
       );
     } catch (error) {
       await fenceProviderFailure(reservationId, error).catch(() => undefined);

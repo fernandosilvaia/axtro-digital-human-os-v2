@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { fetchAgentBrainStatus } from "@/lib/actions/agent-brain";
 import { fetchAgentVideoConfigStatus } from "@/lib/actions/agent-video-config";
+import { fakeProvidersEnabled } from "@/lib/knowledge";
 import { fetchAgents, fetchTenantOverview } from "@/lib/portal-data";
 import { portalPublicOrigin } from "@/lib/public-origin";
 import { SITE_NAME } from "@/lib/site";
@@ -42,6 +43,10 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
     return <div className="error-banner" role="alert">Não foi possível confirmar a conta desta sessão. Recarregue a página antes de iniciar uma chamada.</div>;
   }
   const tenantId = overview.tenant.id;
+  // Fake mode simulates the deck, but a regular video call still uses Tavus
+  // if configured. Never label the latter as a simulation.
+  const simulatedDeck = fakeProvidersEnabled();
+  const hasVideoProvider = Boolean(process.env.TAVUS_API_KEY?.trim());
   const timeZone = overview.tenant?.default_timezone ?? "America/New_York";
   // Status do cerebro e a URL que a persona precisa chamar. `fetchAgentBrainStatus`
   // ja degrada para "nao configurado" em qualquer falha, entao nunca derruba a pagina.
@@ -73,11 +78,15 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
           Testar {agent.name} <StatusBadge status={agent.status} />
         </h1>
         <p style={{ color: "var(--text-muted)", margin: "4px 0 0", fontSize: "0.9rem" }}>
-          Chat e salas de vídeo são sandbox, não alcançam clientes reais. Já a seção de reunião
-          externa coloca o agente numa reunião de verdade: use com um link seu para testar.
-          Nas salas de vídeo e de apresentação, o agente se apresenta como IA e responde fatos
-          apenas com base nas fontes de conhecimento ativas da conta; sem fontes, ele não cita
-          preços nem condições.
+          {hasVideoProvider
+            ? "A conversa em vídeo usa um serviço real e pode gerar custos e ações comerciais."
+            : "A conversa em vídeo está indisponível neste ambiente."}{" "}
+          {simulatedDeck
+            ? "A apresentação é simulada, sem chamada real."
+            : hasVideoProvider
+              ? "A apresentação também pode abrir uma chamada real."
+              : "A apresentação também está indisponível."}{" "}
+          A IA deve se identificar no início da conversa. A entrada em reuniões externas está indisponível.
         </p>
       </header>
       <VideoConfig
@@ -98,7 +107,11 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
       <VideoCall tenantId={tenantId} agentId={agent.id} agentName={agent.name} estimateLanguage={estimateLanguage} />
       <div style={{ height: 16 }} />
       <PreviewChat agentId={agent.id} agentName={agent.name} />
-      <ClosingProposal agentId={agent.id} agentName={agent.name} />
+      {overview.role === "tenant_admin" && (
+        simulatedDeck
+          ? <ClosingProposal agentId={agent.id} agentName={agent.name} />
+          : <p className="workspace-section-lead">O envio de propostas por esta tela está indisponível.</p>
+      )}
     </>
   );
 }

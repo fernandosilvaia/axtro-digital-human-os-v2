@@ -113,7 +113,8 @@ function fakeRpcClient(handlers) {
 }
 
 const TENANT_ID = "0198a000-0000-7000-8000-0000000000a1";
-const REQUEST_ID = "0198a000-0000-7000-8000-0000000000b1";
+const REQUEST_ID = idSequence()();
+const OTHER_ID = "0198a000-0000-7000-8000-0000000000b1";
 const POLICY_FINGERPRINT = "a".repeat(64);
 const INVENTORY_FINGERPRINT = "b".repeat(64);
 const COMMAND_FINGERPRINT = "c".repeat(64);
@@ -121,7 +122,7 @@ const COMMAND_FINGERPRINT = "c".repeat(64);
 function statusRecord(overrides = {}) {
   return Object.freeze({
     tenantId: TENANT_ID, requestId: REQUEST_ID, scope: "tenant", state: "approval_pending",
-    purposeCode: "contract_termination", subjectId: null,
+    purposeCode: "contract_termination", subjectId: null, requestedAction: "irreversible_delete",
     requiredApprovals: 2, approvedCount: 0, deniedCount: 0,
     policyFingerprint: POLICY_FINGERPRINT, inventoryFingerprint: INVENTORY_FINGERPRINT, commandFingerprint: COMMAND_FINGERPRINT,
     authorizationExpiresAt: null, authorizedAt: null, completedAt: null,
@@ -174,9 +175,54 @@ test("getActive: pedido ativo existente devolve outcome found com o status compl
   });
   const result = await actions.getActiveTenantDataGovernanceDisposition({ authenticatedClient: auth.client });
   assert.equal(result.outcome, "found");
-  assertOutcome(result.status, statusRecord());
+  const { requestedAction, ...visibleStatus } = statusRecord();
+  assert.equal(requestedAction, "irreversible_delete");
+  assertOutcome(result.status, visibleStatus);
   const statusCall = auth.calls.find((c) => c.name === "portal_data_governance_status_authenticated");
   assert.equal(statusCall.args.p_request_id, REQUEST_ID);
+});
+
+test("pedidos de titular, inconsistentes ou sem vínculo não aparecem e não permitem aprovar, negar ou cancelar", async () => {
+  const actions = loadDataGovernanceDispositionActions();
+  for (const overrides of [
+    { scope: "data_subject", subjectId: OTHER_ID, purposeCode: "data_subject_request", requiredApprovals: 1 },
+    { scope: "data_subject" }, { subjectId: OTHER_ID }, { subjectId: undefined }, { requestId: OTHER_ID },
+    { tenantId: "" }, { purposeCode: "data_subject_request" }, { requiredApprovals: 1 },
+    { requestedAction: "redact" }, { requestedAction: undefined }, { approvedCount: -1 }, { commandFingerprint: "" },
+  ]) {
+    const auth = fakeRpcClient({
+      portal_data_governance_active_request_authenticated: { data: { requestId: REQUEST_ID }, error: null },
+      portal_data_governance_status_authenticated: { data: statusRecord(overrides), error: null },
+    });
+    const svc = fakeRpcClient({});
+    const deps = { authenticatedClient: auth.client, serviceClient: svc.client };
+    assertOutcome(await actions.getActiveTenantDataGovernanceDisposition(deps), { outcome: "service_unavailable" });
+    for (const decision of ["approve", "deny"]) {
+      assertOutcome(await actions.approveTenantDataGovernanceDisposition(REQUEST_ID, decision, deps), { outcome: "service_unavailable" });
+    }
+    assertOutcome(await actions.cancelTenantDataGovernanceDisposition(REQUEST_ID, deps), { outcome: "service_unavailable" });
+    assert.equal(svc.calls.length, 0);
+    assert.deepEqual(auth.calls.map((call) => call.name), [
+      "portal_data_governance_active_request_authenticated", ...Array(4).fill("portal_data_governance_status_authenticated"),
+    ]);
+  }
+});
+
+test("recibos de outro pedido não permitem acionar política nem autorização", async () => {
+  const actions = loadDataGovernanceDispositionActions();
+  const auth = fakeRpcClient({
+    portal_prepare_data_governance_request_authenticated: { data: preparedRecord(), error: null },
+    portal_request_data_governance_authenticated: { data: { requestId: OTHER_ID, state: "requested" }, error: null },
+    portal_data_governance_status_authenticated: { data: statusRecord(), error: null },
+    portal_approve_data_governance_authenticated: { data: { requestId: OTHER_ID, state: "approval_pending" }, error: null },
+  });
+  const svc = fakeRpcClient({});
+  const deps = { authenticatedClient: auth.client, serviceClient: svc.client };
+  assertOutcome(await actions.requestTenantDataGovernanceDisposition("data_subject_request", deps), { outcome: "unauthorized" });
+  assert.equal(auth.calls.length, 0);
+  assertOutcome(await actions.requestTenantDataGovernanceDisposition("contract_termination", deps), { outcome: "service_unavailable" });
+  assertOutcome(await actions.approveTenantDataGovernanceDisposition(REQUEST_ID, "approve", deps), { outcome: "service_unavailable" });
+  assert.equal(svc.calls.length, 0);
 });
 
 test("getActive: erro 42501 na busca do pedido ativo vira unauthorized, nunca lança", async () => {
@@ -226,7 +272,7 @@ test("request: caminho feliz encadeia prepare -> request -> decide-policy -> sta
     portal_data_governance_status_authenticated: { data: statusRecord({ state: "approval_pending" }), error: null },
   });
   const svc = fakeRpcClient({
-    portal_decide_data_governance_policy_service: { data: { requestId: REQUEST_ID, state: "approval_pending", replayed: false }, error: null },
+    portal_decide_data_governance_policy_service: { data: { tenantId: TENANT_ID, requestId: REQUEST_ID, state: "approval_pending", replayed: false }, error: null },
   });
   const result = await actions.requestTenantDataGovernanceDisposition("contract_termination", {
     authenticatedClient: auth.client, serviceClient: svc.client,
@@ -482,7 +528,10 @@ test("cancel: requestId que não é UUIDv7 é rejeitado antes de qualquer RPC", 
 test("cancel: caminho feliz devolve cancelled com um receipt id gerado", async () => {
   const actions = loadDataGovernanceDispositionActions();
   const auth = fakeRpcClient({
-    portal_cancel_data_governance_request_authenticated: { data: { tenantId: TENANT_ID, requestId: REQUEST_ID, state: "cancelled", receiptId: "irrelevant", replayed: false }, error: null },
+    portal_data_governance_status_authenticated: { data: statusRecord(), error: null },
+    portal_cancel_data_governance_request_authenticated: ({ p_receipt_id }) => ({
+      data: { tenantId: TENANT_ID, requestId: REQUEST_ID, state: "cancelled", receiptId: p_receipt_id, replayed: false }, error: null,
+    }),
   });
   const result = await actions.cancelTenantDataGovernanceDisposition(REQUEST_ID, { authenticatedClient: auth.client });
   assertOutcome(result, { outcome: "cancelled" });
@@ -491,16 +540,40 @@ test("cancel: caminho feliz devolve cancelled com um receipt id gerado", async (
   assert.match(call.args.p_receipt_id, UUID_V7_PATTERN);
 });
 
+test("cancel: exige recibo vinculado e aceita o recibo anterior somente em replay", async () => {
+  for (const [overrides, outcome] of [
+    [{ replayed: true }, "cancelled"], [{ replayed: false }, "service_unavailable"],
+    [{ replayed: true, tenantId: OTHER_ID }, "service_unavailable"],
+    [{ replayed: true, requestId: OTHER_ID }, "service_unavailable"],
+    [{ replayed: true, state: "requested" }, "service_unavailable"],
+  ]) {
+    const actions = loadDataGovernanceDispositionActions();
+    const auth = fakeRpcClient({
+      portal_data_governance_status_authenticated: { data: statusRecord(), error: null },
+      portal_cancel_data_governance_request_authenticated: {
+        data: { tenantId: TENANT_ID, requestId: REQUEST_ID, state: "cancelled", receiptId: OTHER_ID, ...overrides }, error: null,
+      },
+    });
+    assertOutcome(await actions.cancelTenantDataGovernanceDisposition(REQUEST_ID, { authenticatedClient: auth.client }), { outcome });
+  }
+});
+
 test("cancel: erro 55000 (fora da janela cancelável) vira not_cancellable", async () => {
   const actions = loadDataGovernanceDispositionActions();
-  const auth = fakeRpcClient({ portal_cancel_data_governance_request_authenticated: pgError("55000") });
+  const auth = fakeRpcClient({
+    portal_data_governance_status_authenticated: { data: statusRecord(), error: null },
+    portal_cancel_data_governance_request_authenticated: pgError("55000"),
+  });
   const result = await actions.cancelTenantDataGovernanceDisposition(REQUEST_ID, { authenticatedClient: auth.client });
   assertOutcome(result, { outcome: "not_cancellable" });
 });
 
 test("cancel: erro 42501 vira unauthorized", async () => {
   const actions = loadDataGovernanceDispositionActions();
-  const auth = fakeRpcClient({ portal_cancel_data_governance_request_authenticated: pgError("42501") });
+  const auth = fakeRpcClient({
+    portal_data_governance_status_authenticated: { data: statusRecord(), error: null },
+    portal_cancel_data_governance_request_authenticated: pgError("42501"),
+  });
   const result = await actions.cancelTenantDataGovernanceDisposition(REQUEST_ID, { authenticatedClient: auth.client });
   assertOutcome(result, { outcome: "unauthorized" });
 });
@@ -556,7 +629,7 @@ test("submitTenantDataGovernanceDispositionRequest: caminho feliz redireciona co
     portal_data_governance_status_authenticated: { data: statusRecord(), error: null },
   });
   const svc = fakeRpcClient({
-    portal_decide_data_governance_policy_service: { data: { requestId: REQUEST_ID, state: "approval_pending", replayed: false }, error: null },
+    portal_decide_data_governance_policy_service: { data: { tenantId: TENANT_ID, requestId: REQUEST_ID, state: "approval_pending", replayed: false }, error: null },
   });
   const actions = loadDataGovernanceDispositionActions({ moduleAuthenticatedClient: auth.client, moduleServiceClient: svc.client });
   const formData = new FormData();
@@ -624,7 +697,10 @@ test("denyTenantDataGovernanceDispositionRequest: caminho feliz redireciona com 
 
 test("cancelTenantDataGovernanceDispositionRequest: caminho feliz redireciona com governance_status=cancelado", async () => {
   const auth = fakeRpcClient({
-    portal_cancel_data_governance_request_authenticated: { data: { tenantId: TENANT_ID, requestId: REQUEST_ID, state: "cancelled", receiptId: "x", replayed: false }, error: null },
+    portal_data_governance_status_authenticated: { data: statusRecord(), error: null },
+    portal_cancel_data_governance_request_authenticated: ({ p_receipt_id }) => ({
+      data: { tenantId: TENANT_ID, requestId: REQUEST_ID, state: "cancelled", receiptId: p_receipt_id, replayed: false }, error: null,
+    }),
   });
   const actions = loadDataGovernanceDispositionActions({ moduleAuthenticatedClient: auth.client });
   const formData = new FormData();

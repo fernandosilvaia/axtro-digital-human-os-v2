@@ -19,9 +19,14 @@ function finite(value: unknown, min: number, max: number): value is number {
 }
 /** Validate the complete closed wire object before projecting any raw content. */
 export function parseKnowledgeSearchResult(value: unknown, tenantId: string): readonly BrainKnowledgeMatch[] {
+  return checkedKnowledgeSearchResult(value, tenantId) ?? [];
+}
+
+/** null denotes rejected evidence. A valid search may still have zero matches. */
+export function checkedKnowledgeSearchResult(value: unknown, tenantId: string): readonly BrainKnowledgeMatch[] | null {
   if (!UUID.test(tenantId) || !closed(value, ["schema_version", "tenant_id", "matches"])
     || value.schema_version !== "2.0.0" || value.tenant_id !== tenantId
-    || !Array.isArray(value.matches) || value.matches.length > 12) return [];
+    || !Array.isArray(value.matches) || value.matches.length > 12) return null;
   const ids = new Set<string>();
   for (const match of value.matches) {
     if (!closed(match, MATCH_KEYS) || ![match.source_id, match.version_id, match.chunk_id].every((id) => typeof id === "string" && UUID.test(id))
@@ -30,7 +35,7 @@ export function parseKnowledgeSearchResult(value: unknown, tenantId: string): re
       || !text(match.source_name, 300) || !text(match.chunk_text, 20000) || !finite(match.score, 0, 1) || match.trusted !== false
       || !["lexical", "vector", "hybrid"].includes(match.match_kind as string)
       || (match.match_kind === "lexical" ? match.similarity !== null : !finite(match.similarity, 0.25, 1))
-      || ids.has(match.chunk_id as string)) return [];
+      || ids.has(match.chunk_id as string)) return null;
     ids.add(match.chunk_id as string);
   }
   const result = value as unknown as KnowledgeSearchResult;

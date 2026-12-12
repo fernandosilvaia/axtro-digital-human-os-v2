@@ -164,7 +164,14 @@ test("the durable receipt maps database answers and closes on any failure", asyn
   for (const bad of [{ data: null, error: { message: "boom" } }, { data: { outcome: "weird" }, error: null }, { data: null, error: null }]) {
     assert.equal(await store.recordAdmission(fakeClient({ portal_issue_billion_closer_admission_service: bad }), admission, "a"), "unavailable");
   }
-  assert.deepEqual(await store.checkAdmission(fakeClient({ portal_check_billion_closer_admission_service: { data: { valid: true, reason: "ok" }, error: null } }), "id"), { valid: true });
+  const agentId = "0198a000-0000-7000-8000-0000000000a1";
+  const check = (data) => store.checkAdmission(fakeClient({ portal_check_billion_closer_admission_service: { data, error: null } }), "id");
+  assert.deepEqual(await check({ valid: true, reason: "ok", agentId }), { valid: true, agentId });
+  for (const data of [
+    { valid: true, reason: "ok" }, { valid: true, reason: "ok", agentId: null },
+    { valid: true, reason: "ok", agentId: "invalid" }, { valid: true, reason: "expired", agentId },
+    { valid: true, agentId }, { valid: 1, reason: "ok", agentId },
+  ]) assert.deepEqual(await check(data), { valid: false, reason: "unavailable" });
   assert.deepEqual(await store.checkAdmission(fakeClient({ portal_check_billion_closer_admission_service: { data: { valid: false, reason: "revoked" }, error: null } }), "id"), { valid: false, reason: "revoked" });
   assert.deepEqual(await store.checkAdmission(fakeClient({ portal_check_billion_closer_admission_service: { data: null, error: { message: "x" } } }), "id"), { valid: false, reason: "unavailable" });
   assert.equal(await store.reserveVideo(fakeClient({ portal_reserve_billion_closer_video_service: { data: { outcome: "limit" }, error: null } }), "id"), "limit");

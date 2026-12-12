@@ -80,13 +80,14 @@ export async function prepareTavusWebhookCallback(
   };
 }
 
-/**
- * Registra o placeholder (turns=[]) assim que a conversa/bot nasce.
- * Best-effort: nunca bloqueia nem atrasa a conversa em si, falha vira
- * telemetria; sem o placeholder, o webhook mais tarde só não vai achar a
- * linha (found=false, também telemetrado lá) e a conversa simplesmente
- * fica sem histórico registrado, nunca um erro visível pro usuário.
- */
+function isTranscriptReceipt(value: unknown): boolean {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const receipt = value as Record<string, unknown>;
+  return Object.hasOwn(receipt, "ok") && receipt.ok === true &&
+    Object.hasOwn(receipt, "replayed") && typeof receipt.replayed === "boolean";
+}
+
+/** A RPC da 0040 confirma criação ou replay vinculado ao mesmo tenant e agente. */
 export async function registerTranscriptPlaceholder(
   tenantId: string,
   agentId: string,
@@ -96,20 +97,20 @@ export async function registerTranscriptPlaceholder(
 ): Promise<boolean> {
   try {
     const supabase = serviceClient ?? createServiceRoleClient();
-    const { error } = await supabase.rpc("portal_register_provider_transcript_service", {
+    const { data, error } = await supabase.rpc("portal_register_provider_transcript_service", {
       p_id: createUuidV7(),
       p_tenant_id: tenantId,
       p_agent_id: agentId,
       p_surface: surface,
       p_external_ref: externalRef,
     });
-    if (error) {
-      trackError("transcript_placeholder_register_failed", error, { tenant_id: tenantId, agent_id: agentId, surface, external_ref: externalRef });
+    if (error || !isTranscriptReceipt(data)) {
+      trackError("transcript_placeholder_register_failed", error ?? new Error("transcript receipt missing"), { tenant_id: tenantId, agent_id: agentId, surface });
       return false;
     }
     return true;
   } catch (error) {
-    trackError("transcript_placeholder_register_failed", error, { tenant_id: tenantId, agent_id: agentId, surface, external_ref: externalRef });
+    trackError("transcript_placeholder_register_failed", error, { tenant_id: tenantId, agent_id: agentId, surface });
     return false;
   }
 }

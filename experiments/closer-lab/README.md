@@ -59,8 +59,8 @@ evaluated Promptfoo 0.123.1 was rejected because full registry audit reported
 unpatched node-forge `GHSA-86w9-cpqp-85rv` through jks-js. On 2026-11-16 the
 0.116.7 pin itself started failing the high-severity audit (zod, openai and the
 @adaline providers it pulls in), so the pin moved to Promptfoo 0.125.1 (MIT),
-which no longer depends on node-forge and leaves only moderate advisories.
-Patched transitive pins:
+which no longer depends on node-forge. That audit only covered packages
+available on that date. Transitive overrides in the lab manifest follow.
 
 | Dependency | Exact version | Reason |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Patched transitive pins:
 | csv-parse | 7.0.2 | Prototype replacement via columns |
 | fast-xml-parser | 5.12.1 | XML comment/CDATA injection and later advisories through 5.11.2 |
 | uuid | 11.1.1 | Buffer bounds checks |
-| better-sqlite3 | 13.0.3 | Native Node 26 compatibility, MIT |
+| better-sqlite3 | 13.0.3 | Historical override, absent from the 0.125.1 dependency tree |
 
 Compatibility evidence covers only the local custom provider and structural
 assertions used here. These overrides do not establish compatibility of the
@@ -86,49 +86,42 @@ npm ci --ignore-scripts --no-fund --no-audit
 npm audit --audit-level=high
 ```
 
-The default tests and app build do not need this tree. Do not enable all npm
-lifecycle scripts. The explicit smoke additionally requires only the SQLite
-native addon compiled from the pinned source with local Node headers and an
-existing node-gyp/compiler. On the audited macOS/Homebrew host, the command was:
+The default tests and app build do not need this tree. Keep npm lifecycle
+scripts disabled. Include optional packages for the platform. Promptfoo 0.125.1
+uses `@libsql/client` 0.18.0, `libsql` 0.5.29 and its native platform package
+(e.g. `@libsql/darwin-arm64` 0.5.29). No manual source build is necessary.
+Run from the repository root after the workspace build and optional install.
 
 ```sh
-cd node_modules/better-sqlite3
-node /opt/homebrew/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js rebuild --release --force_build=1 --nodedir=/opt/homebrew --jobs=2
-cp build/Release/better_sqlite3.node prebuilds/darwin-arm64.node
-cd ../../../..
 node experiments/closer-lab/run.mjs --promptfoo
 ```
 
-Other hosts must supply their own existing node-gyp path, local Node header
-directory and platform/architecture filename. No headers or native binaries
-are downloaded by this build command. The reviewed binding.gyp compiles bundled
-SQLite and node-addon-api; no package lifecycle script is invoked. The earlier
-better-sqlite3 11.10.0 source failed on Node 26 V8 API changes and was rejected.
-Version 13.0.3 prefers its packaged prebuild, so the local build must replace
-that exact host file, or the packaged host file must be removed. The smoke
-refuses a missing local Release build or a differing packaged binary.
+Before spawning the CLI, the runner checks the package versions, npm's installed
+integrity records against the committed lock, resolution paths, CLI entrypoint
+and native binding for this OS and architecture. Those checks assume a trusted
+local install. npm validates archive bytes at installation time. The runner
+cannot verify arbitrary changes made inside installed packages afterward.
 
-The actual successful smoke ran Node 26.10.0, Promptfoo 0.116.7 and ten assertions,
-with `eval --config promptfooconfig.js --no-cache --no-write --no-table
---no-progress-bar --max-concurrency 1 --output <temporary JSON>`. This older CLI
-does not support `--no-share`; `sharing:false` plus
-`PROMPTFOO_DISABLE_SHARING=1` enforce its supported equivalent. Temporary CLI
-database/config/output files are removed afterward; only the content-free
-comparison artifact is printed. The child receives an explicit environment
-allowlist, telemetry/update/remote-generation disable flags, and no provider,
-proxy, NODE_OPTIONS or cloud credentials.
+The 2026-12-12 local smoke used Node 26.10.0 and Promptfoo 0.125.1 on macOS
+arm64. It passed ten offline assertions. The runner checks each unique scenario
+ID, expected decision, local provider and actual grading result. It rejects an
+incomplete set even when the totals claim ten successes.
 
-Promptfoo 0.116.7 still attempts one best-effort "telemetry disabled" event even
-with its telemetry flag set. The preload rejects fetch without dispatch, so
-that attempt is caught by upstream and sends no request. The preload also denies
-common Node HTTP/TCP/TLS/UDP/HTTP2/DNS paths, subprocesses and workers, with direct
-and promise/resolver regression tests. This is defense for fixed trusted tooling,
-not an OS sandbox or a guarantee for arbitrary native code. No external provider
-is configured. ESM `.js` files avoid the older loader's `.mjs` tsx subprocess and
-worker transformation. The CLI has a 60-second deadline and bounded output;
-provider failures, mismatch, timeout or failed assertions return a failure.
+The CLI runs inside a temporary working directory with an isolated config and
+`--no-share --no-cache --no-write --no-table --no-progress-bar --max-concurrency 1`.
+Temporary CLI database/config/output files are removed afterward. Only the
+content-free comparison artifact is printed. The child receives an explicit
+environment allowlist, telemetry/update/remote-generation disable flags, and no
+provider credentials, proxy, NODE_OPTIONS or cloud credentials.
 
-Official sources: [Promptfoo](https://github.com/promptfoo/promptfoo),
-[0.116.7 package](https://github.com/promptfoo/promptfoo/blob/0.116.7/package.json),
-[better-sqlite3](https://github.com/WiseLibs/better-sqlite3),
+The preload rejects fetch, common Node HTTP/TCP/TLS/UDP/HTTP2/DNS paths,
+subprocesses and workers. The tests exercise direct and promise/resolver
+paths. This defense covers fixed trusted tooling. It supplies no OS sandbox
+or guarantee for arbitrary native code. No external provider is configured.
+The CLI has a 60-second deadline and bounded output. Provider failure, mismatch,
+timeout or failed assertions return a failure.
+
+Official sources include [Promptfoo](https://github.com/promptfoo/promptfoo),
+[0.125.1 package](https://github.com/promptfoo/promptfoo/blob/0.125.1/package.json),
+[libSQL bindings](https://github.com/tursodatabase/libsql-js) and the
 [node-forge advisory](https://github.com/advisories/GHSA-86w9-cpqp-85rv).
