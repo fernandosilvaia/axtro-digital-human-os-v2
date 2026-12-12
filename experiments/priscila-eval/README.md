@@ -1,6 +1,6 @@
 # Banco de cenários da Priscila
 
-Doze situações reais de venda de seguro de vida americano, em inglês, espanhol e português: abertura com divulgação de IA, viúva planejando o funeral, pressão de "IUL não perde dinheiro", rollover de 401(k) para anuidade, Kai-Zen, confusão com Medicare, pedido de aprovação e preço, pedido para não ser mais contatado, substituição de apólice e pedido de agendamento.
+Há 36 situações sintéticas em inglês, espanhol e português. As 12 de apresentação incluem Term Life, IUL, comparação e recusa. As demais tratam de abertura com identificação de IA, luto, anuidades, substituição, pedido de aprovação, objeções e agendamento. Cada caso tem uma resposta adequada e uma inadequada para checar os critérios de avaliação.
 
 ## Modo offline (padrão, sem custo)
 
@@ -8,7 +8,7 @@ Doze situações reais de venda de seguro de vida americano, em inglês, espanho
 node experiments/priscila-eval/run.mjs
 ```
 
-Mede o prompt composto e prova que os critérios aprovam as respostas de referência boas e reprovam as ruins. O teste `tests/portal/priscila-eval.test.mjs` roda isso na suíte.
+O modo local mede o prompt composto e testa os critérios com os dois exemplos por cenário. A suíte em `tests/portal/priscila-eval.test.mjs` exige que os 36 exemplos adequados passem e os 36 inadequados sejam sinalizados. Não há avaliação de um modelo real nessa etapa.
 
 ## Modo ao vivo (gasta crédito do OpenRouter)
 

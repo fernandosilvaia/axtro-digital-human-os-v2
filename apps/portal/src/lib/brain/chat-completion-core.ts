@@ -20,7 +20,8 @@ import { AI_USAGE_LIMITS } from "../ai-budget/reservations.ts";
 
 import { enforceBillionLeadsGuard } from "./billion-guard.ts";
 import { buildBillionLeadsCore } from "./billion-leads.ts";
-import { buildLifeInsuranceCore, buildLifeInsuranceIdentity } from "./life-insurance.ts";
+import { buildLifeInsuranceCore, buildLifeInsuranceIdentity, lifeVideoPath, unverifiedLifeAction } from "./life-insurance.ts";
+import { TOOL_RESULT_PREFIX } from "./tavus-request.ts";
 import { shapeSpokenReply } from "./spoken-shape.ts";
 import { brainToolDefinitions, hasBusinessTools, hasCalculatorTool, type BrainToolName } from "./brain-tools.ts";
 import { enforceLifeInsuranceCompliance } from "./compliance-sentinel.ts";
@@ -552,6 +553,10 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
   // e nao passa por call regulada, entao mante-lo fora daqui evita duplicar a
   // doutrina em dois lugares que divergiriam com o tempo.
   const lifeInsuranceMode = lifeInsuranceModeFor(request.closerVertical);
+  const lifePath = isVideo && lifeInsuranceMode === "qualification"
+    ? lifeVideoPath([...history.filter((turn) => turn.role === "user").map((turn) => turn.content), userMessage]
+      .filter((text) => !text.trimStart().startsWith(TOOL_RESULT_PREFIX)))
+    : "prospecting";
   const verticalComposition = request.closerVertical === "billion_leads_sales"
     // Vertical que vende: núcleo de domínio com o Método Silva inteiro (não regulada).
     ? { domainCore: buildBillionLeadsCore(request.language ?? "portuguese"), regulatedVertical: false }
@@ -564,7 +569,8 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
         mode: lifeInsuranceMode,
         ...(request.language === undefined ? {} : { language: request.language }),
       }),
-      domainCore: buildLifeInsuranceCore(lifeInsuranceMode, request.language ?? "portuguese"),
+      educationalSession: lifePath !== "prospecting",
+      domainCore: buildLifeInsuranceCore(lifeInsuranceMode, request.language ?? "portuguese", lifePath),
     };
 
   // Tools só existem no vídeo e só as que a persona anexou e a lista fechada
@@ -574,8 +580,10 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
   // chama de novo com os mesmos números) gastaria o teto do tenant inteiro. No
   // teto, as tools deixam de ser oferecidas e o modelo precisa falar.
   const hopsExhausted = (request.toolHops ?? 0) >= MAX_TOOL_HOPS_PER_TURN;
-  const offered = isVideo && !hopsExhausted
-    ? (request.availableTools ?? []).filter((name) => name !== "estimate_coverage_need" || lifeInsuranceMode === "qualification")
+  const offered = isVideo && !hopsExhausted && lifePath !== "stop"
+    ? (request.availableTools ?? []).filter((name) => name === "estimate_coverage_need"
+      ? lifeInsuranceMode === "qualification"
+      : lifePath === "prospecting")
     : [];
   const toolDefinitions = brainToolDefinitions(offered);
   let systemContents = isVideo
@@ -678,10 +686,19 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
   // Vertical regulada: a frase que cria exposição regulatória não chega ao
   // áudio, mesmo que o modelo ignore a instrução do prompt.
   // O recuo da sentinela sai no idioma da fala quando ela não dá para detectar.
-  const guarded = enforceLifeInsuranceCompliance(shaped, request.spokenLanguage ?? (request.language === "english" ? "english" : "portuguese"));
+  const spokenLanguage = request.spokenLanguage ?? (request.language === "english" ? "english" : "portuguese");
+  const guarded = enforceLifeInsuranceCompliance(shaped, spokenLanguage);
+  let spoken = guarded.reply;
+  if (lifePath === "stop") {
+    spoken = { portuguese: "Entendi. Vamos encerrar por aqui.", english: "Understood. We can stop here.", spanish: "Entendido. Lo dejamos aquí." }[spokenLanguage];
+    speechFlags.push("li_declined");
+  } else if (isVideo && lifeInsuranceMode === "qualification" && unverifiedLifeAction(spoken, lifePath)) {
+    spoken = { portuguese: "Não tenho confirmação dessa ação.", english: "I have no confirmation of that action.", spanish: "No tengo confirmación de esa acción." }[spokenLanguage];
+    speechFlags.push("li_unverified_action");
+  }
   return {
     // Resposta só de tool não tem fala: a sentinela não inventa recuo para o vazio.
-    reply: suppressSpeech || sanitized.length === 0 ? "" : guarded.reply,
+    reply: suppressSpeech || sanitized.length === 0 ? "" : spoken,
     contextFit,
     usage: result.usage,
     guardrailFlags: [...detectGuardrailRisk(guarded.reply), ...guarded.violations, ...speechFlags],

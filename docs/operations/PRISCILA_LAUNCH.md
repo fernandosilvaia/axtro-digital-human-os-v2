@@ -1,10 +1,20 @@
 # Lançamento da Priscila, closer de Life Insurance
 
-Estado: **pronto no código, nada criado em produção.** Escrito em 2026-10-10, atualizado no mesmo dia com a ponte de tools (D-V2-196). Cada passo que toca conta real (Tavus, Supabase hospedado, Railway, OpenRouter) é ação de operador com autorização do Fernando.
+**Ensaio local validado em 12/12/2026.** A publicação e a chamada com avatar real ainda exigem validação. Preserve o bloqueio da entrada de participantes externos até comprovar o consentimento de cada pessoa e a política de retenção. A configuração hospedada não foi alterada.
 
 ## O que a Priscila é
 
-Uma closer de vídeo com IA para seguro de vida americano, servida pelo cérebro próprio do portal (`/api/brain/<agentId>`), não pelo LLM da Tavus. Isso garante que toda resposta passe pela doutrina revisada, pela base de conhecimento do tenant e pela sentinela de compliance.
+A assistente virtual explica seguro de vida americano. A persona deve usar o cérebro do portal (`/api/brain/<agentId>`). Confirme essa ligação em uma sessão controlada antes de habilitar atendimento. A configuração do provedor por si só não comprova qual resposta chegou ao áudio.
+
+## Como ensaiar uma apresentação
+
+Na vertical de qualificação de seguro de vida, abra **Agentes > Testar > Ensaiar apresentação**. O operador escolhe o idioma e avança manualmente por nove telas. A simulação não usa câmera, microfone ou fornecedor e não altera o cadastro. Confira [a comparação no desktop](../../artifacts/qa-2026-12-12/08-comparar.png) e [a dúvida sobre custos no celular](../../artifacts/qa-2026-12-12/09-custos-mobile.png).
+
+O roteiro começa pelo que a pessoa gostaria de entender. Compare necessidades equivalentes e peça que ela explique a diferença com as próprias palavras. Se recusar um assunto e indicar outro, respeite a escolha. Encerre diante de recusa da conversa. Solicitações de não contato precisam do registro operacional separado.
+
+O modo educativo é o padrão para vídeo de qualificação, inclusive no primeiro aceite genérico. Só um pedido de agenda reconhecido nas falas disponíveis libera a oferta das ferramentas comerciais configuradas. Isso não prova que um horário está reservado. O detector usa padrões de texto e pode errar. O agendamento real exige autorização e recibo.
+
+## Escopo
 
 - **Papel:** qualifica, educa e entrega o caso a um agente humano licenciado. Não cota, não aprova e não emite.
 - **Portfólio:** final expense, term, mortgage protection, whole life, GUL, IUL, anuidades (MYGA, FIA, SPIA, DIA, QLAC), premium financing (Kai-Zen), living benefits, uso empresarial e sucessório.
@@ -21,7 +31,7 @@ Uma closer de vídeo com IA para seguro de vida americano, servida pelo cérebro
 | Calculadora de cobertura (DIME) mostrada na tela | `apps/portal/src/lib/insurance/coverage-need.ts` e `coverage-estimate-card.tsx` |
 | Trace por turno no Langfuse, só metadado | `apps/portal/src/lib/observability/brain-trace.ts` |
 | Sentinela de compliance depois da geração | `apps/portal/src/lib/brain/compliance-sentinel.ts` |
-| Base de conhecimento (25 fontes) | `knowledge/life-insurance/priscila/` |
+| Base de conhecimento (26 fontes) | `knowledge/life-insurance/priscila/` |
 | Criação da persona na Tavus | `scripts/provision-tavus-brain-persona.mjs` |
 | Banco de cenários de avaliação | `experiments/priscila-eval/` |
 | Conversa inteira (DeepEval) e busca (Ragas) | `experiments/conversation-eval/` |
@@ -63,7 +73,7 @@ Uma closer de vídeo com IA para seguro de vida americano, servida pelo cérebro
 
 ## Limites que continuam valendo
 
-- **Agendamento depende das tools anexadas:** sem tools na persona, a Priscila captura nome, contato e janela de forma verbal, e o time licenciado confirma. Com as tools anexadas e a ponte validada no teste pago, ela propõe e confirma horários reais.
+- Sem ferramentas e recibos válidos, deixe o próximo passo com o profissional licenciado. Não anuncie agendamento, transferência ou envio.
 - **Teto de entrada de 20 mil:** com as quatro tools e a base cheia, o cérebro encaixa o contexto por prioridade. Ficam os turnos recentes, depois os melhores trechos da base, depois o histórico mais antigo. Em conversa longa, a Priscila lembra menos do começo. Subir o teto exige migration coordenada com deploy (ver `docs/NEEDS_CONNECTION.md`).
 - **Crédito:** a Priscila só responde com a doutrina se houver crédito no OpenRouter. Sem crédito, a chamada degrada para a frase de recuo.
-- **Encerrar:** o botão "Encerrar" continua inerte enquanto `PORTAL_PROVIDER_TERMINATION_ENABLED=false`.
+- O encerramento desliga a mídia local e diferencia resultado incerto de confirmação remota. O operador deve reconciliar uma sala incerta antes de tentar outra. Em replay, sem prova da admissão original e da versão da apresentação, o servidor preserva a sala e retém o link. A retomada automática depende de recuperar a admissão original.

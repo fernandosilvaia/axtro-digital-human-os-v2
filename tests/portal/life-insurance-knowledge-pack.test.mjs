@@ -32,6 +32,21 @@ test("each file fits one paid ingestion without crossing the reservation envelop
   }
 });
 
+test("scheduled review has a sourced, self-contained explanation and comprehension check per language", () => {
+  const source = read("26-scheduled-term-and-iul-review.md");
+  const [, pt, en, es] = source.split(/^## /m);
+  for (const [section, markers] of [
+    [pt, ["inteligência artificial", "agente licenciado", "renovação", "encargos", "projeção", "como você descreveria"]],
+    [en, ["AI assistant", "licensed agent", "Renewal", "charges", "projections", "how would you describe"]],
+    [es, ["inteligencia artificial", "agente con licencia", "renovar", "cargos", "proyecciones", "cómo explicaría"]],
+  ]) {
+    for (const marker of ["Term", "IUL", ...markers]) assert.ok(section.includes(marker), marker);
+  }
+  for (const host of ["www.tdi.texas.gov", "publishedguides.ncua.gov", "content.naic.org"]) {
+    assert.ok(source.includes("https://" + host + "/"), host);
+  }
+});
+
 test("the pack has no em dash and no sentence the compliance sentinel would block", () => {
   for (const name of files) {
     let text = read(name);

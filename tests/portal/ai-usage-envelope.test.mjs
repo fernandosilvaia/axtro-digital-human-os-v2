@@ -58,9 +58,8 @@ test("an oversized video history is trimmed to the reserved envelope before deps
 });
 
 test("generation preflight still fails closed when the fixed part alone exceeds the envelope", async () => {
-  // Prompt da vertical, schemas das quatro tools e uma fala atual de 2.000
-  // emojis (8 mil bytes) não cabem em 20 mil. Nada disso é cortável: o
-  // provedor nunca é chamado.
+  // O pedido explícito de agenda habilita os quatro schemas. Com o prompt
+  // e mais 1.950 emojis (7.800 bytes), o conteúdo fixo ultrapassa 20 mil.
   let providerCalls = 0;
   await assert.rejects(
     () => brain.runBrainChatCompletion(
@@ -72,7 +71,7 @@ test("generation preflight still fails closed when the fixed part alone exceeds 
         closerVertical: "life_insurance_qualification",
         knowledgeMatches: [],
         history: [],
-        userMessage: "🙂".repeat(2_000),
+        userMessage: "Quero agendar uma reunião " + "🙂".repeat(1_950),
         availableTools: ["register_lead", "propose_meeting_slots", "confirm_meeting_slot", "estimate_coverage_need"],
       },
       {

@@ -14,6 +14,7 @@ import { CustomBrain } from "./custom-brain";
 import { ExternalMeeting } from "./external-meeting";
 import { MeetingSessions } from "./meeting-sessions";
 import { PresentationRoom } from "./presentation-room";
+import { LifeRehearsal } from "./life-rehearsal";
 import { PreviewChat } from "./preview-chat";
 import { VideoCall } from "./video-call";
 import { VideoConfig } from "./video-config";
@@ -89,6 +90,9 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
           A IA deve se identificar no início da conversa. A entrada em reuniões externas está indisponível.
         </p>
       </header>
+      {(videoConfigStatus.closerVertical === "life_insurance_qualification" || simulatedDeck) && (
+        <LifeRehearsal initialLanguage={estimateLanguage} />
+      )}
       <VideoConfig
         agentId={agent.id}
         status={videoConfigStatus}

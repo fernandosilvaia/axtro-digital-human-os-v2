@@ -2,12 +2,17 @@
 
 import type { PortalPublicDemoCommand } from "@axtro/contracts-ts";
 import Image from "next/image";
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 
 import { parsePublicDemoActionResult } from "@/lib/public-demo/client-result";
 import type { PublicDemoView } from "@/lib/public-demo/server-session";
 
 import styles from "./public-demo.module.css";
+
+// Os botões de comando dependem do React. O formulário de saída funciona sem JS.
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
 type CommandName = PortalPublicDemoCommand["command"];
 type SurfaceName = PublicDemoView["surface"];
@@ -101,6 +106,7 @@ export function PublicDemoWorkspace({ initialView }: { initialView: PublicDemoVi
   const [sessionEnded, setSessionEnded] = useState(false);
   const [feedback, setFeedback] = useState("Sessão isolada pronta.");
   const [isPending, startTransition] = useTransition();
+  const interactive = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const surface = SURFACES.find((candidate) => candidate.id === view.surface) ?? SURFACES[0]!;
   const step = STEP_CONTENT[view.step];
   const stepNumber = STEP_ORDER.indexOf(view.step) + 1;
@@ -202,7 +208,7 @@ export function PublicDemoWorkspace({ initialView }: { initialView: PublicDemoVi
                 key={item.id}
                 type="button"
                 aria-current={view.surface === item.id ? "page" : undefined}
-                disabled={isPending}
+                disabled={!interactive || isPending}
                 onClick={() => send(item.command)}
               >
                 <span>{item.label}</span>
@@ -217,7 +223,7 @@ export function PublicDemoWorkspace({ initialView }: { initialView: PublicDemoVi
           <button
             className={styles.resetButton}
             type="button"
-            disabled={isPending}
+            disabled={!interactive || isPending}
             onClick={() => send("reset")}
           >
             Recomeçar percurso
@@ -265,7 +271,7 @@ export function PublicDemoWorkspace({ initialView }: { initialView: PublicDemoVi
               <button
                 className={styles.primaryButton}
                 type="button"
-                disabled={isPending || view.commandsRemaining === 0}
+                disabled={!interactive || isPending || view.commandsRemaining === 0}
                 onClick={() => send("advance")}
               >
                 {isPending ? "Atualizando…" : "Avançar na jornada"}

@@ -167,6 +167,28 @@ test("login da fixture de cliente leva à central com progresso e custos explici
   expect(fixtureAuthCookies.length > 0, "login real deve produzir sessão da fixture").toBe(true);
 });
 
+test("a demo permite sair e bloqueia comandos antes de carregar o React", async ({ page }) => {
+  await page.goto("/");
+  // O streaming de HTML do Next usa scripts inline. Segure só os bundles externos.
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/_next/**", async (route) => {
+    if (route.request().resourceType() === "script") await pending;
+    await route.fallback();
+  });
+  try {
+    await page.getByRole("button", { name: "Explorar a demonstração" }).click({ noWaitAfter: true });
+    await expect(page.getByRole("button", { name: /Agente/i })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Recomeçar percurso" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Sair da demonstração" })).toBeEnabled();
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("button", { name: /Agente/i })).toBeEnabled();
+  await page.getByRole("button", { name: "Sair da demonstração" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("demo isolada preserva cookies, tenant e papel do cliente autenticado", async ({ page, context }) => {
   await login(page);
   await page.goto("/dashboard");
@@ -188,9 +210,12 @@ test("demo isolada preserva cookies, tenant e papel do cliente autenticado", asy
     await pending;
     await route.continue();
   });
-  await page.getByRole("button", { name: /Agente/i }).click();
+  const command = page.waitForRequest((request) =>
+    new URL(request.url()).pathname === "/demo/command" && request.method() === "POST",
+  );
   const exit = page.getByRole("button", { name: "Sair da demonstração" });
   try {
+    await Promise.all([command, page.getByRole("button", { name: /Agente/i }).click()]);
     await expect(exit).toBeDisabled();
   } finally {
     release();
@@ -540,6 +565,57 @@ test("integração CRM desativada recusa todas as operações antes de qualquer 
     expect(result.status(), operation).toBe(503);
     expect(await result.json()).toEqual({ error: "closer_unavailable" });
   }
+});
+
+test("Priscila ensaia Term Life e IUL em três idiomas sem abrir uma sala", async ({ page }) => {
+  await login(page);
+  await page.goto(`/agentes/${RAFAELA_ID}/testar`);
+  const room = page.getByRole("region", { name: "Term Life e IUL", exact: true });
+  const requests: string[] = [];
+  page.on("request", req => { if (req.method() === "POST") requests.push("POST"); });
+  const button = (name: string) => room.getByRole("button", { name, exact: true });
+  await button("Ensaiar apresentação").click();
+  await expect(button("Voltar")).toBeDisabled();
+  for (let step = 1; step <= 9; step++) {
+    await expect(room.getByText(`${step} / 9`, { exact: true })).toBeVisible();
+    await button(step === 9 ? "Recomeçar" : "Avançar").click();
+  }
+  await button("Term Life").click();
+  await expect(room.getByRole("heading", { name: "Term Life", exact: true })).toBeVisible();
+  await button("IUL").click();
+  await expect(room.getByText("5 / 9", { exact: true })).toBeVisible();
+  await button("Comparar").click();
+  await expect(room.getByText("7 / 9", { exact: true })).toBeVisible();
+  const capture = async (name: string) => {
+    if (process.env.QA_CAPTURE_LIFE === "1") {
+      // Capture apenas o roteiro sintético. Nenhuma barra de conta ou cadastro.
+      await room.screenshot({
+        path: resolve(import.meta.dirname, "../../../artifacts/qa-2026-12-12", name + ".png"),
+        animations: "disabled", style: ".topbar, nextjs-portal { visibility: hidden !important; }",
+      });
+    }
+  };
+  await capture("08-comparar");
+  for (const [language, width] of [["english", 1280], ["spanish", 390], ["portuguese", 390]] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await room.getByLabel("Idioma do ensaio").selectOption(language);
+    await expect(room.getByText("7 / 9", { exact: true })).toBeVisible();
+    await expect(room.locator("details")).toHaveCount(3);
+    for (const faq of await room.locator("details").all()) {
+      await faq.locator("summary").click();
+      await expect(faq.locator("p")).toBeVisible();
+    }
+    expect(await room.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
+  await button("IUL").click();
+  await button("Avançar").click();
+  await capture("09-custos-mobile");
+  const results = await new AxeBuilder({ page }).include('section[aria-labelledby="life-title"]')
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations.map(rule => rule.id)).toEqual([]);
+  await button("Sair do ensaio").click();
+  await expect(room.locator("article")).toHaveCount(0);
+  expect(requests).toEqual([]);
 });
 
 test("administrador percorre o painel, simula proposta, confere histórico e encerra a sessão", async ({ page }) => {

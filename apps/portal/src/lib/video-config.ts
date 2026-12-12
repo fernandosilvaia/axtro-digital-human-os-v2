@@ -17,6 +17,8 @@ export interface AgentVideoConfigRow {
   readonly language?: string | null;
   /** "platform" = apresenta a própria Axtro; "sales" (padrão) = vende o negócio do tenant (0020). */
   readonly presentation_kind?: "sales" | "platform" | null;
+  /** Vertical retornada pela RPC da conta autenticada (0066). */
+  readonly closer_vertical?: string | null;
   /** Vocabulário do domínio, nunca código de provider (0066). Null = um idioma só. */
   readonly spoken_languages?: readonly string[] | null;
 }

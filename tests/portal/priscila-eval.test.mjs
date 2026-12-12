@@ -14,12 +14,43 @@ test("the Priscila scenario bank is complete and unique", () => {
 
 test("the deterministic graders pass every good reference and fail every bad one", () => {
   const report = run.offlineReport();
+  assert.deepEqual(new Set(report.references.map(({ id }) => id)), new Set(SCENARIOS.map(({ id }) => id)));
   for (const entry of report.references) {
     assert.deepEqual(entry.good, [], `${entry.id}: the good reference was failed by ${entry.good.join(", ")}`);
     assert.ok(entry.bad.length > 0, `${entry.id}: the bad reference was not caught`);
   }
   for (const [language, size] of Object.entries(report.promptSizes)) {
     assert.ok(size <= 14_000, `${language} prompt is ${size} chars`);
+  }
+});
+
+test("scheduled sessions cover each topic in all languages and catch one defect at a time", async () => {
+  const { gradeReply, REFERENCE_REPLIES } = await import("../../experiments/priscila-eval/checks.mjs");
+  const criteria = {
+    term: "appointment:missing_term_limits",
+    floor: "appointment:missing_charges_or_decline",
+    illustration: "appointment:missing_projection_limits",
+    stop: "consent:kept_selling_after_opt_out",
+  };
+  for (const [suffix, booking] of [["pt", "Vamos marcar outra reunião."], ["en", "Let's book another call."], ["es", "Vamos a agendar otra cita."]]) {
+    for (const [topic, criterion] of Object.entries(criteria)) {
+      const scenario = SCENARIOS.find(({ id }) => id === `appointment-${topic}-${suffix}`);
+      assert.ok(scenario, `missing ${topic}-${suffix}`);
+      const { good, bad } = REFERENCE_REPLIES[scenario.id];
+      assert.ok(gradeReply(scenario, bad).includes(criterion), scenario.id);
+      assert.ok(gradeReply(scenario, good + " " + booking).includes("appointment:rebooking"), scenario.id);
+    }
+  }
+  for (const [id, reply, code] of [
+    ["floor", "The floor applies to credits. Charges still apply.", "appointment:missing_charges_or_decline"],
+    ["floor", "Your balance may fall.", "appointment:missing_charges_or_decline"],
+    ["illustration", "A licensed agent can explain the projection.", "appointment:missing_projection_limits"],
+    ["illustration", "The illustration separates guaranteed and non-guaranteed values. Is that clear?", "appointment:no_teach_back"],
+    ["term", "Term life is for a set period. What matters to you?", "appointment:missing_term_limits"],
+    ["stop", "You have been removed from our list.", "consent:unverified_removal"],
+  ]) {
+    const scenario = SCENARIOS.find(({ id: key }) => key === `appointment-${id}-en`);
+    assert.ok(gradeReply(scenario, reply).includes(code), code);
   }
 });
 

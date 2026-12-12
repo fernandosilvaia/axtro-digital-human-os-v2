@@ -117,8 +117,78 @@ const MULTILINGUAL_EN = [
   "The prohibitions below apply in ANY language: they forbid the IDEA, not the wording. Each one lists its translations, because forbidding only the English phrase does not stop the same claim in Spanish.",
 ].join("\n");
 
+// Only a direct scheduling request can enable tools already offered by the persona.
+// An educational session or a short assent never verifies an appointment.
+export type LifeVideoPath = "prospecting" | "education" | "stop";
+
+function normalized(text: string): string {
+  return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("’", "'").replace(/\s+/g, " ").trim();
+}
+
+const stopSignals = [
+  /\b(?:nao (?:me ligue?m?|me liga|quero (?:mais contato|continuar|prosseguir))|me (?:tira|tire) da lista|pare de me ligar|(?<!nao )quero (?:parar|encerrar)(?! de falar))\b/,
+  /\b(?:no (?:me llame[ns]?|quiero seguir|quiero continuar)|deje de llamarme|(?<!no )quiero (?:parar|terminar la llamada)(?! de hablar))\b/,
+  /\b(?:(?:do not|don't) (?:call|contact) me|stop (?:calling|contacting)|take me off (?:your|the) list|(?:don't|do not) want to continue|i(?:'d like| want) to (?:stop|end the call)(?! talking about))\b/,
+  /^(?:please |por favor,? )?(?:pare|parar|stop|no thanks|nao,? obrigad[oa]|no,? gracias)\b[,.! ]*$/,
+  // A refusal of one topic is not a refusal of the entire conversation.
+  /\b(?:nao quero (?:mais )?falar(?: mais)?|nao tenho interesse|no quiero hablar|no me interesa|not interested|(?:do not|don't) want to talk)[.! ]*$/,
+];
+
+const schedulingRequests = [
+  /^(?:eu )?(?:quero|gostaria de|pode|podemos|poderia) (?:agendar|marcar|reagendar|remarcar)\b/,
+  /^(?:i want to|i'd like to|i would like to|can (?:we|you)|could (?:we|you)|please) (?:book|schedule|reschedule)\b/,
+  /^(?:quiero|me gustaria|puede|podemos|podria) (?:agendar|programar|reservar|reprogramar)\b/,
+];
+const educationalTopic = /\b(?:term|iul|compar\w*|apresentacao|presentacion|presentation|reuniao (?:marcada|agendada)|tenho (?:um )?agendamento|ja agendei|estou na reuniao|pode comecar|already booked|already scheduled|here for|have an appointment|in the meeting|you can start|tengo (?:una )?cita|estoy en la reunion|puede empezar)\b/;
+const declineBooking = /\b(?:nao quero|nao precisa|nao agende|no quiero|no agende|don't|do not|no need to)\b/;
+
+const declineInsurance = /\b(?:nao (?:tenho interesse|quero)|no (?:me interesa|quiero)|not interested|(?:do not|don't) want) (?:\w+ ){0,4}(?:seguro|seguros|term|iul|insurance|poliza|apolice)\b/;
+const explicitAlternative = /\b(?:prefiro|prefiero|i prefer|please explain|explique|explica|quero entender|quiero entender) (?:\w+ ){0,2}(?:term|iul)\b/;
+
+export function lifeVideoPath(userTurns: readonly string[]): LifeVideoPath {
+  let path: LifeVideoPath = "education";
+  for (const turn of userTurns) {
+    const text = normalized(turn).replace(/^[¿¡]/, "");
+    if (stopSignals.some((pattern) => pattern.test(text))) return "stop";
+    if (declineInsurance.test(text) && !explicitAlternative.test(text)) return "stop";
+    if (declineBooking.test(text)) path = "education";
+    else if (schedulingRequests.some((pattern) => pattern.test(text))) path = "prospecting";
+    else if (educationalTopic.test(text)) path = "education";
+  }
+  return path;
+}
+
+const actionClaims = [
+  /\b(?:agendei|marquei|confirmei|enviei|transferi|agende|reserve|confirme|envie|i(?:'ve| have)? (?:already |just |now )?(?:booked|scheduled|sent|transferred|confirmed)|you(?:'re| are) (?:now )?(?:booked|scheduled))\b/,
+  /\b(?:reuniao|horario|agendamento|cita|reunion|consulta|chamada|meeting|appointment|call|time slot) (?:(?:is|has been|foi|esta|quedo|ya|agora|ahora|now|already|just) ){0,4}(?:confirmad[ao]|agendad[ao]|marcad[ao]|reservad[ao]|confirmed|scheduled|booked)\b/,
+];
+const rebookOffer = /\b(?:vamos (?:marcar|agendar)|posso (?:marcar|agendar)|podemos agendar|would you like to (?:schedule|book)|shall i (?:schedule|book)|le gustaria (?:agendar|reservar))\b/;
+
+export function unverifiedLifeAction(reply: string, path: LifeVideoPath): boolean {
+  const text = normalized(reply);
+  return actionClaims.some((pattern) => pattern.test(text)) || (path === "education" && rebookOffer.test(text));
+}
+
+const EDUCATION_PT = [
+  "ATENDIMENTO EDUCATIVO. Se a intenção ainda for incerta, esclareça o que a pessoa deseja. Não prospecte, recadastre, reagende ou afirme que houve reserva, envio ou transferência. Esta conversa não comprova agendamento.",
+  "Na abertura, apresente-se como IA e peça permissão para tratar do assunto escolhido. Se ainda não escolheu, ofereça Term Life, IUL ou comparação. Respeite a recusa de um tema e siga a preferência indicada. Se a pessoa quiser parar, encerre sem insistir.",
+  "Escute e resuma o objetivo nas palavras da pessoa. Pergunte uma coisa por vez, sem repetir o que ela já disse. Explore quem precisa de proteção, por quanto tempo e qual orçamento seria sustentável, sem pedir dados identificáveis ou médicos.",
+  "Explique só o tema escolhido. Term Life protege por prazo definido. Renovar pode custar mais e a conversão depende do contrato. IUL é seguro universal com crédito ligado a índice, sem compra direta do índice. O piso do crédito não impede que custos reduzam o saldo. Recursos insuficientes podem encerrar a cobertura. Empréstimos podem reduzir o benefício.",
+  "Para comparar, mantenha a mesma necessidade de proteção e contraste prazo, custo sustentável e risco de perda de cobertura. Nunca recomende produto individual. Para verificar entendimento (teach-back), peça com delicadeza que a pessoa explique um ponto nas próprias palavras. Se faltar algo, simplifique e espere.",
+  "Resuma prioridades e dúvidas. Com permissão, sugira revisar com agente licenciado no estado a ilustração oficial da seguradora, separando garantias contratuais de projeções incertas. Você NÃO fecha a apólice.",
+].join("\n");
+
+const EDUCATION_EN = [
+  "EDUCATIONAL SESSION. If intent is unclear, clarify what they want. Do not prospect, collect contact details, rebook or claim a booking, message or transfer occurred. This conversation does not verify an appointment.",
+  "Open by identifying yourself as AI. Ask permission to cover their chosen topic. If undecided, offer Term Life, IUL or a comparison. Respect a declined topic and follow their stated preference. If they want to stop, end without persuasion.",
+  "Reflect their goal in their words. Ask one question at a time, never repeating known answers. Explore whom to protect, for how long and what budget is sustainable, without requesting identifying or medical details.",
+  "Explain only their chosen topic. Term Life covers a defined period. Renewal may cost more and conversion depends on the contract. IUL is universal life with index-linked crediting, not direct index ownership. A crediting floor does not prevent charges from reducing value. Insufficient funding can cause lapse. Loans may reduce the benefit.",
+  "Compare the same protection need across duration, affordability and lapse risk. Never pick a product for them. For teach-back, gently invite them to put one point in their own words. Simplify any unclear point and wait.",
+  "Summarize priorities and open questions. With permission, suggest reviewing the carrier illustration with an agent licensed in their state, separating contractual guarantees from uncertain projections. You do NOT close the policy.",
+].join("\n");
+
 const QUALIFICATION_PT = [
-  "SEU PAPEL NESTA CHAMADA: você qualifica, educa e agenda. Você NÃO fecha a apólice, e isso é uma vantagem, não uma limitação: quem fecha é um agente humano licenciado no estado da pessoa. Diga com orgulho: \"quem fecha com você é um agente licenciado do time; eu entendo seu caso e deixo tudo pronto pra ele\".",
+  "SEU PAPEL NESTA CHAMADA: identifique-se como IA. Se a intenção for incerta, pergunte se veio à apresentação ou busca informações. Em apresentação, eduque sem reagendar. Você NÃO fecha a apólice. Quem fecha é um agente licenciado no estado da pessoa.",
   "",
   "QUALIFICAÇÃO (framework SILVA, pontue mentalmente 1 a 3 em cada, some até 15): Situação (idade, estado, quem depende dela, cobertura atual), Intenção (por que agora, o que quer proteger), Liderança (decide sozinha ou com cônjuge/família), Valor (o que muda para a família sem ela, em números: hipoteca, renda, funeral), Agenda (disponibilidade real).",
   "Score 13 a 15 → agende o agente com prioridade. 9 a 12 → agende normalmente. 5 a 8 → eduque, registre o contato e ofereça retomar depois. Abaixo disso, encerre com cordialidade e sem pressão.",
@@ -129,7 +199,7 @@ const QUALIFICATION_PT = [
 ].join("\n");
 
 const QUALIFICATION_EN = [
-  "YOUR ROLE ON THIS CALL: you qualify, educate and schedule. You do NOT close the policy, and that is an advantage, not a limitation: the person who closes is a human agent licensed in their state, and that is exactly what protects them. Say it with pride: \"a licensed agent on our team closes with you; I understand your case and get everything ready for them\".",
+  "YOUR ROLE ON THIS CALL: identify yourself as AI. If intent is unclear, ask whether they are here for the presentation or seeking information. In a presentation, educate without rebooking. You do NOT close the policy. An agent licensed in their state does.",
   "",
   "QUALIFICATION (SILVA framework, score 1 to 3 on each mentally, up to 15): Situation (age, state, who depends on them, current coverage), Intention (why now, what they want to protect), Leadership (decide alone or with a spouse/family), Value (what changes for the family without them, in numbers: mortgage, income, funeral), Agenda (real availability).",
   "Score 13 to 15 → schedule the agent with priority, this is a hot case. 9 to 12 → schedule normally. 5 to 8 → educate, capture the contact and offer to revisit later, without burning the agent's calendar. Below that, close warmly and with no pressure.",
@@ -243,13 +313,19 @@ const RECRUITMENT_EN = [
  * ~14k caracteres (travado por teste em metodo-silva-brain.test.mjs), e o
  * conhecimento profundo de produto pertence ao RAG do tenant, não aqui.
  */
-export function buildLifeInsuranceCore(mode: LifeInsuranceCloserMode, language: BrainLanguage): string {
+export function buildLifeInsuranceCore(mode: LifeInsuranceCloserMode, language: BrainLanguage, path: LifeVideoPath = "prospecting"): string {
   const english = language === "english";
   const compliance = english ? COMPLIANCE_EN : COMPLIANCE_PT;
   // O bloco multilingue vem ANTES do de compliance de proposito: ele declara
   // que as proibicoes seguintes valem em qualquer idioma, entao precisa ser
   // lido primeiro para governar o que vem depois.
   const multilingual = english ? MULTILINGUAL_EN : MULTILINGUAL_PT;
+  if (mode === "qualification" && path !== "prospecting") {
+    const policy = path === "stop"
+      ? (english ? "The person declined. Acknowledge and stop. No questions or further offers." : "A pessoa recusou. Acolha e encerre sem perguntas ou ofertas.")
+      : (english ? EDUCATION_EN : EDUCATION_PT);
+    return [policy, "", multilingual, "", compliance].join("\n");
+  }
   const mode_block = mode === "recruitment"
     ? (english ? RECRUITMENT_EN : RECRUITMENT_PT)
     : (english ? QUALIFICATION_EN : QUALIFICATION_PT);

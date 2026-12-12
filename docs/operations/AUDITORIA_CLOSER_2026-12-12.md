@@ -48,3 +48,11 @@ Achados de código sobre a base auditada. Não representam constatação de vaza
 2. Comparar a detecção de interrupção do laboratório com [Silero VAD](https://github.com/snakers4/silero-vad) e medir transcrição com [JiWER](https://github.com/jitsi/jiwer). Separar erro de palavras, perda de negações e cortes indevidos em português, inglês e espanhol. Usar amostras sintéticas antes de qualquer áudio consentido.
 3. Acrescentar [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) só às páginas públicas no build local, sem publicar relatórios externos. Acompanhar o tempo até a primeira ação útil e o deslocamento dos elementos no celular. Nenhum provedor adicional foi escolhido.
 4. Cruzar perguntas de compreensão com próximos passos verificados. Uma venda marcada sem recibo ou depois de uma recusa vale como falha. Comparar versões por entendimento, reclamações, encaminhamentos autorizados e comparecimento, antes de atribuir melhora de conversão.
+
+## Complemento LIFE-01
+
+O ensaio em três idiomas e a regressão da demo acrescentaram dois casos ao agente de QA. Na rodada integrada, 22 testes locais passaram em Chrome com dados de teste. A suíte registrou 101 interações, zero erros de página e zero requisições externas observadas. O build público passou nos 14 testes em separado. As capturas de [comparação](../../artifacts/qa-2026-12-12/08-comparar.png) e [custos](../../artifacts/qa-2026-12-12/09-custos-mobile.png) recortam o componente. Nenhuma delas registra uma chamada real.
+
+Uma repetição perdeu o primeiro clique ao entrar na demonstração. Agora os comandos só ficam disponíveis com o React carregado. A regressão segura os arquivos JavaScript externos e confere os controles antes e depois de liberá-los. Sem JavaScript algum, a página inicial do servidor de desenvolvimento permaneceu no estado de carregamento. Esse modo não foi validado como utilizável.
+
+O revisor reproduziu aceite genérico liberando agendamento, reconhecimento incorreto de recusas, confirmações verbais sem execução e reapresentação com configuração divergente. Foram acrescentados testes específicos. Em uma nova requisição sem prova da admissão anterior, a sala fica preservada para reconciliação. O bloqueio de entrada externa permanece. Veja o [guia de ensaio e limites](PRISCILA_LAUNCH.md).

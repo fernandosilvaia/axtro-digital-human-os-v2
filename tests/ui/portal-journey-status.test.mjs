@@ -126,6 +126,7 @@ async function previewHtml(role, fake, key) {
     }),
     "./preview-chat": load(preview + "/preview-chat.tsx"),
     "./custom-brain": { CustomBrain: empty }, "./meeting-sessions": { MeetingSessions: empty },
+    "./life-rehearsal": { LifeRehearsal: empty },
     "./presentation-room": { PresentationRoom: empty }, "./video-config": { VideoConfig: empty },
     "./external-meeting": { ExternalMeeting: empty }, "./video-call": { VideoCall: empty },
   }, { TAVUS_API_KEY: key });

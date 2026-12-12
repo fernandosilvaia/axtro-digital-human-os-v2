@@ -2,8 +2,11 @@
 
 ## Auditoria do closer em 2026-12-12
 
+Fechamento local de `LIFE-01` após revisão. Ensaio educativo disponível na tela Testar. A admissão de clientes externos continua bloqueada. Sem fornecedores reais, publicação ou ingestão automática.
+
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |
 |---|---|---|---|---|---|
+| `LIFE-01` | Life | done | Apresentação para agendados, nove telas em três idiomas, controle de recusa e replay conservador | `QA-01` | [Ensaio](docs/operations/PRISCILA_LAUNCH.md), 36 pares de referência, 22/22 Chrome local, 14/14 público, 2418 Node e 84 Python, 9 validadores. D-V2-200. A repetição expôs clique perdido na demo antes da hidratação, corrigido com regressão específica. |
 | `QA-01` | QA | done | Agente de QA, auditoria e correções da jornada | `IMP-04` | [Relatório](docs/operations/AUDITORIA_CLOSER_2026-12-12.md). Base e7d3df1, 20/20 Chrome local, 14/14 público otimizado, 2385 Node, 83 Python, 71 contratos, PostgreSQL descartável e RLS aprovados |
 
 Escopo local de QA-01 conforme o grafo. Encerrar após verificar a jornada pública e autenticada com dados de teste, executar regressões e documentar coberturas, limites e melhorias priorizadas. M6-04 continua em andamento. Sem promoção, cobrança ou operação sobre dados reais.

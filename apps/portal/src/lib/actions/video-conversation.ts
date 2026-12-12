@@ -1,6 +1,7 @@
 "use server";
 
 import type { PortalVideoStartEffect } from "@axtro/contracts-ts";
+import { createHash } from "node:crypto";
 
 import { createTavusVideoConversationPort, VideoProviderError } from "@axtro/provider-tavus";
 
@@ -10,6 +11,7 @@ import { VIDEO_CAP_MESSAGE } from "@/lib/video-cap";
 import { beginProviderEffect, commitProviderEffectOrCompensate, compensateCommittedProviderEffect, fenceProviderFailure, isPaidEffectCommandId, paidEffectIntentKey, providerCorrelationLabel, releaseProviderEffect, retryReleasedProviderEffect, terminateProviderEffectForOperator } from "@/lib/paid-effects";
 import { fetchAgents, fetchTenantOverview } from "@/lib/portal-data";
 import { buildDeckContext, buildPlatformDeck, buildSalesDeck, type Deck } from "@/lib/presentation/deck";
+import { buildLifeDeck, LIFE_PRESENTATION } from "@/lib/presentation/life-deck";
 import { admitPortalChannel, assertPortalProviderDispatchActive, bindPortalProviderChannel, type PortalChannelConsentConfirmation, type PortalChannelGrant, type PortalRuntimeOutcomeCode } from "@/lib/runtime/portal-channel-runtime-bridge";
 import { createClient } from "@/lib/supabase/server";
 import { logError as trackError } from "@/lib/telemetry";
@@ -98,6 +100,7 @@ async function admitAuthenticatedTavusChannel(
     readonly agentId: string;
     readonly commandId: string;
     readonly consent: VideoChannelConsent;
+    readonly presentationRef?: string;
   },
 ) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -106,6 +109,7 @@ async function admitAuthenticatedTavusChannel(
     tenantId: input.tenantId,
     agentId: input.agentId,
     commandId: input.commandId,
+    ...(input.presentationRef === undefined ? {} : { externalRef: input.presentationRef }),
     ...(actorId === undefined ? {} : { actorId }),
     channel: "tavus_video",
     requestedPurposes: VIDEO_RUNTIME_PURPOSES,
@@ -274,7 +278,7 @@ export async function startVideoConversation(agentId: string, commandId: string,
     if (reservation.customerDeliveryState === "activated") return { effect: { schema_version: "2.0.0", remoteEffect: "committed" }, url: reservation.providerUrl, conversationId: reservation.providerRef, error: null };
     const persisted = await registerTranscriptPlaceholder(overview.tenant.id, agentId, "video", reservation.providerRef);
     if (persisted) return { effect: { schema_version: "2.0.0", remoteEffect: "committed" }, url: reservation.providerUrl, conversationId: reservation.providerRef, error: null };
-    await compensateVideoConversation(port, reservation.reservationId, reservation.providerRef, "replay_persistence_failed").catch(() => undefined);
+    // A entrega anterior pode ter ocorrido mesmo sem o recibo. O replay não encerra a sala.
     return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, error: "A chamada não pôde ser registrada com segurança. Tente novamente." };
   }
   if (isRateLimited(videoConversationDedupKey(overview.tenant.id, commandId, "video"), VIDEO_CONVERSATION_DEDUP_WINDOW_MS, 1)) {
@@ -365,11 +369,8 @@ export async function startVideoConversation(agentId: string, commandId: string,
 }
 
 /**
- * Sala de APRESENTAÇÃO: a agente conduz um deck de slides ao vivo (tools
- * next_slide/previous_slide/go_to_slide anexadas à persona) enquanto vende
- * pela Reunião Silva. Exige persona configurada: o modo réplica não tem
- * tools. O digest de conhecimento divide o teto de 6000 chars do contexto
- * com o roteiro do deck.
+ * Apresentação com navegação manual. A sala real exige persona configurada.
+ * A seleção do roteiro e o digest usam a configuração da conta autenticada.
  */
 export async function startPresentationConversation(agentId: string, commandId: string, consent: VideoChannelConsent): Promise<PresentationConversationResult> {
   if (!isPaidEffectCommandId(commandId)) return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: "A intenção da apresentação é inválida. Tente novamente." };
@@ -395,11 +396,16 @@ export async function startPresentationConversation(agentId: string, commandId: 
     return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: configResult.error };
   }
   const config = configResult.config;
-  const language: "portuguese" | "english" = config.language === "english" ? "english" : "portuguese";
-
-  const deck = config.presentation_kind === "platform"
-    ? buildPlatformDeck(firstName(agent.name))
-    : buildSalesDeck({ agentName: firstName(agent.name), tenantName: overview.tenant.legal_name, language });
+  const life = config.closer_vertical === "life_insurance_qualification";
+  const defaultDeckLanguage = config.language === "english" ? "english" : "portuguese";
+  const language = config.language === "spanish" ? "spanish" : defaultDeckLanguage;
+  const spokenLanguageCodes = providerLanguageCodes(language, config.spoken_languages);
+  const names = { agentName: firstName(agent.name), tenantName: overview.tenant.legal_name };
+  const deck = life
+    ? buildLifeDeck({ ...names, language })
+    : config.presentation_kind === "platform"
+      ? buildPlatformDeck(names.agentName)
+      : buildSalesDeck({ ...names, language: defaultDeckLanguage });
 
   // Modo demonstração (T3): sem sala de vídeo real, o deck volta navegável
   // manualmente, sem tocar o provider nem o ledger.
@@ -412,11 +418,21 @@ export async function startPresentationConversation(agentId: string, commandId: 
     return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: "Este agente ainda não tem persona de vídeo configurada. O modo apresentação exige uma." };
   }
 
+  // A referência opaca entra no fingerprint da admissão (0043). A chave paga
+  // e o relatedRef permanecem estáveis mesmo se o roteiro ou a conta mudarem.
+  const presentationRef = createHash("sha256").update(JSON.stringify({
+    version: "portal-presentation-v1",
+    tenantId: overview.tenant.id, agentId, personaId,
+    vertical: config.closer_vertical ?? null,
+    language, spokenLanguageCodes, deck,
+    script: life ? LIFE_PRESENTATION[language] : null,
+  })).digest("hex");
   const runtimeAdmission = await admitAuthenticatedTavusChannel(supabase, {
     tenantId: overview.tenant.id,
     agentId,
     commandId,
     consent,
+    presentationRef,
   });
   if (runtimeAdmission.outcome === "rejected") {
     return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: runtimeAdmissionError(runtimeAdmission.code) };
@@ -427,7 +443,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
   // 6000 chars do conversational_context do adapter.
   const knowledgeDigest = await fetchKnowledgeDigest(supabase, agentId, "presentation", 2400);
 
-  const contextParts = [buildDeckContext(deck, language)];
+  const contextParts = [life ? LIFE_PRESENTATION[language].context : buildDeckContext(deck, defaultDeckLanguage)];
   if (knowledgeDigest) contextParts.push("", buildKnowledgeContext(knowledgeDigest));
   const conversationalContext = contextParts.join("\n").slice(0, 5900);
 
@@ -446,15 +462,19 @@ export async function startPresentationConversation(agentId: string, commandId: 
   if (reservation.outcome === "capped") return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: VIDEO_CAP_MESSAGE };
   if (reservation.outcome === "blocked_unknown" || reservation.reservationId === null) return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "Uma tentativa anterior ainda está em reconciliação." };
   if (reservation.state === "committed" && reservation.providerUrl && reservation.providerRef) {
+    // Uma admissão nova não comprova o roteiro original. O vínculo durável
+    // (0044) também precisa confirmar a mesma sala. Nunca encerre no replay.
+    if (runtimeAdmission.outcome !== "replayed") {
+      return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "Não foi possível confirmar a apresentação original. A sala foi preservada para recuperação." };
+    }
     const bindingFailure = await bindCommittedTavusRuntimeChannel(runtimeGrant, reservation.reservationId, reservation.providerRef, reservation.providerUrl);
     if (bindingFailure) {
-      await compensateVideoConversation(port, reservation.reservationId, reservation.providerRef, "runtime_binding_failed").catch(() => undefined);
       return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: runtimeAdmissionError(bindingFailure) };
     }
     if (reservation.customerDeliveryState === "activated") return { effect: { schema_version: "2.0.0", remoteEffect: "committed" }, url: reservation.providerUrl, conversationId: reservation.providerRef, deck, error: null };
     const persisted = await registerTranscriptPlaceholder(overview.tenant.id, agentId, "video", reservation.providerRef);
     if (persisted) return { effect: { schema_version: "2.0.0", remoteEffect: "committed" }, url: reservation.providerUrl, conversationId: reservation.providerRef, deck, error: null };
-    await compensateVideoConversation(port, reservation.reservationId, reservation.providerRef, "replay_persistence_failed").catch(() => undefined);
+    // A entrega anterior pode ter ocorrido mesmo sem o recibo. O replay não encerra a sala.
     return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "A apresentação não pôde ser registrada com segurança." };
   }
   if (isRateLimited(videoConversationDedupKey(overview.tenant.id, commandId, "presentation"), VIDEO_CONVERSATION_DEDUP_WINDOW_MS, 1)) {
@@ -477,7 +497,9 @@ export async function startPresentationConversation(agentId: string, commandId: 
       personaId,
       conversationName: providerCorrelationLabel(`apresentacao-${agent.id.slice(0, 8)}`, reservation.reservationId, 120),
       conversationalContext,
+      ...(life ? { greeting: LIFE_PRESENTATION[language].greeting } : {}),
       language,
+      ...(spokenLanguageCodes === undefined ? {} : { languages: spokenLanguageCodes }),
       maxCallDurationSeconds: 900,
       callbackUrl,
     });

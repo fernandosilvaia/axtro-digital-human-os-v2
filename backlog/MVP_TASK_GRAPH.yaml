@@ -29,7 +29,22 @@ milestones:
   QA:
     name: Customer journey and reliability audit
     exit_gate: QA-01
+  Life:
+    name: Scheduled life insurance presentation
+    exit_gate: LIFE-01
 tasks:
+  - id: LIFE-01
+    milestone: Life
+    title: Give scheduled clients a multilingual Term Life and IUL presentation
+    lane: quality
+    dependencies: [QA-01]
+    objective: Provide education and operator rehearsal in the insurance role without external admission or new providers.
+    primary_files: [apps/portal/src/, apps/portal/e2e/portal-local.spec.ts, knowledge/life-insurance/priscila/, experiments/priscila-eval/, tests/portal/, tests/ui/, docs/operations/, artifacts/qa-2026-12-12/, PROGRESS.md]
+    acceptance:
+      - separate an existing appointment from prospecting and avoid new meetings without explicit intent
+      - compare Term Life and IUL in PT, EN and ES with disclosure and licensed handoff
+      - private rehearsal with manual chapter navigation and no provider
+    tests: [role prompt, regulated assertions, browser rehearsal, regression suite]
   - id: QA-01
     milestone: QA
     title: Exercise and repair the closer journey with isolated browser fixtures

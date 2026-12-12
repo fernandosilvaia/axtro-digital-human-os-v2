@@ -92,7 +92,7 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
 function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
   if (slide.kind === "pillars" && slide.bullets) {
     return (
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(slide.bullets.length, 3)}, minmax(0, 1fr))`, gap: 12, marginTop: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(156px, 100%), 1fr))", gap: 12, marginTop: 20 }}>
         {slide.bullets.map((bullet, index) => (
           <div
             key={bullet}
@@ -132,7 +132,7 @@ function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
     );
   }
 
-  if (slide.kind === "investment") {
+  if (slide.kind === "investment" && !slide.bullets?.length) {
     return (
       <div style={{ marginTop: 24, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
         <div style={{ width: 52, height: 52, borderRadius: "50%", background: "rgba(255,195,107,0.12)", border: "1px solid rgba(255,195,107,0.32)", display: "flex", alignItems: "center", justifyContent: "center", color: "#ffc36b" }}>
@@ -292,6 +292,17 @@ export function PresentationRoom({ tenantId, agentId, agentName, estimateLanguag
 
   return (
     <section className="card" style={{ marginTop: 16, padding: 12 }}>
+      {deck?.slides[0]?.id === "life-open" && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+          <strong style={{ alignSelf: "center" }}>IA · Controle manual</strong>
+          {deck.slides.map((item, index) => {
+            const label = new Map([["life-open", "Início"], ["life-term", "Term Life"], ["life-iul", "IUL"],
+              ["life-compare", "Comparar"], ["life-next", "Próximo passo"]]).get(item.id);
+            return label && <button key={item.id} type="button" className="btn" disabled={stopping}
+              aria-pressed={slideIndex === index} onClick={() => goTo(index)}>{label}</button>;
+          })}
+        </div>
+      )}
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
         <div
           aria-live="polite"
@@ -301,7 +312,9 @@ export function PresentationRoom({ tenantId, agentId, agentName, estimateLanguag
             flex: "1 1 420px",
             minHeight: 380,
             borderRadius: 12,
-            padding: "36px 40px",
+            minWidth: 0,
+            overflowWrap: "anywhere",
+            padding: "clamp(16px, 4vw, 36px)",
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
