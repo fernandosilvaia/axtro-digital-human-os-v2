@@ -1,7 +1,7 @@
 /*
  * GENERATED FILE. DO NOT EDIT.
  * generator: scripts/generate_contract_types.py@1.2.0
- * source: 71 JSON Schema Draft 2020-12 documents under contracts/schemas/
+ * source: 73 JSON Schema Draft 2020-12 documents under contracts/schemas/
  */
 
 export const CONTRACT_GENERATOR_VERSION = "1.2.0" as const;
@@ -591,6 +591,18 @@ export interface KnowledgeSearchResult {
   }>;
 }
 
+/** Source: contracts/schemas/life_guest_admission.schema.json; schema: https://schemas.axtro.ai/v2/life_guest_admission.schema.json; version: 2.0.0. */
+export interface LifeGuestAdmission {
+  schema_version: "2.0.0";
+  invitation_id: string;
+  tenant_id: string;
+  agent_id: string;
+  sponsor_actor_id: string;
+  disclosure_version: "mary-life-pt-v1";
+  disclosure_hash: string;
+  accepted_at: string;
+}
+
 /** Source: contracts/schemas/meeting_terminal_notification_command.schema.json; schema: https://schemas.axtro.ai/v2/meeting_terminal_notification_command.schema.json; version: 2.0.0. */
 export type MeetingTerminalNotificationCommand = {
   schema_version: "2.0.0";
@@ -1073,6 +1085,13 @@ export interface PreCallBriefing {
   risk_notes: Array<string>;
   created_at: string;
   expires_at: string;
+}
+
+/** Source: contracts/schemas/private_video_access.schema.json; schema: https://schemas.axtro.ai/v2/private_video_access.schema.json; version: 2.0.0. */
+export interface PrivateVideoAccess {
+  schema_version: "2.0.0";
+  url: string;
+  meetingToken: string;
 }
 
 /** Source: contracts/schemas/provider_capability.schema.json; schema: https://schemas.axtro.ai/v2/provider_capability.schema.json; version: 2.0.0. */
@@ -1730,6 +1749,12 @@ export const CONTRACT_METADATA = {
     "source_hash": "7531eb95c49c5a900f37daf5c3227cff256892912fe4f9915f4768c705afb57f",
     "source_schema": "contracts/schemas/knowledge_search_result.schema.json"
   },
+  "LifeGuestAdmission": {
+    "schema_id": "https://schemas.axtro.ai/v2/life_guest_admission.schema.json",
+    "schema_version": "2.0.0",
+    "source_hash": "8f6db4f40e4d8b91d7a35648524803e0abef86bda268966c4944347b42dc5eb8",
+    "source_schema": "contracts/schemas/life_guest_admission.schema.json"
+  },
   "MeetingTerminalNotificationCommand": {
     "schema_id": "https://schemas.axtro.ai/v2/meeting_terminal_notification_command.schema.json",
     "schema_version": "2.0.0",
@@ -1831,6 +1856,12 @@ export const CONTRACT_METADATA = {
     "schema_version": "2.0.0",
     "source_hash": "2f299c4cf2feb46aa07a4f1e2d2865a588ff150cade828112feafc855c2cbe3a",
     "source_schema": "contracts/schemas/pre_call_briefing.schema.json"
+  },
+  "PrivateVideoAccess": {
+    "schema_id": "https://schemas.axtro.ai/v2/private_video_access.schema.json",
+    "schema_version": "2.0.0",
+    "source_hash": "d90e0735e2fc18c607eb64b650069fce633adeed221f181f38b782d19b4d5608",
+    "source_schema": "contracts/schemas/private_video_access.schema.json"
   },
   "ProviderCapability": {
     "schema_id": "https://schemas.axtro.ai/v2/provider_capability.schema.json",

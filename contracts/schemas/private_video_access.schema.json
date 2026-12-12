@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.axtro.ai/v2/private_video_access.schema.json",
+  "title": "Private Video Access",
+  "description": "Ephemeral browser handoff to one authorized private video participant. Never store or log the token.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "2.0.0"
+    },
+    "url": {
+      "type": "string",
+      "maxLength": 512,
+      "pattern": "^https://tavus[.]daily[.]co/[A-Za-z0-9_-]+$"
+    },
+    "meetingToken": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 8192,
+      "pattern": "^[A-Za-z0-9_.-]+$"
+    }
+  },
+  "required": [
+    "schema_version",
+    "url",
+    "meetingToken"
+  ]
+}

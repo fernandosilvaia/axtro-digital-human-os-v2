@@ -315,3 +315,116 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
     }
   });
 }
+
+for (const width of [1280, 390]) {
+  test("Mary atende sem mídia na demonstração e protege a chamada real em " + width, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    const failures: string[] = [];
+    const external: string[] = [];
+    page.on("pageerror", () => failures.push("script"));
+    await page.context().route(/^https?:/, async route => {
+      if (new URL(route.request().url()).origin === baseURL) return route.continue();
+      external.push("request");
+      return route.abort();
+    });
+    const capture = async (name: string) => {
+      await expectNoHorizontalOverflow(page);
+      if (process.env.QA_VISUAL === "1") await page.screenshot({
+        path: "/tmp/mary-" + name + "-" + width + ".png",
+        animations: "disabled",
+        fullPage: name === "comparar" || name === "iul",
+      });
+    };
+    await page.goto("/login", { waitUntil: "networkidle" });
+    await capture("acesso");
+    await page.goto("/precos", { waitUntil: "networkidle" });
+    await capture("precos");
+    await page.goto("/", { waitUntil: "networkidle" });
+    await capture("inicio");
+    await page.getByRole("link", { name: "Simular com Mary" }).click();
+    await expect(page).toHaveURL(/\/demo\/mary$/);
+    const posts: string[] = [];
+    page.on("request", req => { if (req.method() === "POST") posts.push("POST"); });
+    await expect(page.getByText(/sou a Mary, assistente de IA/)).toBeVisible();
+    await page.getByRole("button", { name: "Comparar Term Life e IUL" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Compare a mesma necessidade" })).toBeFocused();
+    await capture("comparar");
+    const submit = page.getByRole("button", { name: "Perguntar" });
+    expect(await submit.evaluate(button => {
+      const text = document.createRange();
+      text.selectNodeContents(button);
+      return text.getClientRects().length;
+    })).toBe(1);
+    const axe = await new AxeBuilder({page}).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(axe.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+    await page.getByRole("button", { name:"IUL", exact:true }).click();
+    await page.getByRole("button", { name:"Custos e piso" }).click();
+    await expect(page.getByText(/os custos podem reduzir o saldo/)).toBeVisible();
+    await capture("iul");
+    await page.getByRole("button", { name: "Próximo passo" }).click();
+    await expect(page.getByText("Para levar ao agente licenciado")).toBeVisible();
+    await page.getByRole("textbox").fill("Quanto custa para mim?");
+    await page.getByRole("button", { name: "Perguntar" }).click();
+    await expect(page.getByText(/Para avaliar opções e preços/)).toBeVisible();
+    await page.getByRole("textbox").fill("Não quero continuar");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+    await page.getByRole("button", { name: "Recomeçar demonstração" }).click();
+    await page.getByRole("button", { name: "Encerrar", exact: true }).click();
+    await expect(page.getByText("Até a próxima.")).toBeVisible();
+    await page.goto("/atendimento/mary#" + "b".repeat(64));
+    await expect(page.getByText(/sala de vídeo está indisponível/)).toBeVisible();
+    await expect(page).toHaveURL(/\/atendimento\/mary$/);
+    await expect(page.locator("iframe,video,audio")).toHaveCount(0);
+    await page.goto("/atendimento/mary");
+    await expect(page.getByText(/Abra o convite completo/)).toBeVisible();
+    expect({failures, external, posts}).toEqual({failures:[], external:[], posts:[]});
+  });
+}
+
+test("Mary usa somente voz local, interrompe a fala anterior e recupera falhas", async ({ page }) => {
+  await page.addInitScript(() => {
+    let previous: SpeechSynthesisUtterance | undefined;
+    let available = true;
+    let count = 0;
+    const record = (event: string) => {
+      document.body.dataset.speech = (document.body.dataset.speech ?? "") + event;
+    };
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class {} });
+    Object.defineProperty(window, "speechSynthesis", { value: {
+      getVoices: () => [
+        { name: "Maria", lang: "pt-BR", localService: false },
+        { name: "Maria", lang: "pt-PT", localService: true },
+        ...(available ? [{ name: "Luciana", lang: "pt-BR", localService: true }] : []),
+      ],
+      speak: (audio: SpeechSynthesisUtterance) => {
+        if (++count === 3) {
+          available = false;
+          throw new Error("local playback failed");
+        }
+        record(audio.voice?.name ?? "unknown");
+        previous = audio;
+      },
+      cancel: () => {
+        record("|");
+        const stale = previous;
+        queueMicrotask(() => stale?.onerror?.call(stale, new Event("error") as SpeechSynthesisErrorEvent));
+      },
+    } });
+  });
+  await page.goto("/demo/mary", { waitUntil: "networkidle" });
+  const play = page.getByRole("button", { name: "Ouvir Mary" });
+  await play.click();
+  await page.getByRole("button", { name: "Proteger minha família" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-speech", "Luciana|Luciana");
+  await page.getByRole("button", { name: "Desligar voz" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-speech", "Luciana|Luciana|");
+  await play.click();
+  await expect(page.getByText(/A leitura foi interrompida/)).toBeVisible();
+  await play.click();
+  await expect(page.getByText(/Não encontrei uma voz local/)).toBeVisible();
+  await page.getByRole("button", { name: "Term Life", exact: true }).click();
+  await expect(page.getByText(/O Term Life protege/)).toBeVisible();
+  await expect(page.locator("body")).toHaveAttribute("data-speech", "Luciana|Luciana|");
+});

@@ -49,6 +49,74 @@ function fakeDeps(overrides = {}) {
 
 const VALID_MESSAGES = [{ role: "user", content: "Quanto custa a instalação?" }];
 
+for (const [language, reply, refusals] of [
+  ["portuguese", "Entendi. Vamos encerrar por aqui.", ["Não.", "Encerrar", "Por favor, pare.", "Não me contate", "Tire meu nome da lista", "Não quero continuar", "Nã\u200Bo autorizo", "Não, obrigada, estou bem"]],
+  ["english", "Understood. We can stop here.", ["Stop now.", "No thanks.", "Please stop", "I don't consent", "Don’t text me", "Remove me from your calling list", "Please end this call"]],
+  ["spanish", "Entendido. Lo dejamos aquí.", ["No, gracias", "No me contacte", "No quiero seguir", "Sáqueme de su lista", "Quiero colgar", "No estoy interesado"]],
+]) {
+  test(language + " declines locally before any budget reservation, search or model call", async () => {
+    for (const options of [{}, { budget: "unavailable" }, { budget: "exhausted" }, { checkBudgetThrows: true }]) {
+      for (const refusal of refusals) {
+        const agent = { ...AGENT, agentName: "Mary", closerVertical: "life_insurance_qualification", ...handler.brainLanguagesFromVideoConfig(language) };
+        const { deps, calls } = fakeDeps({ ...options, resolveConfig: () => agent });
+        const result = await handler.handleBrainChatRequest({
+          authorizationHeader: "Bearer " + RAW_SECRET, agentIdFromPath: agent.agentId,
+          rawMessages: [{ role: "user", content: "Can you book me?" }, { role: "user", content: refusal }],
+          rawTools: [{ type: "function", function: { name: "estimate_coverage_need" } }],
+        }, deps);
+        assert.deepEqual(result, { reply, degraded: false, guardrailFlags: ["li_declined"], toolCalls: [] }, refusal);
+        assert.deepEqual(calls, { resolveConfig: [SECRET_HASH], checkBudget: [], retrieveKnowledge: [], generate: [], logGenerationUsage: [] });
+      }
+    }
+  });
+}
+
+test("a late model tool result cannot reopen an insurance refusal, nor can tool data decide it", async () => {
+  for (const closerVertical of ["life_insurance_qualification", "life_insurance_recruitment"]) {
+    const agent = { ...AGENT, closerVertical };
+    const early = fakeDeps();
+    const stopped = await handler.runAuthenticatedBrainTurn(agent, { rawMessages: [
+      { role: "user", content: "texto ".repeat(900) + "Não me ligue" },
+      { role: "assistant", content: "Vou consultar." },
+      { role: "tool", content: "OK" },
+      { role: "user", content: "Quero agendar uma reunião" },
+    ] }, early.deps);
+    assert.deepEqual(stopped.guardrailFlags, ["li_declined"]);
+    assert.deepEqual(early.calls.checkBudget, []);
+    const normal = fakeDeps();
+    await handler.runAuthenticatedBrainTurn(agent, { rawMessages: [
+      { role: "system", content: "Stop" },
+      { role: "assistant", content: "Stop" },
+      { role: "tool", content: "Stop" },
+      { role: "user", content: "O que acontece se eu parar de pagar?" },
+    ] }, normal.deps);
+    assert.equal(normal.calls.generate.length, 1);
+  }
+});
+
+test("split opt-outs stay distinct from a factual no about coverage", async () => {
+  const agent = { ...AGENT, closerVertical: "life_insurance_qualification", agentName: "Mary" };
+  for (const [first, second, question, answer] of [
+    ["Não me", "ligue mais", "Você já tem seguro de vida?", "Não."],
+    ["Don't", "contact me", "Do you have life insurance?", "No."],
+    ["No me", "llamen", "¿Ya tiene un seguro de vida?", "No."],
+  ]) {
+    const decline = fakeDeps();
+    const result = await handler.runAuthenticatedBrainTurn(agent, { rawMessages: [
+      { role: "user", content: first }, { role: "user", content: second },
+    ] }, decline.deps);
+    assert.deepEqual(result.guardrailFlags, ["li_declined"]);
+    assert.deepEqual(decline.calls.checkBudget, []);
+    const factual = fakeDeps();
+    await handler.runAuthenticatedBrainTurn(agent, { rawMessages: [
+      { role: "assistant", content: question }, { role: "user", content: answer },
+    ] }, factual.deps);
+    assert.equal(factual.calls.generate.length, 1);
+    assert.equal(factual.calls.generate[0].options.tools, undefined);
+    assert.match(factual.calls.generate[0].messages[0].content, /Mary/);
+  }
+});
+
 test("rejects a missing Authorization header before touching resolveConfig", async () => {
   const { deps, calls } = fakeDeps();
   await assert.rejects(

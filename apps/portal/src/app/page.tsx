@@ -1,4 +1,5 @@
 import Image from "next/image";
+import "./public-polish.css";
 
 import { RevealOnScroll } from "@/components/reveal-on-scroll";
 import { ScrollToHash } from "@/components/scroll-to-hash";
@@ -13,43 +14,25 @@ export const dynamic = "force-dynamic";
 export const metadata = createPageMetadata({
   title: "Axtro Closer AI Human | Closer de IA em vídeo com controle",
   description:
-    "Conheça o Axtro Closer AI Human: uma experiência de closer de IA em vídeo com disclosure claro, contexto autorizado e supervisão da sua operação.",
+    "Conheça o Axtro Closer AI Human: agentes de IA que conduzem conversas em vídeo com fontes autorizadas e supervisão da sua equipe.",
   path: "/",
 });
-
-const CLOSER_PILLARS = [
-  {
-    number: "01",
-    title: "O momento de interesse não vira espera",
-    body: "Transforme uma intenção já criada em um convite claro para a próxima conversa, sem inventar urgência nem perder o contexto pelo caminho.",
-  },
-  {
-    number: "02",
-    title: "A conversa parte do que foi autorizado",
-    body: "Conhecimento, política e permissões ficam definidos antes da interação. A experiência não precisa adivinhar preço, prazo ou promessa.",
-  },
-  {
-    number: "03",
-    title: "O próximo passo fica visível para a equipe",
-    body: "A operação registra o que foi combinado e prepara um handoff quando uma pessoa precisa assumir a decisão ou a continuidade.",
-  },
-] as const;
 
 const OPERATING_STEPS = [
   {
     number: "01",
-    title: "Interesse",
-    body: "Sua operação reconhece o momento em que vale abrir uma conversa, sem prometer disponibilidade que não existe.",
+    title: "Prepare a agente",
+    body: "Escolha os materiais que a IA pode consultar, os assuntos que ela pode abordar e quando alguém da equipe deve assumir.",
   },
   {
     number: "02",
-    title: "Conversa",
-    body: "Uma experiência em vídeo, configurada pela conta, começa com a IA identificada e um contexto delimitado.",
+    title: "Converse em vídeo",
+    body: "Com o vídeo ativado, a agente se identifica como IA. O cliente vê como os dados serão usados e decide se quer participar.",
   },
   {
     number: "03",
-    title: "Decisão",
-    body: "O resultado, o contexto e a próxima ação ficam claros para quem continua a relação com aquele contato.",
+    title: "Retome com contexto",
+    body: "Consulte o histórico autorizado, confira as ações registradas e retome os pontos que precisam da atenção da sua equipe.",
   },
 ] as const;
 
@@ -65,27 +48,27 @@ const FAQ_ITEMS = [
   {
     question: "O que é o Axtro Closer AI Human?",
     answer:
-      "É o pacote comercial do Axtro Digital Human OS. Ele organiza uma experiência de closer de IA em vídeo para empresas que querem conduzir conversas com mais consistência, contexto autorizado e supervisão operacional.",
+      "É uma plataforma para criar agentes de IA que apresentam produtos e respondem a dúvidas em vídeo. Cada empresa escolhe as fontes de informação e define os limites da conversa.",
   },
   {
     question: "A Raissa é uma pessoa entrando na chamada?",
     answer:
-      "Não. Raissa é a identidade visual apresentada nesta experiência. Quando uma interação em vídeo está configurada, o sistema identifica a IA de forma explícita antes da conversa e registra o disclosure correspondente.",
+      "Raissa é a apresentadora virtual desta página. A imagem mostra como uma agente pode aparecer. Em uma chamada, o sistema identifica a IA antes da conversa e registra a apresentação.",
   },
   {
     question: "O closer de IA fecha vendas sozinho?",
     answer:
-      "Não é essa a promessa. A configuração define o que a experiência pode apresentar, quais fontes pode usar e quando deve chamar uma pessoa. Decisões, propostas e ações seguem políticas e confirmações da operação.",
+      "A agente conduz a conversa dentro das permissões da empresa. Propostas e ações dependem das aprovações configuradas. No exemplo de seguro de vida, a IA explica os conceitos e deixa a cotação e a contratação para um profissional licenciado.",
   },
   {
     question: "Como a empresa mantém o controle da conversa?",
     answer:
-      "Cada experiência usa contexto autorizado, consentimentos aplicáveis e políticas explícitas. A plataforma mantém eventos e comprovantes operacionais para que a equipe possa revisar a interação e conduzir o próximo passo com clareza.",
+      "A equipe escolhe os materiais, as permissões e as ações que exigem aprovação. Depois da conversa, pode conferir o que foi registrado com o consentimento do cliente.",
   },
   {
     question: DEMO_FAQ_QUESTION,
     answer:
-      "A demonstração usa uma simulação isolada com dados sintéticos e estado temporário por visitante. Ela não cria conta, cobrança ou chamada ao fornecedor de vídeo; recursos reais dependem da configuração, do consentimento e da aprovação da empresa.",
+      "Você explora uma simulação isolada com dados fictícios, sem abrir conta, pagar ou iniciar uma chamada de vídeo. O progresso fica temporariamente neste navegador.",
   },
 ] as const;
 
@@ -121,13 +104,13 @@ function structuredData(faqItems: readonly (typeof FAQ_ITEMS)[number][]) {
     image: absoluteUrl("/opengraph-image"),
     inLanguage: "pt-BR",
     publisher: { "@id": `${absoluteUrl("/")}#organization` },
-    description: "Experiência de closer de IA em vídeo com disclosure claro, contexto autorizado e supervisão da operação.",
+    description: "Closer de IA em vídeo com identificação da IA, fontes autorizadas e supervisão da equipe.",
     featureList: [
       "Experiência de vídeo configurável",
       "Contexto e fontes autorizados",
-      "Disclosure de inteligência artificial",
+      "Identificação da inteligência artificial",
       "Registro operacional por conversa",
-      "Handoff com contexto",
+      "Continuidade com a equipe",
     ],
   },
   {
@@ -147,7 +130,7 @@ export default function LandingPage() {
   // Sem demo disponível, a pergunta sobre ela sai da página e dos dados estruturados.
   const faqItems = demoEnabled ? FAQ_ITEMS : FAQ_ITEMS.filter((item) => item.question !== DEMO_FAQ_QUESTION);
   return (
-    <div className="landing landing--closer">
+    <div className="landing landing--closer closer-public">
       <ScrollToHash />
       <header className="landing-nav">
         <div className="landing-nav-inner">
@@ -158,10 +141,11 @@ export default function LandingPage() {
               <span className="brand-subword">Closer AI Human</span>
             </span>
           </a>
-          <nav className="landing-nav-links" aria-label="Navegação da landing page">
+          <nav className="landing-nav-links" aria-label="Navegação da página inicial">
             <a href="#como-funciona">Como funciona</a>
-            <a href="#sistema">O sistema</a>
-            <a href="#governanca">Governança</a>
+            <a href="#sistema">Sistema</a>
+            <a href="#governanca">Controle</a>
+            <a href="/precos">Planos</a>
             <a href="#faq">FAQ</a>
           </nav>
           <nav className="landing-nav-actions" aria-label="Ações de conta">
@@ -177,8 +161,8 @@ export default function LandingPage() {
             <div className="eyebrow"><span className="eyebrow-pulse" /> Closer AI Human em vídeo</div>
             <h1 id="closer-hero-title">Seu melhor closer não deveria caber na agenda.</h1>
             <p className="hero-lead">
-              Raissa apresenta uma experiência de closer de IA em vídeo: contexto autorizado,
-              disclosure claro e a sua operação no controle da conversa.
+              Sua agente de IA apresenta o produto em vídeo e responde às dúvidas com os materiais
+              que você escolhe. Você define quando a equipe assume.
             </p>
             <div className="hero-ctas hero-ctas-left">
               {demoEnabled ? (
@@ -190,14 +174,14 @@ export default function LandingPage() {
               )}
               <a className="btn btn-ghost btn-large" href="#como-funciona">Como funciona <ChevronIcon /></a>
             </div>
-            <div className="hero-proof-row" aria-label="Compromissos da demonstração">
+            <div className="hero-proof-row" role="group" aria-label="Como explorar a plataforma">
               <span><CheckIcon /> IA sempre identificada</span>
               <span><CheckIcon /> {demoEnabled ? "Dados fictícios na demo" : "Vídeo sujeito à ativação"}</span>
               <span><CheckIcon /> Sem cartão</span>
             </div>
           </div>
 
-          <div className="hero-visual closer-hero-visual" aria-label="Raissa em uma experiência demonstrativa do Axtro Closer AI Human">
+          <div className="hero-visual closer-hero-visual" role="group" aria-label="Apresentação da Raissa">
             <Image
               className="hero-image closer-hero-image"
               src="/assets/digital-human/raissa-closer-hero.png"
@@ -207,36 +191,34 @@ export default function LandingPage() {
               priority
               sizes="(max-width: 980px) 100vw, 58vw"
             />
-            <div className="hero-floating-card hero-floating-card-top closer-disclosure-card">
-              <span className="floating-label"><span className="status-dot" /> IA IDENTIFICADA</span>
-              <strong>Experiência demonstrativa</strong>
-              <span>Vídeo configurável por conta</span>
+            <div className="presenter-caption">
+              <span className="presenter-name">Raissa</span>
+              <span>Apresentadora virtual</span>
+              <span className="presenter-badge">IA IDENTIFICADA</span>
             </div>
-            <div className="hero-floating-card hero-floating-card-bottom closer-control-card">
-              <span className="floating-label">OPERAÇÃO NO CONTROLE</span>
-              <strong>Contexto antes da conversa</strong>
-              <span className="floating-signal"><span /> Disclosure <span /> Consentimento <span /> Comprovante</span>
-            </div>
-            <div className="hero-visual-caption"><span>01</span><span>Axtro Closer AI Human</span></div>
           </div>
         </section>
 
-        <section className="proof-strip closer-proof-strip" aria-label="Pilares da experiência">
-          <span className="proof-strip-label">Uma conversa que respeita o momento, e o controle da sua operação</span>
-          <div className="proof-strip-items">
-            <span>CONTEXTO AUTORIZADO</span><i /> <span>DISCLOSURE DE IA</span><i /> <span>SUPERVISÃO HUMANA</span>
+        <section className="insurance-sample" aria-labelledby="sample-title">
+          <div className="sample-identity">
+            <Image src="/assets/digital-human/mary.webp" alt="" width={64} height={80} />
+            <div>
+              <span className="section-kicker">Exemplo de atendimento</span>
+              <h2 id="sample-title">Seguro de vida com Mary</h2>
+            </div>
           </div>
+          <p>Faça perguntas sobre Term Life e IUL em uma simulação guiada, sem abrir uma chamada de vídeo.</p>
+          <a className="btn btn-ghost" href="/demo/mary">Simular com Mary <ArrowIcon /></a>
         </section>
 
         <section className="landing-section closer-flow-section" id="como-funciona" aria-labelledby="closer-flow-title">
           <RevealOnScroll className="section-heading split-heading closer-section-heading">
             <div>
               <span className="section-kicker">Do interesse à decisão</span>
-              <h2 id="closer-flow-title">O interesse não deveria esfriar até a próxima vaga na agenda.</h2>
+              <h2 id="closer-flow-title">Como funciona o atendimento</h2>
             </div>
             <p>
-              O closer não é uma promessa de piloto automático. É uma experiência deliberada para
-              transformar o momento de interesse em uma conversa clara, sob regras da sua equipe.
+              A equipe prepara a conversa e acompanha o resultado. O cliente escolhe o que gostaria de entender.
             </p>
           </RevealOnScroll>
           <div className="closer-flow-grid">
@@ -246,7 +228,6 @@ export default function LandingPage() {
                   <span className="closer-flow-number">{step.number}</span>
                   <h3>{step.title}</h3>
                   <p>{step.body}</p>
-                  <span className="closer-flow-index" aria-hidden="true">{index < OPERATING_STEPS.length - 1 ? "→" : "●"}</span>
                 </article>
               </RevealOnScroll>
             ))}
@@ -263,58 +244,38 @@ export default function LandingPage() {
                 height={945}
                 sizes="(max-width: 980px) 100vw, 48vw"
               />
-              <span className="closer-system-visual-label">A camada do sistema</span>
+              <span className="closer-system-visual-label">Apresentador digital</span>
             </div>
             <div className="closer-system-copy">
-              <span className="section-kicker">Mais do que uma tela bonita</span>
-              <h2 id="closer-system-title">A presença chama atenção. O sistema sustenta a conversa.</h2>
+              <span className="section-kicker">Fontes de conhecimento</span>
+              <h2 id="closer-system-title">O que a agente pode dizer?</h2>
               <p>
-                A Axtro conecta identidade, fontes autorizadas, políticas de execução e recibos
-                operacionais para que a experiência de vídeo possa ser útil sem virar uma caixa-preta.
+                Sua equipe define quais documentos e respostas podem orientar a apresentação.
+                Uma dúvida fora desse escopo pode seguir para uma pessoa.
               </p>
               <ul className="closer-trust-list">
                 {TRUST_POINTS.map((point) => <li key={point}><CheckIcon /> {point}</li>)}
               </ul>
-              <a className="text-link" href="/signup">Conhecer o workspace <ArrowIcon /></a>
+              <a className="text-link" href="/signup">Criar uma conta <ArrowIcon /></a>
             </div>
           </RevealOnScroll>
-        </section>
-
-        <section className="landing-section closer-pillars-section" aria-labelledby="closer-pillars-title">
-          <RevealOnScroll className="section-heading centered-heading closer-section-heading">
-            <span className="section-kicker">O que muda na operação</span>
-            <h2 id="closer-pillars-title">Presença para a conversa. Clareza para quem decide.</h2>
-            <p>Uma base para tratar cada interação importante com mais contexto e menos improviso.</p>
-          </RevealOnScroll>
-          <div className="feature-grid closer-pillar-grid">
-            {CLOSER_PILLARS.map((pillar, index) => (
-              <RevealOnScroll key={pillar.number} delay={index * 90} className="feature-card-wrap">
-                <article className="feature-card closer-pillar-card">
-                  <div className="feature-card-top"><span>{pillar.number}</span><span aria-hidden="true">Axtro</span></div>
-                  <div className="feature-card-line" />
-                  <h3>{pillar.title}</h3>
-                  <p>{pillar.body}</p>
-                </article>
-              </RevealOnScroll>
-            ))}
-          </div>
         </section>
 
         <section className="landing-section governance-section closer-governance-section" id="governanca">
           <RevealOnScroll className="governance-layout closer-governance-layout">
             <div className="governance-copy">
-              <span className="section-kicker">Confiança por arquitetura</span>
-              <h2>Vender bem importa. Saber por que uma resposta saiu importa ainda mais.</h2>
+              <span className="section-kicker">Controle da empresa</span>
+              <h2>Quem decide o próximo passo?</h2>
               <p>
-                Antes de entrar em campo, a experiência recebe um propósito, um contexto autorizado
-                e regras claras. Cada etapa sensível deixa evidência para a empresa revisar e agir.
+                O cliente pode parar a qualquer momento. A sua equipe define quando precisa aprovar uma ação
+                ou assumir a conversa.
               </p>
-              <a className="text-link" href="/signup">Construir minha operação <ArrowIcon /></a>
+              <a className="text-link" href="/signup">Configurar minha conta <ArrowIcon /></a>
             </div>
-            <div className="closer-governance-list" aria-label="Princípios de governança do sistema">
-              <article><span>01</span><strong>Disclosure</strong><p>A IA se apresenta antes de participar.</p></article>
-              <article><span>02</span><strong>Contexto</strong><p>Fontes e limites pertencem à sua operação.</p></article>
-              <article><span>03</span><strong>Comprovantes</strong><p>Ações sensíveis pedem confirmação e deixam rastro.</p></article>
+            <div className="closer-governance-list" role="group" aria-label="Princípios de governança do sistema">
+              <article><span>01</span><strong>Identificação</strong><p>A agente diz que é uma IA no início.</p></article>
+              <article><span>02</span><strong>Contexto</strong><p>A equipe define as fontes e os limites.</p></article>
+              <article><span>03</span><strong>Comprovantes</strong><p>A equipe pode conferir ações confirmadas.</p></article>
             </div>
           </RevealOnScroll>
         </section>
@@ -323,11 +284,10 @@ export default function LandingPage() {
           <RevealOnScroll className="section-heading split-heading closer-section-heading">
             <div>
               <span className="section-kicker">Respostas diretas</span>
-              <h2 id="faq-title">O que você precisa saber antes de levar um closer de IA para a operação.</h2>
+              <h2 id="faq-title">O que você precisa saber antes de começar</h2>
             </div>
             <p>
-              Transparência vem antes da contratação. Estas são as respostas essenciais sobre a
-              demonstração, o escopo e o controle da experiência.
+              Entenda o papel da IA, os limites do atendimento e o que fica sob responsabilidade da equipe.
             </p>
           </RevealOnScroll>
           <RevealOnScroll className="faq-list">
@@ -343,14 +303,14 @@ export default function LandingPage() {
         <section className="landing-section closing-section closer-closing-section">
           <RevealOnScroll className="closing-panel closer-closing-panel">
             <div className="closing-panel-mark"><span className="eyebrow-pulse" /> Próxima conversa</div>
-            <h2>Veja como uma conversa em vídeo pode começar com mais clareza.</h2>
+            <h2>Conheça a sala Axtro</h2>
             {demoEnabled ? (
               <>
-                <p>Explore uma simulação isolada do Axtro Closer AI Human com dados sintéticos e sem efeitos reais.</p>
+                <p>Conheça as etapas do atendimento em uma simulação isolada, com dados fictícios e sem efeitos reais.</p>
                 <form action="/demo/start" method="post">
                   <DemoSubmitButton className="btn btn-light btn-large">Abrir demonstração <ArrowIcon /></DemoSubmitButton>
                 </form>
-                <span className="closing-note">Sessão isolada, dados sintéticos, sem cadastro, sem cartão e sem fornecedor de vídeo.</span>
+                <span className="closing-note">Sem cadastro, cartão ou chamada de vídeo.</span>
               </>
             ) : (
               <>
@@ -365,7 +325,7 @@ export default function LandingPage() {
 
       <footer className="landing-footer">
         <div className="brand-lockup"><span className="brand-mark" aria-hidden="true">A</span><span><span className="brand-word">Axtro</span><span className="brand-subword">Closer AI Human</span></span></div>
-        <span>© 2026 Axtro AI. Conversas com presença, operação com clareza.</span>
+        <span>© 2026 Axtro AI</span>
         <a href="/precos">Planos e preços</a>
         <a href="/termos">Termos de Uso</a>
         <a href="/privacidade">Privacidade</a>

@@ -501,6 +501,17 @@ class KnowledgeSearchResult(TypedDict):
     tenant_id: str
     matches: list[(Any) & (Any)]
 
+# Source: contracts/schemas/life_guest_admission.schema.json; schema: https://schemas.axtro.ai/v2/life_guest_admission.schema.json; version: 2.0.0.
+class LifeGuestAdmission(TypedDict):
+    schema_version: Literal['2.0.0']
+    invitation_id: str
+    tenant_id: str
+    agent_id: str
+    sponsor_actor_id: str
+    disclosure_version: Literal['mary-life-pt-v1']
+    disclosure_hash: str
+    accepted_at: str
+
 # Source: contracts/schemas/meeting_terminal_notification_command.schema.json; schema: https://schemas.axtro.ai/v2/meeting_terminal_notification_command.schema.json; version: 2.0.0.
 class _MeetingTerminalNotificationCommandPayloadFrozenTrue(TypedDict):
     schema_version: Literal['2.0.0']
@@ -943,6 +954,12 @@ class PreCallBriefing(TypedDict):
     risk_notes: list[str]
     created_at: str
     expires_at: str
+
+# Source: contracts/schemas/private_video_access.schema.json; schema: https://schemas.axtro.ai/v2/private_video_access.schema.json; version: 2.0.0.
+class PrivateVideoAccess(TypedDict):
+    schema_version: Literal['2.0.0']
+    url: str
+    meetingToken: str
 
 # Source: contracts/schemas/provider_capability.schema.json; schema: https://schemas.axtro.ai/v2/provider_capability.schema.json; version: 2.0.0.
 class ProviderCapability(TypedDict):
@@ -1505,6 +1522,12 @@ CONTRACT_METADATA: dict[str, dict[str, str]] = {
     "source_hash": "7531eb95c49c5a900f37daf5c3227cff256892912fe4f9915f4768c705afb57f",
     "source_schema": "contracts/schemas/knowledge_search_result.schema.json"
   },
+  "LifeGuestAdmission": {
+    "schema_id": "https://schemas.axtro.ai/v2/life_guest_admission.schema.json",
+    "schema_version": "2.0.0",
+    "source_hash": "8f6db4f40e4d8b91d7a35648524803e0abef86bda268966c4944347b42dc5eb8",
+    "source_schema": "contracts/schemas/life_guest_admission.schema.json"
+  },
   "MeetingTerminalNotificationCommand": {
     "schema_id": "https://schemas.axtro.ai/v2/meeting_terminal_notification_command.schema.json",
     "schema_version": "2.0.0",
@@ -1606,6 +1629,12 @@ CONTRACT_METADATA: dict[str, dict[str, str]] = {
     "schema_version": "2.0.0",
     "source_hash": "2f299c4cf2feb46aa07a4f1e2d2865a588ff150cade828112feafc855c2cbe3a",
     "source_schema": "contracts/schemas/pre_call_briefing.schema.json"
+  },
+  "PrivateVideoAccess": {
+    "schema_id": "https://schemas.axtro.ai/v2/private_video_access.schema.json",
+    "schema_version": "2.0.0",
+    "source_hash": "d90e0735e2fc18c607eb64b650069fce633adeed221f181f38b782d19b4d5608",
+    "source_schema": "contracts/schemas/private_video_access.schema.json"
   },
   "ProviderCapability": {
     "schema_id": "https://schemas.axtro.ai/v2/provider_capability.schema.json",
@@ -1801,6 +1830,7 @@ __all__ = [
     'InteractionQualityState',
     'InteractionSessionState',
     'KnowledgeSearchResult',
+    'LifeGuestAdmission',
     'MeetingTerminalNotificationCommand',
     'MeetingTerminalNotificationDeliveryReceipt',
     'OperatorReconciliationReceipt',
@@ -1818,6 +1848,7 @@ __all__ = [
     'PostCallWorkflowResult',
     'PostCallWorkflowStatus',
     'PreCallBriefing',
+    'PrivateVideoAccess',
     'ProviderCapability',
     'ProviderEffectTerminationResult',
     'ProviderProcessingProfile',

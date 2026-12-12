@@ -89,7 +89,7 @@ export function SourceActions({ sourceId, sourceName, status }: SourceActionsPro
       </div>
       {statusError && <p className="form-error" role="alert" style={{ margin: 0, fontSize: "0.76rem" }}>{statusError}</p>}
       {canEdit && showUpdate && (
-        <form action={updateAction} style={{ width: "100%", minWidth: 260 }}>
+        <form action={updateAction} className="source-editor">
           <input type="hidden" name="source_id" value={sourceId} />
           <textarea
             name="content"

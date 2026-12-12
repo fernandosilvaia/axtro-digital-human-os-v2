@@ -267,6 +267,25 @@ test("navegação móvel fecha com Escape e mantém o foco dentro do menu", asyn
   await expect(page.locator('aside[aria-label="Navegação principal"]')).toHaveAttribute("aria-hidden", "true");
 });
 
+test("percurso visual do painel, agentes e atendimento em duas larguras", async ({ page }) => {
+  await login(page);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    for (const [name, url] of [
+      ["painel", "/dashboard"], ["agentes", "/agentes"], ["testar", "/agentes/" + RAFAELA_ID + "/testar"],
+      ["fontes", "/conhecimento"], ["conversas", "/conversas"], ["ajustes", "/configuracoes"],
+    ] as const) {
+      await page.goto(url);
+      await expect(page.locator("main h1").first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name).toBe(true);
+      if (process.env.QA_VISUAL === "1") await page.screenshot({
+        path: "/tmp/mary-" + name + "-" + width + ".png", animations: "disabled",
+        style: "nextjs-portal, .user-chip, .topbar .subtitle { visibility: hidden !important; }",
+      });
+    }
+  }
+});
+
 test("agentes: lista carrega e admin ativa e pausa um rascunho", async ({ page }) => {
   await login(page);
   await page.goto("/agentes");
@@ -567,7 +586,7 @@ test("integração CRM desativada recusa todas as operações antes de qualquer 
   }
 });
 
-test("Priscila ensaia Term Life e IUL em três idiomas sem abrir uma sala", async ({ page }) => {
+test("Mary ensaia Term Life e IUL em três idiomas sem abrir uma sala", async ({ page }) => {
   await login(page);
   await page.goto(`/agentes/${RAFAELA_ID}/testar`);
   const room = page.getByRole("region", { name: "Term Life e IUL", exact: true });

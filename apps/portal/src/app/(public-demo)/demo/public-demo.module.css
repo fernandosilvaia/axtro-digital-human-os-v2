@@ -1,15 +1,15 @@
 .entryShell,
 .demoShell {
-  --demo-canvas: #080808;
-  --demo-panel: #11100f;
-  --demo-panel-raised: #171513;
+  --demo-canvas: #090a0d;
+  --demo-panel: #121316;
+  --demo-panel-raised: #1b1b1f;
   --demo-line: rgba(242, 238, 232, 0.16);
   --demo-line-strong: rgba(242, 238, 232, 0.28);
-  --demo-ink: #f2eee8;
-  --demo-muted: #aaa39b;
-  --demo-red: #d72f29;
+  --demo-ink: #f7f3ed;
+  --demo-muted: #c0bbb5;
+  --demo-red: #bc382d;
   /* Hover mais escuro que o vermelho base: o anterior (#ee443b) dava 3,8:1 com o texto branco. */
-  --demo-red-hover: #c0302a;
+  --demo-red-hover: #a83026;
   min-height: 100dvh;
   background: var(--demo-canvas);
   color: var(--demo-ink);
@@ -24,6 +24,7 @@
 .entryPanel {
   width: min(720px, 100%);
   border: 1px solid var(--demo-line);
+  border-radius: 16px;
   background: var(--demo-panel);
   padding: clamp(28px, 6vw, 64px);
 }
@@ -52,7 +53,7 @@
 .kicker,
 .sidebarLabel {
   margin: 0;
-  color: #ef655d;
+  color: #ff887a;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.13em;
@@ -70,7 +71,8 @@
   font-size: clamp(2.15rem, 7vw, 4.4rem);
   font-weight: 500;
   letter-spacing: -0.045em;
-  line-height: 0.98;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 .entryLead,
@@ -105,10 +107,10 @@
 .resetButton {
   min-height: 44px;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: 9px;
   padding: 11px 17px;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -158,7 +160,7 @@
 
 .textLink {
   color: var(--demo-muted);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   text-underline-offset: 4px;
 }
 
@@ -186,7 +188,7 @@
 .safetyList dd {
   margin: 0;
   color: var(--demo-muted);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
 }
 
 .demoShell {
@@ -205,8 +207,8 @@
 }
 
 .textButton {
-  min-height: 40px;
-  padding: 8px 13px;
+  min-height: 44px;
+  padding: 10px 13px;
 }
 
 .disclosure {
@@ -225,7 +227,7 @@
 }
 
 .disclosure strong {
-  color: #ef655d;
+  color: #ff887a;
 }
 
 .workspaceGrid {
@@ -241,6 +243,7 @@
 .mainPanel,
 .guidePanel {
   border: 1px solid var(--demo-line);
+  border-radius: 16px;
   background: var(--demo-panel);
 }
 
@@ -260,7 +263,7 @@
   gap: 4px;
   width: 100%;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: 9px;
   background: transparent;
   padding: 12px;
   color: var(--demo-ink);
@@ -273,7 +276,8 @@
 }
 
 .surfaceNav button[aria-current="page"] {
-  border-color: rgba(215, 47, 41, 0.55);
+  border-color: #ab594d;
+  box-shadow: inset 3px 0 #ff887a;
   background: rgba(215, 47, 41, 0.12);
 }
 
@@ -284,7 +288,7 @@
 
 .surfaceNav button small {
   color: var(--demo-muted);
-  font-size: 0.68rem;
+  font-size: 0.76rem;
 }
 
 .sessionBudget {
@@ -300,7 +304,7 @@
 .sessionBudget span {
   max-width: 120px;
   color: var(--demo-muted);
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   line-height: 1.4;
 }
 
@@ -325,17 +329,20 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: clamp(28px, 5vw, 72px);
+  padding: clamp(24px, 3.2vw, 52px);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .surfaceCopy h1 {
   max-width: 720px;
   margin: 16px 0 20px;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(2rem, 4vw, 4.2rem);
+  font-size: clamp(2rem, 3.35vw, 3.6rem);
   font-weight: 500;
   letter-spacing: -0.045em;
-  line-height: 1;
+  line-height: 1.07;
+  text-wrap: balance;
 }
 
 .surfaceLead {
@@ -356,7 +363,7 @@
   padding: 13px 0;
   border-bottom: 1px solid var(--demo-line);
   color: var(--demo-ink);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
 }
 
 .visualColumn {
@@ -368,6 +375,7 @@
   position: relative;
   height: 100%;
   min-height: 470px;
+  border-radius: 10px;
   overflow: hidden;
   background: var(--demo-panel-raised);
 }
@@ -388,11 +396,12 @@
   gap: 4px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(8, 8, 8, 0.9);
+  border-radius: 9px;
   padding: 13px 15px;
 }
 
 .imageCaption strong {
-  color: #ef655d;
+  color: #ff887a;
   font-size: 0.72rem;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -419,7 +428,7 @@
 .guidePanel p {
   max-width: 650px;
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
 }
 
 .guideActions {
@@ -431,7 +440,7 @@
   text-align: right;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .demoHeader,
   .guidePanel {
     align-items: flex-start;
@@ -439,7 +448,7 @@
   }
 
   .workspaceGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 18px;
   }
 
@@ -452,7 +461,7 @@
   }
 
   .mainPanel {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .visualColumn {
@@ -497,9 +506,43 @@
     width: 100%;
   }
 
-  .surfaceNav {
-    grid-template-columns: 1fr;
+  .sidebar {
+    padding: 15px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 13px;
   }
+
+  .sidebarLabel, .surfaceNav {
+    grid-column: 1 / -1;
+  }
+
+  .surfaceNav, .sessionBudget, .resetButton {
+    margin-top: 0;
+  }
+
+  .surfaceNav button {
+    min-height: 48px;
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .sessionBudget {
+    gap: 6px;
+    align-items: center;
+    padding: 0;
+    border: none;
+  }
+
+  .sessionBudget strong { font-size: 1.55rem; }
+  .resetButton { padding-inline: 8px; font-size: .8rem; }
+  .disclosure { justify-content: flex-start; gap: 6px 16px; }
+  .headerActions { flex-direction: row; align-items: center; gap: 8px; }
+  .headerActions a, .headerActions form {
+    flex: 1 1 136px;
+    text-align: center;
+  }
+  .headerActions a, .headerActions button { padding: 10px 6px; font-size: .79rem; }
 
   .surfaceCopy {
     padding: 28px 20px;

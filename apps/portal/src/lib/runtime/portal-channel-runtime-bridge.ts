@@ -1,4 +1,5 @@
 import { createUuidV7, sha256Canonical } from "@axtro/domain";
+import type { LifeGuestAdmission } from "@axtro/contracts-ts";
 import { createServiceRoleClient } from "../supabase/service.ts";
 
 /**
@@ -93,6 +94,8 @@ export interface AdmitPortalChannelInput {
   readonly actorId?: string;
   /** Required for a non-user channel such as the control tower lead bridge. */
   readonly controlTowerActorId?: string;
+  /** Receipt of the service-only appointment claim. The sponsor is not the consent subject. */
+  readonly lifeGuest?: LifeGuestAdmission;
   readonly requestedPurposes: readonly PortalChannelPurpose[];
   readonly confirmation: PortalChannelConsentConfirmation;
   readonly disclosure: PortalChannelDisclosureConfirmation;
@@ -388,6 +391,18 @@ export function createPortalChannelRuntimeBridge(dependencies: PortalChannelRunt
 
     const actorId = input.actorId === undefined ? null : assertUuidV7(input.actorId, "actorId");
     const controlTowerActorId = input.controlTowerActorId === undefined ? null : assertUuidV7(input.controlTowerActorId, "controlTowerActorId");
+    const guest = input.lifeGuest;
+    if (guest !== undefined && (
+      guest.schema_version !== "2.0.0" || guest.tenant_id !== tenantId || guest.agent_id !== agentId
+      || !UUID_V7_PATTERN.test(guest.invitation_id) || guest.invitation_id !== commandId
+      || controlTowerActorId !== guest.sponsor_actor_id || input.externalRef !== commandId
+      || input.disclosure.deliveredBy !== "control_tower" || input.disclosure.proofId !== commandId
+      || guest.disclosure_version !== "mary-life-pt-v1" || input.disclosure.version !== guest.disclosure_version
+      || guest.disclosure_hash !== input.disclosure.contentHash || !/^[a-f0-9]{64}$/.test(guest.disclosure_hash)
+      || input.disclosure.language !== "pt-BR" || input.disclosure.channel !== "visual"
+      || channel !== "tavus_video" || purposes.length !== PURPOSES.length
+      || !Number.isFinite(Date.parse(guest.accepted_at))
+    )) return rejection("missing_actor_proof");
     if ((actorId === null) === (controlTowerActorId === null)) return rejection("missing_actor_proof");
     if (input.disclosure.deliveredBy === "control_tower" && (typeof input.disclosure.proofId !== "string" || input.disclosure.proofId.length < 16 || input.disclosure.proofId.length > 200)) {
       return rejection("missing_actor_proof");
@@ -424,7 +439,7 @@ export function createPortalChannelRuntimeBridge(dependencies: PortalChannelRunt
       }
       const effectiveActorId = actorId ?? controlTowerActorId!;
       const evidenceHash = (kind: string) => sha256Canonical({ actorId: effectiveActorId, commandId, tenantId, channel, kind, disclosureHash, confirmation });
-      const subjectRef = `actor:${effectiveActorId}`;
+      const subjectRef = guest ? `life-guest:${guest.invitation_id}` : `actor:${effectiveActorId}`;
       const optionalConsents = purposes.map((purpose) => ({
         id: assertUuidV7(evidence.optionalConsentIds[purpose], `${purpose} consent id`),
         capability: purpose,

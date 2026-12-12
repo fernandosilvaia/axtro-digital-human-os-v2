@@ -20,7 +20,7 @@ import { AI_USAGE_LIMITS } from "../ai-budget/reservations.ts";
 
 import { enforceBillionLeadsGuard } from "./billion-guard.ts";
 import { buildBillionLeadsCore } from "./billion-leads.ts";
-import { buildLifeInsuranceCore, buildLifeInsuranceIdentity, lifeVideoPath, unverifiedLifeAction } from "./life-insurance.ts";
+import { buildLifeInsuranceCore, buildLifeInsuranceIdentity, lifeStopReply, lifeVideoPath, maryCoaching, unverifiedLifeAction } from "./life-insurance.ts";
 import { TOOL_RESULT_PREFIX } from "./tavus-request.ts";
 import { shapeSpokenReply } from "./spoken-shape.ts";
 import { brainToolDefinitions, hasBusinessTools, hasCalculatorTool, type BrainToolName } from "./brain-tools.ts";
@@ -57,6 +57,35 @@ export function parseCloserVertical(value: unknown): CloserVertical {
 export interface BrainTurn {
   readonly role: "user" | "assistant";
   readonly content: string;
+}
+
+// Um "não" a uma pergunta factual sobre a cobertura existente não revoga
+// por si a conversa. Fora dessa exceção estreita, honramos a recusa curta.
+const existingCoverageQuestion = /(?:\b(?:voc[eê] (?:j[aá] )?|j[aá] )tem (?:um |algum )?seguro(?: de vida)?|\bdo you (?:already )?have (?:any )?(?:life )?insurance|\btiene (?:un )?seguro(?: de vida)?)\s*\?\s*$/iu;
+
+// Antes da reserva e dos cortes de contexto, inclusive em turnos anteriores.
+export function lifePathForParticipant(history: readonly BrainTurn[], userMessage: string) {
+  const turns: string[] = [];
+  let previous: BrainTurn | undefined;
+  let lastAnswerWasFactual = false;
+  for (const turn of [...history, { role: "user" as const, content: userMessage }]) {
+    if (turn.role === "user" && !turn.content.trimStart().startsWith(TOOL_RESULT_PREFIX)) {
+      lastAnswerWasFactual = previous?.role === "assistant" && /^\s*(?:n[aã]o|no)[.!\s]*$/iu.test(turn.content)
+        && existingCoverageQuestion.test(previous.content);
+      if (!lastAnswerWasFactual) {
+        // Duas mensagens consecutivas podem ser uma transcrição só. Verifique
+        // apenas a fronteira para não concatenar um histórico inteiro.
+        if (previous?.role === "user" && !previous.content.trimStart().startsWith(TOOL_RESULT_PREFIX)) {
+          const boundary = previous.content.slice(-80) + " " + turn.content.slice(0, 80);
+          if (lifeVideoPath([boundary]) === "stop") return "stop";
+        }
+        turns.push(turn.content);
+      }
+    }
+    previous = turn;
+  }
+  const path = lifeVideoPath(turns);
+  return path === "prospecting" && lastAnswerWasFactual ? "education" : path;
 }
 
 export interface BrainKnowledgeMatch {
@@ -553,10 +582,24 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
   // e nao passa por call regulada, entao mante-lo fora daqui evita duplicar a
   // doutrina em dois lugares que divergiriam com o tempo.
   const lifeInsuranceMode = lifeInsuranceModeFor(request.closerVertical);
-  const lifePath = isVideo && lifeInsuranceMode === "qualification"
-    ? lifeVideoPath([...history.filter((turn) => turn.role === "user").map((turn) => turn.content), userMessage]
-      .filter((text) => !text.trimStart().startsWith(TOOL_RESULT_PREFIX)))
-    : "prospecting";
+  const mary = isVideo && lifeInsuranceMode === "qualification" && request.agentName.trim().toLowerCase() === "mary";
+  const participantPath = isVideo && lifeInsuranceMode !== undefined
+    ? lifePathForParticipant(request.history, request.userMessage) : "prospecting";
+  if (participantPath === "stop") {
+    return {
+      reply: lifeStopReply(request.spokenLanguage ?? request.language ?? "portuguese"),
+      usage: { inputTokens: 0, outputTokens: 0 },
+      guardrailFlags: ["li_declined"],
+      toolCalls: [],
+      contextFit: {
+        knowledge: { offered: request.knowledgeMatches.length, used: 0 },
+        perception: request.perceptionContext ? "dropped" : "none",
+        providerContext: request.providerContext ? "dropped" : "none",
+        history: { offered: history.length, kept: 0 },
+      },
+    };
+  }
+  const lifePath = mary ? "education" : lifeInsuranceMode === "qualification" ? participantPath : "prospecting";
   const verticalComposition = request.closerVertical === "billion_leads_sales"
     // Vertical que vende: núcleo de domínio com o Método Silva inteiro (não regulada).
     ? { domainCore: buildBillionLeadsCore(request.language ?? "portuguese"), regulatedVertical: false }
@@ -570,7 +613,8 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
         ...(request.language === undefined ? {} : { language: request.language }),
       }),
       educationalSession: lifePath !== "prospecting",
-      domainCore: buildLifeInsuranceCore(lifeInsuranceMode, request.language ?? "portuguese", lifePath),
+      domainCore: buildLifeInsuranceCore(lifeInsuranceMode, request.language ?? "portuguese", lifePath)
+        + (mary ? "\n\n" + maryCoaching(request.language ?? "portuguese") : ""),
     };
 
   // Tools só existem no vídeo e só as que a persona anexou e a lista fechada
@@ -580,7 +624,7 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
   // chama de novo com os mesmos números) gastaria o teto do tenant inteiro. No
   // teto, as tools deixam de ser oferecidas e o modelo precisa falar.
   const hopsExhausted = (request.toolHops ?? 0) >= MAX_TOOL_HOPS_PER_TURN;
-  const offered = isVideo && !hopsExhausted && lifePath !== "stop"
+  const offered = isVideo && !hopsExhausted && !mary
     ? (request.availableTools ?? []).filter((name) => name === "estimate_coverage_need"
       ? lifeInsuranceMode === "qualification"
       : lifePath === "prospecting")
@@ -689,10 +733,7 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
   const spokenLanguage = request.spokenLanguage ?? (request.language === "english" ? "english" : "portuguese");
   const guarded = enforceLifeInsuranceCompliance(shaped, spokenLanguage);
   let spoken = guarded.reply;
-  if (lifePath === "stop") {
-    spoken = { portuguese: "Entendi. Vamos encerrar por aqui.", english: "Understood. We can stop here.", spanish: "Entendido. Lo dejamos aquí." }[spokenLanguage];
-    speechFlags.push("li_declined");
-  } else if (isVideo && lifeInsuranceMode === "qualification" && unverifiedLifeAction(spoken, lifePath)) {
+  if (isVideo && lifeInsuranceMode === "qualification" && unverifiedLifeAction(spoken, lifePath)) {
     spoken = { portuguese: "Não tenho confirmação dessa ação.", english: "I have no confirmation of that action.", spanish: "No tengo confirmación de esa acción." }[spokenLanguage];
     speechFlags.push("li_unverified_action");
   }

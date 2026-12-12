@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import ts from 'typescript';
+import { isTrustedTavusConversationUrl, TAVUS_CONVERSATION_ID_PATTERN } from '../../packages/provider-tavus/src/index.ts';
 import * as lifeDeck from '../../apps/portal/src/lib/presentation/life-deck.ts';
 import { providerLanguageCodes } from '../../apps/portal/src/lib/video-config.ts';
 const source = await readFile(new URL('../../apps/portal/src/lib/actions/video-conversation.ts', import.meta.url), 'utf8');
@@ -12,14 +13,19 @@ function load(options = {}) {
   const requests = [];
   const admissions = [];
   const reservations = [];
-  const provider = {async createConversation(input) {requests.push(input); calls.push('dispatch'); if (options.providerFailure) throw Error('synthetic provider ambiguity'); return {conversationId:'remote-fixture',conversationUrl:'https://example.daily.co/fixture'};}, async endConversation() {calls.push('compensate'); if(options.compensationFailure) throw Error('synthetic compensation ambiguity');}};
-  const reservation = options.reservation ?? {outcome:'acquired',reservationId:'reservation-fixture',state:'reserved',providerUrl:null,providerRef:null};
+  const provider = {async createConversation(input) {requests.push(input); calls.push('dispatch'); if (options.providerFailure) throw Error('synthetic provider ambiguity'); return {conversationId:'remote-fixture',conversationUrl:'https://tavus.daily.co/fixture'};}, async endConversation() {calls.push('compensate'); if(options.compensationFailure) throw Error('synthetic compensation ambiguity');}};
+  const reservation = options.reservation ?? {outcome:'reserved',reservationId:'reservation-fixture',state:'reserved',customerDeliveryState:'held',providerUrl:null,providerRef:null};
   const mocks = new Map([
     ['node:crypto', crypto],
-    ['@axtro/provider-tavus', {createTavusVideoConversationPort:()=>provider,VideoProviderError:class extends Error {}}],
+    ['@axtro/provider-tavus', {createTavusVideoConversationPort:()=>provider,VideoProviderError:class extends Error {},isTrustedTavusConversationUrl,TAVUS_CONVERSATION_ID_PATTERN}],
     ['@/lib/knowledge',{fakeProvidersEnabled:()=>options.fake === true}],
     ['@/lib/rate-limit',{isRateLimited:()=>false}],['@/lib/video-cap',{VIDEO_CAP_MESSAGE:'capped'}],
-    ['@/lib/portal-data',{async fetchTenantOverview(){return {provisioned:true,tenant:{id:'tenant-a',legal_name:'Synthetic'}};}, async fetchAgents(){return [{id:'agent-a',name:'Synthetic Agent'}];}}],
+    ['@/lib/portal-data',{async fetchTenantOverview(){return {provisioned:true,tenant:{id:'tenant-a',legal_name:'Synthetic'}};}, async fetchAgents(){return [{id:'agent-a',name: options.agentName ?? 'Synthetic Agent'}];}}],
+    ['@/lib/actions/agent-brain',{async fetchAgentBrainStatus(id) {
+      assert.equal(id, 'agent-a');
+      if (options.brainFailure) throw new Error("synthetic status failure");
+      return options.brain ?? {configured:true, enabled:true};
+    }}],
     ['@/lib/supabase/server',{async createClient(){return {auth:{async getUser(){return {data:{user:{app_metadata:{actor_id:'actor-fixture'}}}};}}};}}],
     ['@/lib/telemetry',{logError(){}}],
     ['@/lib/video-config', {
@@ -50,7 +56,7 @@ function load(options = {}) {
     }],
   ]);
   const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  const exports={};new vm.Script(compiled).runInNewContext({exports,require(name){if(!mocks.has(name))throw Error(`unmocked ${name}`);return mocks.get(name);},process:{env:{TAVUS_API_KEY: options.missingKey?'':'synthetic-only',TAVUS_REPLICA_ID:''}},Error,Date});
+  const exports={};new vm.Script(compiled).runInNewContext({exports,require(name){if(!mocks.has(name))throw Error(`unmocked ${name}`);return mocks.get(name);},process:{env:{TAVUS_API_KEY: options.missingKey?'':'synthetic-only',TAVUS_REPLICA_ID: options.defaultReplica ?? ''}},Error,Date});
   return {calls,requests,admissions,reservations,run:mode=>exports[mode==='video'?'startVideoConversation':'startPresentationConversation']('agent-a','synthetic-command',{})};
 }
 for(const mode of ['video','presentation']) for(const [label,options,expected] of [
@@ -77,9 +83,22 @@ test('simulated presentation has no remote effect or paid reservation',async()=>
 
 for (const mode of ["video", "presentation"]) {
   const reservation = {
-    outcome: "replayed", reservationId: "reservation-fixture", state: "committed",
-    providerUrl: "https://example.daily.co/fixture", providerRef: "remote-fixture",
+    outcome: "replayed", reservationId: "reservation-fixture", state: "committed", customerDeliveryState:"held",
+    providerUrl: "https://tavus.daily.co/fixture", providerRef: "remote-fixture",
   };
+  test(`${mode} never dispatches or joins a terminal, incomplete or untrusted reservation`, async () => {
+    for (const delta of [
+      {state:"completed"}, {providerUrl:null}, {providerRef:"bad id"}, {providerUrl:"https://other.daily.co/fixture"},
+      {customerDeliveryState:"voided"}, {customerDeliveryState:null}, {state:"reserved",customerDeliveryState:"voided"},
+    ]) {
+      const h = load({reservation:{...reservation,...delta}, replayAdmission:true});
+      const result = await h.run(mode);
+      assert.equal(result.effect.remoteEffect,"possible");
+      assert.equal(result.url,null);
+      assert.equal(result.conversationId,null);
+      assert.deepEqual(h.calls,["reserve"]);
+    }
+  });
   test(`${mode} withholds a replay lacking a transcript receipt without ending the room`, async () => {
     const h = load({ reservation, missingReceipt: true, replayAdmission: true });
     const result = await h.run(mode);
@@ -116,7 +135,7 @@ test("presentation binds deck changes to admission only and withholds unproven o
   assert.match(ref, /^[0-9a-f]{64}$/);
   const reservation = {
     outcome: "replayed", reservationId: "reservation-fixture", state: "committed",
-    providerUrl: "https://example.daily.co/fixture", providerRef: "remote-fixture",
+    providerUrl: "https://tavus.daily.co/fixture", providerRef: "remote-fixture",
     customerDeliveryState: "activated",
   };
   for (const options of [
@@ -138,7 +157,8 @@ test("presentation binds deck changes to admission only and withholds unproven o
   }
   const video = load({ config });
   await video.run("video");
-  assert.equal(video.admissions[0].externalRef, undefined);
+  assert.match(video.admissions[0].externalRef, /^[0-9a-f]{64}$/);
+  assert.notEqual(video.admissions[0].externalRef, ref);
 });
 
 for (const [language, codes] of [
@@ -171,14 +191,130 @@ for (const [language, codes] of [
   assert.doesNotMatch(request.conversationalContext, /sales-context|next_slide|go_to_slide/);
 });
 
-test("presentation ignores name and digest, preserving recruitment and platform decks", async () => {
-  for (const [vertical, kind] of [["life_insurance_recruitment", "sales"], ["metodo_silva", "platform"], [null, "sales"]]) {
-    const h = load({config: { closer_vertical: vertical, presentation_kind: kind }, digest: "life_insurance_qualification"});
+test("name and digest cannot override the platform or sales vertical", async () => {
+  for (const [vertical, kind] of [["metodo_silva", "platform"], [null, "sales"]]) {
+    const h = load({agentName:"Mary", brainFailure:true, config: { closer_vertical: vertical, presentation_kind: kind }, digest: "life_insurance_qualification"});
     const result = await h.run("presentation");
     assert.equal(result.deck.title, kind);
     assert.equal(h.requests[0].greeting, undefined);
     assert.equal(h.requests[0].languages, undefined);
     assert.match(h.requests[0].conversationalContext, /^sales-context/);
+  }
+});
+
+for (const mode of ["video", "presentation"]) {
+  for (const vertical of ["life_insurance_qualification", "life_insurance_recruitment"]) {
+    test(`${mode} rejects replica fallback and missing brain before admission for ${vertical}`, async () => {
+      for (const {config, ...options} of [
+        {config: {configured:false}},
+        {config: {persona_id:null, replica_id:"customreplica"}},
+        {config: {persona_id:" "}},
+        {config: {persona_id:"bad-id"}},
+        {brain:{configured:false, enabled:true}},
+        {brain:{configured:true, enabled:false}},
+        {brainFailure:true},
+      ]) {
+        const h = load({...options, defaultReplica:"replicafixture", config:{...config, closer_vertical:vertical}});
+        const result = await h.run(mode);
+        assert.equal(result.effect.remoteEffect,"not_started");
+        assert.equal(result.url,null);
+        assert.deepEqual(h.admissions,[]);
+        assert.deepEqual(h.calls,[]);
+      }
+    });
+  }
+
+  for (const [language, disclosure, career] of [
+    ["portuguese", /assistente de IA/i, /carreira/i],
+    ["english", /AI assistant/i, /career|working/i],
+    ["spanish", /asistente de IA/i, /carrera/i],
+  ]) {
+    test(`${mode} protects Mary, generic insurance and recruitment in ${language}`, async () => {
+      const refs = new Set();
+      for (const [agentName, vertical] of [
+        ["  mArY  ", "life_insurance_qualification"],
+        ["Mary Other", "life_insurance_qualification"],
+        ["Mary", "life_insurance_recruitment"],
+      ]) {
+        const h = load({agentName, config:{language, closer_vertical:vertical}, digest:'Sample "\n" reference'});
+        const result = await h.run(mode);
+        assert.equal(result.effect.remoteEffect, "committed");
+        assert.deepEqual(h.calls, ["reserve", "dispatch", "commit"]);
+        const [request] = h.requests;
+        assert.equal(request.personaId, "pfixture");
+        assert.equal(request.replicaId, undefined);
+        assert.equal(request.language, language);
+        assert.match(request.greeting, disclosure);
+        assert.ok(request.greeting.length <= 400);
+        assert.match(request.conversationalContext, /Sample/);
+        assert.deepEqual(JSON.parse(request.conversationalContext.split("\n").at(-1)), {reference:'Sample "\n" reference'});
+        assert.ok(request.conversationalContext.length <= 5900);
+        if (mode === "video") assert.doesNotMatch(request.conversationalContext, /Slides manuais|Manual slides|Diapositivas manuales/);
+        else assert.match(request.conversationalContext, /Slides manuais|Manual slides|Diapositivas manuales/);
+        assert.doesNotMatch(request.conversationalContext, /sales-context|next_slide|go_to_slide|visita técnica|technical visit|FECHAMENTO FIRME|FIRM CLOSING/);
+        if (vertical === "life_insurance_recruitment") {
+          if (mode === "presentation") assert.equal(result.deck.title, "sales");
+          assert.match(request.greeting, career);
+          assert.doesNotMatch(request.greeting, /Mary|Term Life|IUL/);
+        } else {
+          const script = agentName === "Mary Other" ? lifeDeck.LIFE_PRESENTATION[language] : lifeDeck.maryPresentation(language);
+          assert.equal(request.greeting, script.greeting);
+          assert.match(request.conversationalContext, /Term Life/);
+          assert.match(request.conversationalContext, /IUL/);
+        }
+        refs.add(h.admissions[0].externalRef);
+      }
+      assert.equal(refs.size, 3);
+    });
+  }
+  test(`${mode} drops oversized references and binds the final context to admission`, async () => {
+    const config = { closer_vertical: "life_insurance_qualification" };
+    const first = load({config, digest:"fixture"});
+    const second = load({config, digest:"\u0001".repeat(2200)});
+    await first.run(mode);
+    await second.run(mode);
+    assert.notEqual(first.admissions[0].externalRef, second.admissions[0].externalRef);
+    assert.deepEqual(JSON.parse(JSON.stringify(first.reservations)),JSON.parse(JSON.stringify(second.reservations)));
+    assert.ok(second.requests[0].conversationalContext.startsWith(lifeDeck.LIFE_PRESENTATION.portuguese.context));
+    assert.doesNotMatch(second.requests[0].conversationalContext, /"reference"/);
+  });
+}
+
+test("video replay with a new admission or conflicting binding preserves the original room", async () => {
+  const reservation = {
+    outcome:"replayed", reservationId:"fixture", state:"committed", customerDeliveryState:"activated",
+    providerUrl:"https://tavus.daily.co/fixture", providerRef:"remote-fixture",
+  };
+  const config = {closer_vertical:"life_insurance_qualification"};
+  for (const options of [{}, {replayAdmission:true, bindingFailure:true}]) {
+    const h = load({config, reservation, ...options});
+    const result = await h.run("video");
+    assert.equal(result.effect.remoteEffect, "possible");
+    assert.equal(result.url, null);
+    assert.equal(result.conversationId, null);
+    assert.deepEqual(h.calls, ["reserve"]);
+  }
+});
+
+test("regular free video keeps avatar fallback, Mary alone cannot choose insurance", async () => {
+  const h = load({agentName:"Mary", defaultReplica:"replicafixture", brainFailure:true, config:{persona_id:null}});
+  const result = await h.run("video");
+  assert.equal(result.effect.remoteEffect, "committed");
+  assert.equal(h.requests[0].replicaId, "replicafixture");
+  assert.equal(h.admissions[0].externalRef, undefined);
+  assert.doesNotMatch(h.requests[0].greeting, /Term Life|IUL/);
+});
+
+test("a configured provider cannot turn a Life rehearsal into a billable video", async () => {
+  for (const vertical of ["life_insurance_qualification", "life_insurance_recruitment"]) {
+    const h = load({fake:true, agentName:"Mary", config:{closer_vertical:vertical}});
+    const video = await h.run("video");
+    assert.equal(video.effect.remoteEffect, "not_started");
+    assert.match(video.error, /simulação/);
+    const presentation = await h.run("presentation");
+    assert.equal(presentation.simulated, true);
+    assert.deepEqual(h.admissions, []);
+    assert.deepEqual(h.calls, []);
   }
 });
 

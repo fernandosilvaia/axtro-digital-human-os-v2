@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 
 import { createAgent, type ResourceActionState } from "@/lib/actions/resources";
 
@@ -10,6 +10,7 @@ const initialState: ResourceActionState = { error: null, done: false };
 export function CreateAgentForm() {
   const [state, formAction, pending] = useActionState(createAgent, initialState);
   const router = useRouter();
+  const nameInput = useRef<HTMLInputElement>(null);
 
   // Refresh explícito pós-criação: ver nota no AgentStatusToggle (flake de
   // revalidação da server action no build de produção).
@@ -22,10 +23,17 @@ export function CreateAgentForm() {
       <h3 id="novo-agente" style={{ fontSize: "0.85rem", color: "var(--text-muted)", margin: "0 0 10px" }}>
         Novo agente
       </h3>
+      <div className="mary-template">
+        <span className="mary-thumb" aria-hidden="true" />
+        <p><strong>Mary · Seguro de vida</strong>Apresentações de Term Life e IUL. Depois de criar o rascunho, configure a vertical de qualificação e a persona de vídeo.</p>
+        <button className="btn btn-ghost" type="button" onClick={() => {
+          if (nameInput.current) { nameInput.current.value = "Mary"; nameInput.current.focus(); }
+        }}>Usar nome Mary</button>
+      </div>
       <div className="form-row form-row-3">
         <div className="field" style={{ marginBottom: 0 }}>
           <label htmlFor="agent-name">Nome do agente</label>
-          <input id="agent-name" name="name" type="text" minLength={2} maxLength={120} autoComplete="off" required />
+          <input ref={nameInput} id="agent-name" name="name" type="text" minLength={2} maxLength={120} autoComplete="off" required />
         </div>
         <div className="field" style={{ marginBottom: 0 }}>
           <label htmlFor="agent-role">Papel</label>

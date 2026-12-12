@@ -102,7 +102,7 @@ async function resolveConfig(secretHash: string): Promise<ResolvedBrainAgent | n
   try {
     const lookup = await supabase
       .from("agent_video_config")
-      .select("language, closer_vertical")
+      .select("language, closer_vertical, tavus_persona_id")
       .eq("tenant_id", record.tenant_id)
       .eq("agent_id", record.agent_id)
       .maybeSingle();
@@ -122,6 +122,13 @@ async function resolveConfig(secretHash: string): Promise<ResolvedBrainAgent | n
   // BRAIN_VERTICAL_OVERRIDES liga a vertical `billion_leads_sales` por agente sem migration;
   // só sobe `metodo_silva` (ver vertical-override.ts).
   const closerVertical = applyVerticalOverride(parseCloserVertical(videoConfig?.closer_vertical), record.agent_id, process.env.BRAIN_VERTICAL_OVERRIDES);
+  // Keep the regulated fence during drain, even after new invitations are disabled.
+  if (record.tenant_id === process.env.MARY_VIDEO_TENANT_ID && record.agent_id === process.env.MARY_VIDEO_AGENT_ID
+    && (record.agent_name !== "Mary" || closerVertical !== "life_insurance_qualification"
+      || videoConfig?.language !== "portuguese" || !process.env.MARY_VIDEO_PERSONA_ID
+      || videoConfig.tavus_persona_id !== process.env.MARY_VIDEO_PERSONA_ID)) {
+    throw new VideoConfigUnavailableError();
+  }
 
   return {
     tenantId: record.tenant_id,

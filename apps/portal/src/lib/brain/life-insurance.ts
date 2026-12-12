@@ -44,7 +44,7 @@
  * chunk certo.
  */
 
-import type { BrainAgentProfile, BrainLanguage } from "./metodo-silva.ts";
+import type { BrainAgentProfile, BrainLanguage, SpokenLanguage } from "./metodo-silva.ts";
 
 /**
  * `qualification` atende lead de produto: qualifica pelo SILVA, educa sobre
@@ -122,14 +122,20 @@ const MULTILINGUAL_EN = [
 export type LifeVideoPath = "prospecting" | "education" | "stop";
 
 function normalized(text: string): string {
-  return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("’", "'").replace(/\s+/g, " ").trim();
+  return text.normalize("NFKD").replace(/[\p{M}\p{Cf}]/gu, "").toLowerCase().replaceAll("’", "'").replace(/\s+/g, " ").trim();
+}
+
+export function lifeStopReply(language: SpokenLanguage): string {
+  return { portuguese: "Entendi. Vamos encerrar por aqui.", english: "Understood. We can stop here.", spanish: "Entendido. Lo dejamos aquí." }[language];
 }
 
 const stopSignals = [
-  /\b(?:nao (?:me ligue?m?|me liga|quero (?:mais contato|continuar|prosseguir))|me (?:tira|tire) da lista|pare de me ligar|(?<!nao )quero (?:parar|encerrar)(?! de falar))\b/,
-  /\b(?:no (?:me llame[ns]?|quiero seguir|quiero continuar)|deje de llamarme|(?<!no )quiero (?:parar|terminar la llamada)(?! de hablar))\b/,
-  /\b(?:(?:do not|don't) (?:call|contact) me|stop (?:calling|contacting)|take me off (?:your|the) list|(?:don't|do not) want to continue|i(?:'d like| want) to (?:stop|end the call)(?! talking about))\b/,
-  /^(?:please |por favor,? )?(?:pare|parar|stop|no thanks|nao,? obrigad[oa]|no,? gracias)\b[,.! ]*$/,
+  /\b(?:nao (?:me (?:liguem?|liga|chame|contate|procure)|entre em contato|quero (?:mais contato|continuar|prosseguir|ser contatad[oa])|autorizo|estou interessad[oa])|(?:tir[ae]|retire|remova) (?:(?:meu nome|meu numero|me) )?da lista|pare de me ligar|(?<!nao )quero (?:parar|encerrar)(?! de (?:falar|pagar))|vamos encerrar|encerre a (?:conversa|chamada))\b/,
+  /\b(?:no (?:me (?:llame[ns]?|contacte[ns]?|vuelva[ns]? a llamar)|quiero (?:seguir|continuar|mas llamadas)|autorizo|estoy interesad[oa])|deje de llamarme|(?:saqueme|quitame|elimineme) de (?:su|la) lista|(?<!no )quiero (?:parar|terminar la llamada)(?! de (?:hablar|pagar)))\b/,
+  /\b(?:(?:do not|don'?t|never) (?:call|contact|text|email) me|stop (?:calling|contacting|texting)|(?:take|remove) me (?:off|from) (?:your|the) (?:call |calling )?list|(?:don'?t|do not) (?:want to (?:continue|proceed|be contacted)|consent)|i(?:'d like| want) to (?:stop|end the call)(?! (?:talking about|paying))|(?:please )?end (?:the|this) call)\b/,
+  /^(?:please |por favor )?(?:pare|parar|encerrar|desligue|stop|basta|no|nao|tchau|goodbye|adios|nao quero|no quiero|nao agora|agora nao|not now|ahora no)(?: now| agora| ahora| please| por favor)?$/,
+  /\b(?:please stop|pare por favor|pare agora|prefiro encerrar|podemos encerrar|podemos terminar la llamada|quiero colgar|stop now|can we stop here)\b/,
+  /\b(?:no (?:thanks|thank you|gracias)|nao obrigad[oa])\b/,
   // A refusal of one topic is not a refusal of the entire conversation.
   /\b(?:nao quero (?:mais )?falar(?: mais)?|nao tenho interesse|no quiero hablar|no me interesa|not interested|(?:do not|don't) want to talk)[.! ]*$/,
 ];
@@ -143,12 +149,12 @@ const educationalTopic = /\b(?:term|iul|compar\w*|apresentacao|presentacion|pres
 const declineBooking = /\b(?:nao quero|nao precisa|nao agende|no quiero|no agende|don't|do not|no need to)\b/;
 
 const declineInsurance = /\b(?:nao (?:tenho interesse|quero)|no (?:me interesa|quiero)|not interested|(?:do not|don't) want) (?:\w+ ){0,4}(?:seguro|seguros|term|iul|insurance|poliza|apolice)\b/;
-const explicitAlternative = /\b(?:prefiro|prefiero|i prefer|please explain|explique|explica|quero entender|quiero entender) (?:\w+ ){0,2}(?:term|iul)\b/;
+const explicitAlternative = /\b(?:prefiro|prefiero|i prefer|please explain|explique|explica|quero entender|quiero entender|so|solo|only) (?:\w+ ){0,2}(?:term|iul)\b/;
 
 export function lifeVideoPath(userTurns: readonly string[]): LifeVideoPath {
   let path: LifeVideoPath = "education";
   for (const turn of userTurns) {
-    const text = normalized(turn).replace(/^[¿¡]/, "");
+    const text = normalized(turn).replace(/[^a-z0-9']+/g, " ").trim();
     if (stopSignals.some((pattern) => pattern.test(text))) return "stop";
     if (declineInsurance.test(text) && !explicitAlternative.test(text)) return "stop";
     if (declineBooking.test(text)) path = "education";
@@ -162,11 +168,20 @@ const actionClaims = [
   /\b(?:agendei|marquei|confirmei|enviei|transferi|agende|reserve|confirme|envie|i(?:'ve| have)? (?:already |just |now )?(?:booked|scheduled|sent|transferred|confirmed)|you(?:'re| are) (?:now )?(?:booked|scheduled))\b/,
   /\b(?:reuniao|horario|agendamento|cita|reunion|consulta|chamada|meeting|appointment|call|time slot) (?:(?:is|has been|foi|esta|quedo|ya|agora|ahora|now|already|just) ){0,4}(?:confirmad[ao]|agendad[ao]|marcad[ao]|reservad[ao]|confirmed|scheduled|booked)\b/,
 ];
-const rebookOffer = /\b(?:vamos (?:marcar|agendar)|posso (?:marcar|agendar)|podemos agendar|would you like to (?:schedule|book)|shall i (?:schedule|book)|le gustaria (?:agendar|reservar))\b/;
+const rebookOffer = /\b(?:(?:vou|vamos|posso|podemos) (?:marcar|agendar|reagendar|transferir|encaminhar)|(?:would you like (?:me )?to|shall i|i'll|i will|i can) (?:schedule|book|transfer|reschedule)|(?:le gustaria|voy a|puedo) (?:agendar|reservar|transferir|programar))\b/;
+
+const unsupportedHandoff = /\b(?:encaminhei|cadastrei|registrei|agente vai (?:retornar|te ligar|ligar|entrar em contato)|(?:a|an|the) agent will (?:call|contact|reach)|i(?:'ve| have)? (?:already |just )?(?:registered|forwarded)|el agente (?:le llamara|se comunicara)|he enviado|ya (?:registre|transferi))\b/;
+
+// Sem ações externas na apresentação de Mary, mesmo quando o pedido vem da pessoa.
+export function maryCoaching(language: BrainLanguage): string {
+  return language === "english"
+    ? "MARY. Keep this visit educational even if asked to book. No tools, calculations, contact capture, transfers or promises of follow-up. Introduce yourself as Mary, an AI assistant. After the greeting, listen first. For family protection, ask which expense has an end date. If cost is a concern, distinguish fees from keeping up payments in a tight month. For existing coverage, ask what would still need protection and suggest a licensed review before any change. If they need time or a family discussion, respect the pause. If uncertain, say so. For a quote or decision, help prepare one question for a licensed agent about renewal or how long the policy lasts with lower interest credits. End with their priorities and unresolved questions."
+    : "MARY. Mantenha esta conversa educativa mesmo se pedirem agenda. Sem ferramentas, cálculos, coleta de contato, transferências ou promessas de retorno. Identifique-se como Mary, assistente de IA. Após a saudação, escute. Para proteção familiar, pergunte qual despesa tem data para terminar. Diante de preço alto, diferencie encargos da dificuldade de pagar em meses apertados. Se já houver seguro, explore o que ainda precisa de proteção e sugira revisão com agente licenciado antes de mudar. Se precisar pensar ou falar em família, respeite a pausa. Admita dúvidas. Para cotação ou decisão, ajude a preparar uma pergunta ao agente licenciado sobre renovação ou duração da cobertura com juros menores. Termine resumindo prioridades e dúvidas abertas.";
+}
 
 export function unverifiedLifeAction(reply: string, path: LifeVideoPath): boolean {
   const text = normalized(reply);
-  return actionClaims.some((pattern) => pattern.test(text)) || (path === "education" && rebookOffer.test(text));
+  return actionClaims.some((pattern) => pattern.test(text)) || (path === "education" && (rebookOffer.test(text) || unsupportedHandoff.test(text)));
 }
 
 const EDUCATION_PT = [

@@ -1,5 +1,17 @@
 # Progresso de implementação
 
+## Mary, atendimento em vídeo em 2026-12-12
+
+Início de `LIFE-02` após `LIFE-01`. Base limpa em a78228e, nove verificações iniciais passaram. Escopo restrito à apresentação agendada, entrada individual e ensaio local da assistente de IA. Sem ativação externa.
+
+Pedido complementar durante a implementação amplia a interface para a jornada completa do portal, incluindo acesso, navegação, painel e telas públicas.
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-02` | Life | done | Mary, demonstração interativa, convite de uso único, sala privada, proteção por perfil e redesign responsivo | `LIFE-01` | [Operação, QA e capturas](docs/operations/MARY_VIDEO.md), [ADR-052](docs/adr/ADR-052-mary-life-appointments.md), D-V2-201. Chrome 17/17 público otimizado e 23/23 local. Regressão de 2501 testes Node e 84 Python. Lint, tipos, build, 73 contratos, 9 verificações e migrações 0001 a 0081 em PostgreSQL descartável. |
+
+Encerramento local. O ensaio mostra um retrato original e roteiro em português. O vídeo do cliente usa um canal separado, desligado por padrão. Sem deploy, migração hospedada, chamada com fornecedor, envio de convite a cliente ou aprovação comercial. O teste interno com a persona provisionada permanece pendente. A repetição isolada passou após recuperação do banco local e um timeout concorrente do subprocesso de voz.
+
 ## Auditoria do closer em 2026-12-12
 
 Fechamento local de `LIFE-01` após revisão. Ensaio educativo disponível na tela Testar. A admissão de clientes externos continua bloqueada. Sem fornecedores reais, publicação ou ingestão automática.

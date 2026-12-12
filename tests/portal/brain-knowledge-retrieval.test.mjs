@@ -98,15 +98,15 @@ test("UTF8 knowledge block is <=3800 bytes with Unicode and full citation identi
   const messages=[];await runBrainChatCompletion({agentName:"Synthetic agent",tenantName:"Synthetic tenant",surface:"chat",knowledgeMatches:rows,history:[],userMessage:"consulta"},{generate:async m=>{messages.push(...m);return {text:"Synthetic reply",model:"fake",usage:{inputTokens:1,outputTokens:1}};},logGenerationUsage:async()=>{}});
   assert.equal(messages.find(m=>m.content===block)?.role,"user");
 });
-async function invokeBrain({ video = { data: null, error: null }, search = {}, expectedMatches = 1 } = {}) {
+async function invokeBrain({ env = {}, name: agentName = "Synthetic", video = { data: null, error: null }, search = {}, expectedMatches = 1 } = {}) {
   const h=harness(search);const source=await readFile(new URL("../../apps/portal/src/app/api/brain/[agentId]/chat/completions/route.ts",import.meta.url),"utf8");
   const rpc = h.client.rpc;
   h.client.rpc = async (name, args) => name === "portal_resolve_agent_brain_config_service"
-    ? { data: { found: true, tenant_id: tenant, agent_id: agent, agent_name: "Synthetic", tenant_name: "Synthetic" }, error: null }
+    ? { data: { found: true, tenant_id: tenant, agent_id: agent, agent_name: agentName, tenant_name: "Synthetic" }, error: null }
     : rpc(name, args);
   const filters = [];
   h.client.from = (table) => ({
-    select(columns) { assert.equal(table, "agent_video_config"); assert.equal(columns, "language, closer_vertical"); return this; },
+    select(columns) { assert.equal(table, "agent_video_config"); assert.equal(columns, "language, closer_vertical, tavus_persona_id"); return this; },
     eq(key, value) { filters.push([key, value]); return this; },
     async maybeSingle() { if (video instanceof Error) throw video; return video; },
   });
@@ -128,7 +128,7 @@ async function invokeBrain({ video = { data: null, error: null }, search = {}, e
   ]);
   const events=[];
   const exports={};const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  new vm.Script(compiled).runInNewContext({exports,require(name){if(!mocks.has(name))throw Error(`unmocked ${name}`);return mocks.get(name);},process:{env:{OPENROUTER_API_KEY:"synthetic-only"}},Response,ReadableStream,TextEncoder,Map,Date,JSON,Error});
+  new vm.Script(compiled).runInNewContext({exports,require(name){if(!mocks.has(name))throw Error(`unmocked ${name}`);return mocks.get(name);},process:{env:{OPENROUTER_API_KEY:"synthetic-only",...env}},Response,ReadableStream,TextEncoder,Map,Date,JSON,Error});
   const result=await exports.POST(new Request("https://local.invalid",{headers:{authorization:"Bearer " + "a".repeat(64)}}),{params:Promise.resolve({agentId:agent})});
   assert.deepEqual(filters, [["tenant_id", tenant], ["agent_id", agent]]);
   return { h, result, events, traces, scheduled };
@@ -241,4 +241,18 @@ test("never-resolving PromiseLike fake degrades without requiring abort support"
   const h=harness({noKey:true});h.ports.readTimeoutMs=5;
   h.ports.client={rpc(){return new Promise(()=>{});}};
   assert.deepEqual(await h.run(),[]);assert.equal(h.embeddings(),0);
+});
+
+test("Mary remains pinned to her regulated profile while draining, without affecting another tenant", async () => {
+  const env = { MARY_VIDEO_TENANT_ID: tenant, MARY_VIDEO_AGENT_ID: agent, MARY_VIDEO_PERSONA_ID: "pfixture", MARY_VIDEO_ENABLED: "false" };
+  const data = { language: "portuguese", closer_vertical: "life_insurance_qualification", tavus_persona_id: "pfixture" };
+  const video = { data, error: null };
+  for (const drift of [null, { closer_vertical: "metodo_silva" }, { closer_vertical: "life_insurance_recruitment" }, { language: "english" }, { tavus_persona_id: "pother" }]) {
+    const { result, h } = await invokeBrain({ name: "Mary", env, video: { data: drift && { ...data, ...drift }, error: null } });
+    assert.equal(result.status, 503);
+    assert.equal(h.embeddings(), 0);
+  }
+  assert.equal((await invokeBrain({ env, video })).result.status, 503);
+  assert.equal((await invokeBrain({ env, video, name: "Mary" })).result.status, 200);
+  assert.equal((await invokeBrain({ env: { ...env, MARY_VIDEO_TENANT_ID: "different" } })).result.status, 200);
 });

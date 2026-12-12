@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { buildLifeDeck, LIFE_PRESENTATION, type LifeDeckLanguage } from "@/lib/presentation/life-deck";
+import { buildLifeDeck, LIFE_PRESENTATION, maryPresentation, type LifeDeckLanguage } from "@/lib/presentation/life-deck";
 import styles from "./life-rehearsal.module.css";
 
 const copy = {
@@ -48,12 +48,12 @@ const languages = [
 ] as const;
 const sections = ["life-open", "life-term", "life-iul", "life-compare", "life-next"];
 
-export function LifeRehearsal({ initialLanguage }: { initialLanguage: LifeDeckLanguage }) {
+export function LifeRehearsal({ initialLanguage, agentName, tenantName }: { initialLanguage: LifeDeckLanguage; agentName: string; tenantName: string }) {
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState(initialLanguage);
   const [current, setCurrent] = useState(0);
   const words = copy[language];
-  const { slides } = buildLifeDeck({ agentName: "Priscila", tenantName: "Axtro", language });
+  const { slides } = buildLifeDeck({ agentName, tenantName, language });
   const slide = slides[current]!;
   const chapter = sections.findLastIndex(id => slides.findIndex(s => s.id === id) <= current);
   const last = current === slides.length - 1;
@@ -61,7 +61,7 @@ export function LifeRehearsal({ initialLanguage }: { initialLanguage: LifeDeckLa
     <section className={styles.room} aria-labelledby="life-title">
       <div className={styles.header}>
         <div>
-          <span className={styles.eyebrow}>Priscila · Assistente de IA</span>
+          <span className={styles.eyebrow}>{agentName} · Assistente de IA</span>
           <h2 id="life-title">Term Life e IUL</h2>
           {!open && <p>Prepare a conversa agendada. Explore os slides e as dúvidas do cliente sem abrir a câmera ou iniciar uma chamada.</p>}
         </div>
@@ -70,6 +70,7 @@ export function LifeRehearsal({ initialLanguage }: { initialLanguage: LifeDeckLa
           {open ? words.exit : "Ensaiar apresentação"}
         </button>
       </div>
+      {!open && <a className={styles.link} href="/demo/mary">Ver a experiência do cliente com Mary</a>}
       {open && (
         <div lang={languages.find(([id]) => id === language)?.[1]}>
           <div className={styles.toolbar}>
@@ -99,7 +100,7 @@ export function LifeRehearsal({ initialLanguage }: { initialLanguage: LifeDeckLa
             ))}</ul>
             <aside className={styles.question}>
               <span className={styles.eyebrow}>{current === 0 ? words.prompt : words.cue}</span>
-              <p>{current === 0 ? LIFE_PRESENTATION[language].greeting : slide.note}</p>
+              <p>{current === 0 ? (agentName.trim().toLowerCase() === "mary" ? maryPresentation(language) : LIFE_PRESENTATION[language]).greeting : slide.note}</p>
             </aside>
           </article>
           <div className={styles.controls}>

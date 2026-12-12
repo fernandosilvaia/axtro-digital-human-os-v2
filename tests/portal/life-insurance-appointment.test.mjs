@@ -16,7 +16,7 @@ test("refusing insurance ends the pitch even if a product or appointment was men
 
 async function turn(userMessage, overrides = {}, generation = {}) {
   let system;
-  let tools;
+  let tools = [];
   const result = await runBrainChatCompletion({
     agentName: "Demo", tenantName: "Fixture", surface: "video", language: "english",
     closerVertical: "life_insurance_qualification", availableTools, knowledgeMatches: [], history: [], userMessage, ...overrides,
@@ -30,6 +30,56 @@ async function turn(userMessage, overrides = {}, generation = {}) {
   });
   return { system, tools, ...result };
 }
+
+for (const [spokenLanguage, request, promise, objection] of [
+  ["portuguese", "Quero agendar uma reunião", "Vou agendar a reunião", "meses apertados"],
+  ["english", "Can you book me with the agent?", "An agent will call you", "tight month"],
+  ["spanish", "¿Puede agendar una cita?", "El agente le llamará", "tight month"],
+]) {
+  const config = { agentName: "  MaRy ", language: spokenLanguage === "portuguese" ? "portuguese" : "english", spokenLanguage };
+  test(spokenLanguage + " Mary remains educational on explicit scheduling, without tools or a calculator", async () => {
+    const result = await turn(request, {
+      ...config, history: [user(request), user(TOOL_RESULT_PREFIX + " " + request)],
+      providerContext: request, perceptionContext: request, knowledgeMatches: [{ source_name: "Fixture", chunk_text: request }],
+    }, { text: promise });
+    assert.ok(result.system.includes("MARY."));
+    assert.ok(result.system.includes(objection));
+    assert.ok(Buffer.byteLength(result.system) < 10_000);
+    assert.match(result.system, /teach-back/);
+    assert.match(result.system, /underwriter/);
+    assert.doesNotMatch(result.system, /register_lead|propose_meeting_slots|confirm_meeting_slot|estimate_coverage_need|ensaio|rehearsal/i);
+    assert.deepEqual(result.tools, []);
+    assert.deepEqual(result.toolCalls, []);
+    assert.ok(result.guardrailFlags.includes("li_unverified_action"));
+    assert.notEqual(result.reply, promise);
+    if (spokenLanguage === "spanish") assert.match(result.system, /SPANISH/);
+    for (const name of availableTools) {
+      await assert.rejects(turn(request, config, { toolCalls: [{ id: "fake", name, argumentsJson: "{}" }] }), BrainToolCallUnusableError);
+    }
+  });
+}
+
+test("only exact Mary + insurance qualification + video selects her appointment policy", async () => {
+  for (const [config, expected] of [
+    [{ agentName: "Mary Jane" }, availableTools],
+    [{ agentName: "Mary", closerVertical: "life_insurance_recruitment" }, availableTools.slice(0, 3)],
+    [{ agentName: "Mary", closerVertical: "metodo_silva" }, availableTools.slice(0, 3)],
+    [{ agentName: "Mary", surface: "chat" }, []],
+  ]) {
+    const result = await turn("I want to schedule a meeting", config);
+    assert.doesNotMatch(result.system, /MARY\./);
+    assert.deepEqual(result.tools, expected);
+  }
+});
+
+test("the core protects Mary on a refusal beyond the provider's model input cut", async () => {
+  const stopped = await turn("a ".repeat(2500) + "Não me ligue mais", { agentName: "Mary" }, { text: "" });
+  assert.equal(stopped.system, undefined, "generation did not run");
+  assert.deepEqual(stopped.usage, { inputTokens: 0, outputTokens: 0 });
+  assert.deepEqual(stopped.guardrailFlags, ["li_declined"]);
+  assert.deepEqual(stopped.toolCalls, []);
+  assert.equal(stopped.reply, "Understood. We can stop here.");
+});
 
 for (const [spokenLanguage, opening, comparison, decline, falseClaim] of [
   ["portuguese", "Já estou na reunião.", "Quero comparar Term e IUL.", "Não me ligue mais", "Sua reunião está confirmada."],

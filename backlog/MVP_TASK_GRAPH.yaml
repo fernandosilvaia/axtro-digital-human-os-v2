@@ -31,8 +31,21 @@ milestones:
     exit_gate: QA-01
   Life:
     name: Scheduled life insurance presentation
-    exit_gate: LIFE-01
+    exit_gate: LIFE-02
 tasks:
+  - id: LIFE-02
+    milestone: Life
+    title: Mary, a customer-facing scheduled life insurance video closer
+    lane: quality
+    dependencies: [LIFE-01]
+    objective: Admit invited clients to a single guided insurance conversation and let visitors rehearse locally.
+    primary_files: [apps/portal/src/, apps/portal/e2e/, contracts/, scripts/generate_contract_types.py, scripts/validate_contracts.py, scripts/validate_database_contract.py, tests/database/supabase-schema-lineage.test.mjs, tests/ui/resource-delete-unavailability.test.mjs, tests/ui/portal-journey-status.test.mjs, scripts/supabase-portal-integration.mjs, apps/portal/public/assets/digital-human/mary.webp, packages/, tests/portal/, tests/python/test_contract_generation.py, database/supabase-only/0081_mary_video_invitations.sql, docs/adr/, docs/operations/, artifacts/qa-2026-12-12/, PROGRESS.md]
+    acceptance:
+      - Mary uses the regulated role, identifies herself as AI, respects stop and defers individual decisions
+      - appointment window, tenant, persona, one-time admission and visitor consent precede any spend
+      - separate local customer walkthrough, cancellation, tested failure and no provider calls in QA
+      - consistent, responsive visual design across public, authenticated and appointment screens
+    tests: [invitation authorization, conversation replay, browser journeys, regression suite]
   - id: LIFE-01
     milestone: Life
     title: Give scheduled clients a multilingual Term Life and IUL presentation

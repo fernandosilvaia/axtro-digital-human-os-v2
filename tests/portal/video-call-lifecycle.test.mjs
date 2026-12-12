@@ -8,6 +8,11 @@ const directory = new URL("../../apps/portal/src/app/(app)/agentes/[id]/testar/"
 const coverageNeed = await import("../../apps/portal/src/lib/insurance/coverage-need.ts");
 const tenantId = "019f0000-0000-7000-8000-000000000001";
 const agentId = "019f0000-0000-7000-8000-000000000002";
+const presenter = {local: false, session_id: "presenter-A"};
+const visitor = {local: false, session_id: "visitor-B"};
+function startTrack(call, track, participant = presenter, type = track.kind) {
+  call.emit("track-started", {track, participant, type});
+}
 const deck = { title: "Synthetic deck", slides: [{ kind: "cover", title: "One", bullets: [] }, {kind: "next", title: "Two", bullets: []}] };
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return {promise, resolve, reject}; };
 const flush = async () => { for (let index = 0; index < 24; index++) await Promise.resolve(); };
@@ -42,7 +47,7 @@ function harness(mode, options = {}) {
     if (options.createThrows) throw new Error("Synthetic create failure");
     if (options.strictRegistry && state.registry.size > 0) throw new Error("Duplicate DailyIframe instances are not allowed");
     const handlers = new Map();
-    const call = {handlers, messages: [], leaves: 0, destroys: 0,
+    const call = {handlers, messages: [], recipients: [], leaves: 0, destroys: 0,
       on: (name, handler) => {if (options.onThrows) throw new Error("Synthetic event subscription failure"); handlers.set(name, handler);},
       emit: (name, event = {}) => handlers.get(name)?.(event),
       join() { options.onJoin?.(call); return options.join?.promise ?? Promise.resolve(); },
@@ -53,7 +58,7 @@ function harness(mode, options = {}) {
         // daily-js 0.91: destroy() awaits leave() and only then frees the global registry entry.
         return (async () => { try { await (options.leave?.promise ?? Promise.resolve()); } catch { /* leave errors are swallowed */ } state.registry.delete(call); })();
       },
-      sendAppMessage(message) { call.messages.push(message); },
+      sendAppMessage(message, to) { call.messages.push(message); call.recipients.push(to); },
       participants: () => ({local: {tracks: options.localTracks}}),
       setLocalAudio(enabled) { state.logs.push(["local-audio", enabled]); options.onMute?.(call); },
       setLocalVideo(enabled) { state.logs.push(["local-video", enabled]); },
@@ -92,7 +97,7 @@ function harness(mode, options = {}) {
       if (name === "@/lib/runtime/tool-call-names") return {classifyToolCallName: (name) => name === "register_lead" ? "business_action" : name === "next_slide" ? "scene" : name === "estimate_coverage_need" ? "calculation" : "unknown"};
       if (name === "@/lib/insurance/coverage-need") return coverageNeed;
       if (name === "./coverage-estimate-card") return {CoverageEstimateCard: (props) => ({type: "coverage-estimate", props: {children: [`gap ${props.estimate.roundedGap}`, props.language]}})};
-      if (name === "./tool-call-dispatcher") return {dispatchToolCall(args) { state.dispatches.push(args); return options.tool?.promise ?? Promise.resolve({toolCallId: "tool", output: "Receipt confirmed", status: "success"}); }};
+      if (name === "./tool-call-dispatcher") return {dispatchToolCall(args) { state.dispatches.push(args); return options.tool?.promise ?? Promise.resolve({toolCallId: args.message.properties.tool_call_id, output: "Receipt confirmed", status: "success"}); }};
       if (name === "./call-lifecycle") return load("call-lifecycle.ts");
       throw new Error(`Unmocked module ${name}`);
     };
@@ -140,12 +145,13 @@ function harness(mode, options = {}) {
   render();
   return state;
 }
-function toolMessage(conversation = "conversation-1", name = "register_lead") { return {data: {message_type: "conversation", event_type: "conversation.tool_call", conversation_id: conversation, properties: {name, tool_call_id: "tool"}}}; }
+function toolMessage(conversation = "conversation-1", name = "register_lead", id = "tool") { return {fromId: presenter.session_id, data: {message_type: "conversation", event_type: "conversation.tool_call", conversation_id: conversation, properties: {name, tool_call_id: id}}}; }
+function present(call) { startTrack(call, {id: "camera", kind: "video"}); }
 
 for (const mode of ["video", "presentation"]) {
   test(`${mode}: early local video, remote video and audio bind after live refs mount, stopped tracks detach`, async () => {
     const tracks = [{id: "local", kind: "video"}, {id: "remote", kind: "video"}, {id: "audio", kind: "audio"}];
-    const h = harness(mode, {onJoin(call) { for (const track of tracks) call.emit("track-started", {track, participant: {local: track.id === "local"}}); }});
+    const h = harness(mode, {onJoin(call) { for (const track of tracks) startTrack(call, track, track.id === "local" ? {local: true} : presenter); }});
     await h.start();
     assert.equal(h.nodes.size, 3);
     assert.deepEqual([...h.nodes.values()].map((node) => node.srcObject.tracks[0].id).sort(), ["audio", "local", "remote"]);
@@ -159,20 +165,122 @@ for (const mode of ["video", "presentation"]) {
     const oldVideo = {id: "old-video", kind: "video"}, newVideo = {id: "new-video", kind: "video"};
     const oldAudio = {id: "old-audio", kind: "audio"}, newAudio = {id: "new-audio", kind: "audio"};
     const video = h.nodes.get("video:Vídeo de Synthetic agent"), audio = h.nodes.get("audio:audio");
-    call.emit("track-started", {track: oldVideo}); call.emit("track-started", {track: oldAudio});
+    startTrack(call, oldVideo); startTrack(call, oldAudio);
     assert.equal(video.srcObject.tracks[0], oldVideo); assert.equal(audio.srcObject.tracks[0], oldAudio);
-    call.emit("track-started", {track: newVideo}); call.emit("track-started", {track: newAudio});
+    startTrack(call, newVideo); startTrack(call, newAudio);
     call.emit("track-stopped", {track: oldVideo}); call.emit("track-stopped", {track: oldAudio});
     assert.equal(video.srcObject.tracks[0], newVideo); assert.equal(audio.srcObject.tracks[0], newAudio);
     call.emit("track-stopped", {track: newAudio}); assert.equal(audio.srcObject, null); h.unmount();
   });
+  test(`${mode}: one remote owner across media kinds, no anonymous tracks, no replacement by screen share`, async () => {
+    const h = harness(mode); await h.start(); const call = h.calls[0];
+    const video = h.nodes.get("video:Vídeo de Synthetic agent"), audio = h.nodes.get("audio:audio");
+    const mic = {id: "mic", kind: "audio"}, camera = {id: "camera", kind: "video"};
+    for (const participant of [null, {local: false}, {local: false, session_id: "*"}]) startTrack(call, mic, participant);
+    startTrack(call, camera, visitor, "screenVideo");
+    startTrack(call, {...mic, readyState: "ended"}, visitor);
+    call.emit("app-message", toolMessage());
+    assert.equal(h.dispatches.length, 0);
+    assert.equal(audio.srcObject, null); assert.equal(video.srcObject, null);
+    startTrack(call, mic);
+    startTrack(call, camera, visitor);
+    assert.equal(video.srcObject, null);
+    startTrack(call, camera);
+    const original = video.srcObject;
+    startTrack(call, camera);
+    startTrack(call, {...camera}, visitor);
+    startTrack(call, {...mic}, visitor);
+    startTrack(call, {...mic}, presenter, "screenAudio");
+    call.emit("participant-left", {participant: visitor});
+    assert.equal(video.srcObject, original); assert.equal(audio.srcObject.tracks[0], mic);
+    call.emit("track-stopped", {track: mic});
+    startTrack(call, {...mic}, visitor);
+    assert.equal(audio.srcObject, null);
+    startTrack(call, mic);
+    assert.equal(audio.srcObject.tracks[0], mic);
+    h.unmount();
+  });
+  test(`${mode}: 100 reused track ids do not let late starts or stops replace newer camera or microphone`, async () => {
+    const h = harness(mode); await h.start(); const call = h.calls[0];
+    for (const [kind, node] of [["audio", "audio:audio"], ["video", "video:Vídeo de Synthetic agent"]]) {
+      let current = {id: kind, kind};
+      startTrack(call, current);
+      for (let i = 0; i < 100; i++) {
+        const stale = current;
+        current = {...stale};
+        if (i % 2 === 0) call.emit("track-stopped", {track: stale});
+        startTrack(call, current);
+        startTrack(call, stale);
+        call.emit("track-stopped", {track: stale});
+        call.emit("track-stopped", {track: current, participant: visitor});
+        assert.equal(h.nodes.get(node).srcObject.tracks[0], current);
+      }
+      call.emit("track-stopped", {track: current});
+      assert.equal(h.nodes.get(node).srcObject, null);
+    }
+    h.unmount();
+  });
+  test(`${mode}: only the pinned sender can ask for an action and receive its result`, async () => {
+    const h = harness(mode, {onJoin: present}); await h.start(); const call = h.calls[0];
+    for (const fromId of [undefined, null, "*", visitor.session_id]) call.emit("app-message", {...toolMessage(), fromId});
+    for (const id of [1, {}, "", "a".repeat(201)]) call.emit("app-message", toolMessage("conversation-1", "register_lead", id));
+    assert.equal(h.dispatches.length, 0);
+    call.emit("app-message", toolMessage()); await h.settle();
+    assert.equal(h.dispatches.length, 1); assert.deepEqual(call.recipients, [presenter.session_id]);
+    h.unmount();
+  });
+  test(`${mode}: replay stays idempotent before and after receipt, overflow never becomes delayed work`, async () => {
+    const tool = deferred(), h = harness(mode, {tool, onJoin: present}); await h.start(); const call = h.calls[0];
+    for (let i = 0; i < 25; i++) call.emit("app-message", toolMessage());
+    const overflow = toolMessage("conversation-1", "register_lead", "other");
+    call.emit("app-message", overflow);
+    assert.equal(h.dispatches.length, 1); assert.equal(call.messages.length, 1);
+    assert.equal(call.messages[0].properties.tool_call_id, "other");
+    assert.equal(call.messages[0].properties.status, "error");
+    tool.resolve({toolCallId: "tool", status: "success", output: "Receipt confirmed"}); await h.settle();
+    call.emit("app-message", overflow); call.emit("app-message", toolMessage()); await h.settle();
+    assert.equal(h.dispatches.length, 1); assert.equal(call.messages.length, 2);
+    assert.equal(call.messages[1].properties.status, "success");
+    call.emit("app-message", toolMessage("conversation-1", "register_lead", "new")); await h.settle();
+    assert.equal(h.dispatches.length, 2);
+    assert.equal(call.messages[2].properties.status, "error", "a mismatched receipt must never confirm a new action");
+    h.unmount();
+  });
+  test(`${mode}: bounded ids never evict a completed action, and a fresh call owns a fresh limit`, async () => {
+    const h = harness(mode, {onJoin: present}); await h.start(); const call = h.calls[0];
+    call.emit("app-message", toolMessage()); await h.settle();
+    for (let i = 0; i < 100; i++) call.emit("app-message", toolMessage("conversation-1", "next_slide", `scene-${i}`));
+    call.emit("app-message", toolMessage()); await h.settle();
+    assert.equal(h.dispatches.length, 1); assert.equal(call.messages.length, 64);
+    assert.match(h.text(), /Limite de ações/);
+    h.click(/^Encerrar$/); await h.settle(); h.click(/^Nova/); await h.start();
+    h.calls[1].emit("app-message", toolMessage("conversation-2")); await h.settle();
+    assert.equal(h.dispatches.length, 2); assert.equal(h.calls[1].messages.length, 1);
+    h.unmount();
+  });
+  test(`${mode}: presenter departure disposes once, denies further dispatch and drops a late receipt`, async () => {
+    const tool = deferred(), h = harness(mode, {tool, onJoin: present}); await h.start(); const call = h.calls[0];
+    const video = h.nodes.get("video:Vídeo de Synthetic agent");
+    call.emit("app-message", toolMessage());
+    call.emit("participant-left", {participant: presenter});
+    assert.equal(video.srcObject, null);
+    call.emit("left-meeting");
+    startTrack(call, {kind: "video", id: "another-camera"}, visitor);
+    call.emit("app-message", toolMessage("conversation-1", "register_lead", "new"));
+    tool.resolve({toolCallId: "tool", output: "Late receipt", status: "success"}); await h.settle();
+    assert.equal(call.destroys, 1); assert.equal(call.leaves, 1); assert.equal(call.messages.length, 0);
+    assert.equal(h.dispatches.length, 1); assert.equal(h.stops.length, 0);
+    assert.ok(h.button(/^Tentar encerrar/));
+    assert.equal(h.stored.getItem(recoveryKey(tenantId, mode)), h.starts[0][1]);
+    h.unmount();
+  });
   test(`${mode}: current business tool result uses captured command and conversation`, async () => {
-    const h = harness(mode); await h.start(); h.calls[0].emit("app-message", toolMessage()); await h.settle();
+    const h = harness(mode, {onJoin: present}); await h.start(); h.calls[0].emit("app-message", toolMessage()); await h.settle();
     assert.equal(h.dispatches[0].agentId, agentId); assert.equal(h.dispatches[0].commandId, h.starts[0][1]); assert.equal(h.dispatches[0].mode, mode);
     assert.equal(h.calls[0].messages[0].conversation_id, "conversation-1"); assert.equal(h.calls[0].messages[0].properties.status, "success"); assert.equal(h.calls[0].messages[0].properties.tool_call_id, "tool"); h.unmount();
   });
   test(`${mode}: current captured call accepts an omitted conversation label and responds with its own identity`, async () => {
-    const h = harness(mode); await h.start();
+    const h = harness(mode, {onJoin: present}); await h.start();
     const message = toolMessage(); delete message.data.conversation_id;
     h.calls[0].emit("app-message", message); await h.settle();
     assert.equal(h.dispatches.length, 1); assert.equal(h.dispatches[0].agentId, agentId);
@@ -197,29 +305,29 @@ for (const mode of ["video", "presentation"]) {
     h.unmount();
   });
   test(`${mode}: old tool success and old events cannot reach a new call`, async () => {
-    const tool = deferred(), h = harness(mode, {tool}); await h.start();
+    const tool = deferred(), h = harness(mode, {tool, onJoin: present}); await h.start();
     const old = h.calls[0]; old.emit("app-message", toolMessage());
     h.click(/^Encerrar$/); await h.settle(); h.click(/^Nova/); await h.start();
     const current = h.calls[1];
     const currentTrack = {id: "current-B", kind: "video"};
-    current.emit("track-started", {track: currentTrack});
+    startTrack(current, currentTrack);
     const currentVideo = h.nodes.get("video:Vídeo de Synthetic agent");
     const streamB = currentVideo.srcObject;
     tool.resolve({toolCallId: "tool", output: "Old success", status: "success"}); await h.settle();
-    old.emit("left-meeting"); old.emit("app-message", toolMessage()); old.emit("track-started", {track: {id: "stale", kind: "video"}}); old.emit("track-stopped", {track: currentTrack});
+    old.emit("left-meeting"); old.emit("app-message", toolMessage()); startTrack(old, {id: "stale", kind: "video"}); old.emit("track-stopped", {track: currentTrack});
     assert.equal(currentVideo.srcObject, streamB); assert.equal(currentVideo.srcObject.tracks[0], currentTrack);
     assert.equal(current.messages.length, 0); assert.equal(old.messages.length, 0); assert.equal(h.dispatches.length, 1);
     assert.ok(h.button(/^Encerrar$/)); assert.equal(current.destroys, 0); h.unmount();
   });
   test(`${mode}: current tool rejection yields only an error, wrong conversation and scene do not execute`, async () => {
-    const tool = deferred(), h = harness(mode, {tool}); await h.start(); const call = h.calls[0];
+    const tool = deferred(), h = harness(mode, {tool, onJoin: present}); await h.start(); const call = h.calls[0];
     call.emit("app-message", toolMessage("other-conversation")); assert.equal(h.dispatches.length, 0);
-    call.emit("app-message", toolMessage("conversation-1", "next_slide")); assert.equal(h.dispatches.length, 0); assert.equal(call.messages[0].properties.status, "error");
+    call.emit("app-message", toolMessage("conversation-1", "next_slide", "scene")); assert.equal(h.dispatches.length, 0); assert.equal(call.messages[0].properties.status, "error");
     call.emit("app-message", toolMessage()); tool.reject(new Error("Synthetic transport failure")); await h.settle();
     assert.equal(call.messages[1].properties.status, "error"); assert.equal(call.messages[1].conversation_id, "conversation-1"); h.unmount();
   });
   test(`${mode}: stale tool rejection after unmount is handled and sends nothing`, async () => {
-    const tool = deferred(), h = harness(mode, {tool}); await h.start(); h.calls[0].emit("app-message", toolMessage());
+    const tool = deferred(), h = harness(mode, {tool, onJoin: present}); await h.start(); h.calls[0].emit("app-message", toolMessage());
     h.unmount(); tool.reject(new Error("Synthetic late rejection")); await flush(); assert.equal(h.calls[0].messages.length, 0);
   });
   test(`${mode}: unmount during pending start preserves recovery and never imports or joins`, async () => {
@@ -286,8 +394,8 @@ for (const mode of ["video", "presentation"]) {
     });
     await h.start();
     const call = h.calls[0];
-    for (const input of [mic, camera]) call.emit("track-started", {track: input, participant: {local: true}});
-    call.emit("track-started", {track: remote});
+    for (const input of [mic, camera]) startTrack(call, input, {local: true});
+    startTrack(call, remote);
     call.emit("app-message", toolMessage());
     const elements = [...h.nodes.values()];
     assert.ok(elements.some((node) => node.srcObject));
@@ -300,10 +408,10 @@ for (const mode of ["video", "presentation"]) {
     assert.equal(call.leaves, 1); assert.equal(call.destroys, 1);
     for (const kind of ["audio", "video"]) {
       const late = track(kind);
-      call.emit("track-started", {track: late, participant: {local: true}});
+      startTrack(call, late, {local: true});
       assert.equal(late.enabled, false); assert.equal(late.stops, 1);
       const incoming = track(kind);
-      call.emit("track-started", {track: incoming, participant: {local: false}});
+      startTrack(call, incoming);
       assert.equal(incoming.enabled, true); assert.equal(incoming.stops, 0);
     }
     call.emit("app-message", toolMessage());
@@ -436,7 +544,7 @@ for (const mode of ["video", "presentation"]) {
     await h.start();
     assert.equal(h.starts.length, 2); assert.equal(h.calls.length, 2);
     const currentTrack = {kind: "video", enabled: true, stops: 0, stop() { this.stops++; }};
-    for (const call of [h.calls[1], h.calls[0]]) call.emit("track-started", {track: currentTrack, participant: {local: true}});
+    for (const call of [h.calls[1], h.calls[0]]) startTrack(call, currentTrack, {local: true});
     assert.equal(currentTrack.enabled, true); assert.equal(currentTrack.stops, 0);
     assert.ok(h.button(/^Encerrar$/)); h.unmount();
   });
@@ -485,7 +593,7 @@ function findNode(node, predicate) {
 
 for (const mode of ["video", "presentation"]) {
   test(`${mode}: the coverage calculator runs in the browser, shows the breakdown and answers the persona`, async () => {
-    const h = harness(mode); await h.start();
+    const h = harness(mode, {onJoin: present}); await h.start();
     const message = toolMessage("conversation-1", "estimate_coverage_need");
     message.data.properties.arguments = JSON.stringify({ annualIncome: 50000, yearsOfIncome: 10, mortgageBalance: 200000, debts: 20000, existingCoverage: 100000 });
     h.calls[0].emit("app-message", message); await h.settle();
@@ -502,7 +610,7 @@ for (const mode of ["video", "presentation"]) {
     h.unmount();
   });
   test(`${mode}: invalid calculator arguments answer with an error and show nothing`, async () => {
-    const h = harness(mode); await h.start();
+    const h = harness(mode, {onJoin: present}); await h.start();
     const message = toolMessage("conversation-1", "estimate_coverage_need");
     message.data.properties.arguments = "{\"annualIncome\":-5}";
     h.calls[0].emit("app-message", message); await h.settle();

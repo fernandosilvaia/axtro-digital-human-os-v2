@@ -180,8 +180,10 @@ export function AppShell({ email, roleLabel, children }: AppShellProps) {
           >
             <IconMenu />
           </button>
-          <div style={{ flex: 1 }} />
-          <span className="badge badge-accent">{SITE_NAME}</span>
+          <span className="workspace-location">{NAV_ITEMS.find(({ href }) => pathname === href || pathname.startsWith(href + "/"))?.label ?? SITE_NAME}</span>
+          <a href="/demo/mary" className="workspace-preview">
+            <span className="mary-thumb" aria-hidden="true" />Conhecer Mary
+          </a>
         </header>
         <main id="conteudo" className="page">{children}</main>
       </div>

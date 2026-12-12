@@ -67,7 +67,7 @@ const hostedProfile = process.env.AXTRO_HARNESS_PROFILE === "hosted-without-gove
 // Ordem real de produção: o hospedado já tem 0060 a 0068 e a 0059 ainda vai entrar, depois
 // delas. O harness padrão sempre aplicou a 0059 antes da 0060, então esta ordem não era testada.
 const hostedOrder = process.env.AXTRO_HARNESS_PROFILE === "hosted-order";
-const HOSTED_PROFILE_SKIPPED_MIGRATIONS = new Set([59, 69, 70, 71, 72, 73, 75, 77, 78, 79, 80]);
+const HOSTED_PROFILE_SKIPPED_MIGRATIONS = new Set([59, 69, 70, 71, 72, 73, 75, 77, 78, 79, 80, 81]);
 
 // Capabilities que 0074 a 0076 entregam sem publicar e que a 0077 calcula do catálogo.
 const SCHEMA_PUBLICATION_CAPABILITIES = Object.freeze([
@@ -370,6 +370,10 @@ try {
     assertBillionCloserAdmissionsPhase(databaseUrl);
     assert.deepEqual(applySupabaseMigrations(databaseUrl, 80, 80), ["0080"]);
     assertBillingExemptionPhase(databaseUrl);
+    assert.deepEqual(applySupabaseMigrations(databaseUrl, 81, 81), ["0081"]);
+    assertSucceeded(runFile(databaseUrl, join(repositoryRoot, "tests", "portal", "mary-invitations.sql")),
+      "Mary one-time appointment, disclosure, channel receipt, isolation and stop");
+    await assertMaryInvitationRace(databaseUrl);
   } else {
     // Opção C do plano de integração: 0074 e 0076 sobre o schema hospedado (0058 mais 0060 a 0068,
     // sem a cadeia de governança) não mudam a versão publicada, então o portão atual segue verde.
@@ -381,10 +385,10 @@ try {
   assertMigrationReceiptLineage(databaseUrl, hostedProfile ? HOSTED_PROFILE_SKIPPED_MIGRATIONS : new Set());
 
   console.log(hostedOrder
-    ? "SUPABASE PORTAL INTEGRATION PASSED (hosted-order profile): 0059 applied after 0060-0068, then 0069-0080, same final contract"
+    ? "SUPABASE PORTAL INTEGRATION PASSED (hosted-order profile): 0059 applied after 0060-0068, then 0069-0081, same final contract"
     : hostedProfile
     ? "SUPABASE PORTAL INTEGRATION PASSED (hosted-without-governance profile): 0001-0058, 0060-0068, 0074 and 0076 over the hosted schema, published version unchanged"
-    : "SUPABASE PORTAL INTEGRATION PASSED: migrations 0001-0080 in contiguous order, immutable checksums, grants, RLS, transcripts, reservations, data governance and readiness capability");
+    : "SUPABASE PORTAL INTEGRATION PASSED: migrations 0001-0081 in contiguous order, immutable checksums, grants, RLS, transcripts, reservations, data governance and readiness capability");
 } catch (error) {
   primaryError = error;
   throw error;
@@ -650,6 +654,39 @@ async function assertHybridKnowledgePhase(databaseUrl) {
   console.log(`HYBRID SYNTHETIC RECALL PASSED: pgvector ${queryScalar(databaseUrl,"SELECT extversion FROM pg_extension WHERE extname='vector';")}, corpus=${fixtures.length+6}, lexical Recall@6=1/1, natural-question Recall@6=3/3, vector Recall@12=2/2, exclusions=5/5, RRF score=${lexical.matches[0].score}; fixture evidence only`);
 }
 
+async function assertMaryInvitationRace(databaseUrl) {
+  const tenant = "019f0000-0000-7000-8000-00000000fc01";
+  const agent = "019f0000-0000-7000-8000-00000000fc02";
+  const admin = "10000000-0000-4000-8000-00000000fc03";
+  const invitation = "019f0000-0000-7000-8000-00000000fc04";
+  assertSucceeded(runSql(databaseUrl, `
+    INSERT INTO auth.users(id,email) VALUES ('${admin}','mary-race@example.test');
+    INSERT INTO public.tenants(id,slug,legal_name,status,home_region,default_language,default_timezone)
+      VALUES ('${tenant}','mary-race','Test','active','local','pt','UTC');
+    INSERT INTO public.user_tenant_memberships(user_id,tenant_id,actor_id,role)
+      VALUES ('${admin}','${tenant}','019f0000-0000-7000-8000-00000000fc05','tenant_admin');
+    INSERT INTO public.agents(tenant_id,id,name,role_type,status,disclosure_profile_id)
+      VALUES ('${tenant}','${agent}','Mary','sales','active','default');
+    INSERT INTO public.agent_video_config(tenant_id,agent_id,tavus_persona_id,language,closer_vertical)
+      VALUES ('${tenant}','${agent}','maryqa002','portuguese','life_insurance_qualification');
+    INSERT INTO public.agent_brain_config(tenant_id,agent_id,secret_hash)
+      VALUES ('${tenant}','${agent}',app.sha256_text('mary-race-fixture'));
+  `), "Mary isolated race fixture");
+  assert.equal(queryScalar(databaseUrl, asRoleSql("authenticated", admin,
+    `SELECT public.mary_issue_invitation('${invitation}','${agent}',repeat('1',64),now());`)), "t");
+  const results = await runConcurrentSqlBehindBarrier(databaseUrl, [2,3].map((n) => ({
+    lockId: 81000 + n,
+    sql: asRoleSql("service_role", null, `
+      SELECT jsonb_build_object('winner',public.mary_claim_invitation_service(
+        repeat('1',64),repeat('${n}',64),repeat('4',64),'${tenant}','${agent}','maryqa002') IS NOT NULL);`),
+  })), "mary-concurrent-claims");
+  results.forEach((result) => assertSucceeded(result, "concurrent Mary claim"));
+  assert.equal(results.filter(({stdout}) => parseLastJson(stdout).winner).length, 1, "one invitation, one consumer");
+  const capabilities = queryJson(databaseUrl, asRoleSql("service_role", null, "SELECT public.portal_schema_capabilities_service();"));
+  assert.equal(capabilities.version, 77);
+  assert.deepEqual(readinessGateCapabilityNames().filter((name) => capabilities[name] !== true), [], "0081 preserves readiness");
+}
+
 function migrationChecksum(filename) {
   return createHash("sha256")
     .update(readFileSync(join(supabaseMigrationDirectory, filename)))
@@ -660,11 +697,11 @@ function supabaseMigrationInventory() {
   const migrations = readdirSync(supabaseMigrationDirectory)
     .filter((name) => /^\d{4}_.+\.sql$/.test(name))
     .sort();
-  assert.equal(migrations.length, 80, "the harness must cover every Supabase-only migration through 0080");
+  assert.equal(migrations.length, 81, "the harness must cover every Supabase-only migration through 0081");
   assert.deepEqual(
     migrations.map((migration) => Number(migration.slice(0, 4))),
-    Array.from({ length: 80 }, (_, index) => index + 1),
-    "Supabase-only migration versions must be contiguous and unique from 0001 through 0080",
+    Array.from({ length: 81 }, (_, index) => index + 1),
+    "Supabase-only migration versions must be contiguous and unique from 0001 through 0081",
   );
   assert.equal(migrations[48], "0049_portal_text_preview_admission.sql");
   assert.equal(migrations[49], "0050_meeting_terminal_notification_claim.sql");
@@ -691,6 +728,7 @@ function supabaseMigrationInventory() {
   assert.equal(migrations[77], "0078_business_action_grants_capability_repair.sql");
   assert.equal(migrations[78], "0079_billion_closer_admissions.sql");
   assert.equal(migrations[79], "0080_billing_exemption_for_internal_tenants.sql");
+  assert.equal(migrations[80], "0081_mary_video_invitations.sql");
   assert.equal(migrationChecksum(migrations[48]), "79b24e7fdc768a30b02d3596b71799fae484043e37561ddfcd435f46076b3100");
   assert.equal(migrationChecksum(migrations[49]), "262e033328175f704f8cfef1cafdcb0a2ef9b9aac7e4cc86f2b33890044c7224");
   return migrations;

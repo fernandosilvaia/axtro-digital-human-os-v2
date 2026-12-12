@@ -14,6 +14,8 @@ import { CustomBrain } from "./custom-brain";
 import { ExternalMeeting } from "./external-meeting";
 import { MeetingSessions } from "./meeting-sessions";
 import { PresentationRoom } from "./presentation-room";
+import { MaryInvite } from "./mary-invite";
+import { maryConfig } from "@/lib/closers/mary-policy";
 import { LifeRehearsal } from "./life-rehearsal";
 import { PreviewChat } from "./preview-chat";
 import { VideoCall } from "./video-call";
@@ -47,12 +49,21 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
   // Fake mode simulates the deck, but a regular video call still uses Tavus
   // if configured. Never label the latter as a simulation.
   const simulatedDeck = fakeProvidersEnabled();
-  const hasVideoProvider = Boolean(process.env.TAVUS_API_KEY?.trim());
+  const providerConfigured = Boolean(process.env.TAVUS_API_KEY?.trim());
   const timeZone = overview.tenant?.default_timezone ?? "America/New_York";
   // Status do cerebro e a URL que a persona precisa chamar. `fetchAgentBrainStatus`
   // ja degrada para "nao configurado" em qualquer falha, entao nunca derruba a pagina.
   const brainStatus = await fetchAgentBrainStatus(agent.id);
   const videoConfigStatus = await fetchAgentVideoConfigStatus(agent.id);
+  const life = videoConfigStatus.closerVertical === "life_insurance_qualification";
+  const mary = agent.name.trim().toLowerCase() === "mary";
+  const config = maryConfig(process.env);
+  const inviteReady = config !== null && config.agentId === agent.id && config.tenantId === tenantId
+    && config.personaId === videoConfigStatus.personaId && videoConfigStatus.language === "portuguese"
+    && agent.name === "Mary" && agent.status === "active" && life && brainStatus.enabled === true;
+  const insurance = life || videoConfigStatus.closerVertical === "life_insurance_recruitment";
+  const hasVideoProvider = providerConfigured && (!insurance ||
+    (!simulatedDeck && Boolean(videoConfigStatus.personaId) && brainStatus.enabled === true));
   const estimateLanguage = videoConfigStatus.language === "english" || videoConfigStatus.language === "spanish"
     ? videoConfigStatus.language
     : "portuguese";
@@ -90,9 +101,19 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
           A IA deve se identificar no início da conversa. A entrada em reuniões externas está indisponível.
         </p>
       </header>
-      {(videoConfigStatus.closerVertical === "life_insurance_qualification" || simulatedDeck) && (
-        <LifeRehearsal initialLanguage={estimateLanguage} />
+      {mary && overview.role === "tenant_admin" && <MaryInvite agentId={agent.id} ready={inviteReady} />}
+      {(life || simulatedDeck) && (
+        <LifeRehearsal initialLanguage={estimateLanguage} agentName={life ? agent.name : "Mary"} tenantName={overview.tenant.legal_name} />
       )}
+      <nav className="test-navigation" aria-label="Seções de teste">
+        <a href="#video">Vídeo e apresentação</a><a href="#perfil">Persona e treinamento</a>
+        <a href="#reunioes">Reuniões</a><a href="#texto">Conversa por texto</a>
+      </nav>
+      <section className="test-group" id="video" aria-label="Testes em vídeo">
+        <PresentationRoom tenantId={tenantId} agentId={agent.id} agentName={agent.name} estimateLanguage={estimateLanguage} />
+        <VideoCall tenantId={tenantId} agentId={agent.id} agentName={agent.name} estimateLanguage={estimateLanguage} />
+      </section>
+      <section className="test-group" id="perfil" aria-label="Perfil do agente">
       <VideoConfig
         agentId={agent.id}
         status={videoConfigStatus}
@@ -105,13 +126,15 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
         isAdmin={overview.role === "tenant_admin"}
         brainUrl={brainUrl}
       />
+      </section>
+      <section className="test-group" id="reunioes" aria-label="Agenda e reuniões">
       <ExternalMeeting agentId={agent.id} agentName={agent.name} timeZone={timeZone} />
       <MeetingSessions agentId={agent.id} timeZone={timeZone} />
-      <PresentationRoom tenantId={tenantId} agentId={agent.id} agentName={agent.name} estimateLanguage={estimateLanguage} />
-      <VideoCall tenantId={tenantId} agentId={agent.id} agentName={agent.name} estimateLanguage={estimateLanguage} />
-      <div style={{ height: 16 }} />
+      </section>
+      <section className="test-group" id="texto" aria-label="Teste por texto">
       <PreviewChat agentId={agent.id} agentName={agent.name} />
-      {overview.role === "tenant_admin" && (
+      </section>
+      {overview.role === "tenant_admin" && !insurance && (
         simulatedDeck
           ? <ClosingProposal agentId={agent.id} agentName={agent.name} />
           : <p className="workspace-section-lead">O envio de propostas por esta tela está indisponível.</p>

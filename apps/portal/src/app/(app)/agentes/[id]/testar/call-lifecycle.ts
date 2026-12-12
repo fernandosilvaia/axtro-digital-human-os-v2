@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DailyCall as DailyClient } from "@daily-co/daily-js";
+import type { DailyCall as DailyClient, DailyEventObjectAppMessage, DailyEventObjectParticipantLeft, DailyEventObjectTrack } from "@daily-co/daily-js";
 import type { PortalVideoStartEffect } from "@axtro/contracts-ts";
 import { isTrustedTavusConversationUrl } from "@axtro/provider-tavus";
 import type { VideoChannelConsent } from "@/lib/actions/video-conversation";
@@ -39,8 +39,15 @@ type Attempt = {
   stopInFlight?: boolean;
   stopAccepted?: boolean;
   restored?: boolean;
+  presenterSession?: string;
+  seenTools?: Set<string>;
+  businessPending?: boolean;
   tracks: Partial<Record<Slot, MediaStreamTrack>>;
 };
+// Never evict an id and accidentally authorize a late replay in the same call.
+const MAX_TOOL_IDS = 64;
+const TOOL_ID = /^[A-Za-z0-9_.:-]{1,200}$/;
+const REMOTE_SESSION = /^[A-Za-z0-9_-]{1,128}$/;
 const STORAGE_ERROR = "Não foi possível preservar a intenção desta chamada nesta aba. Permita o armazenamento da sessão e recarregue a página.";
 const STOP_ERROR = "Não foi possível confirmar o encerramento agora. Tente novamente. Se persistir, solicite reconciliação ao suporte.";
 const COMMAND_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -163,6 +170,7 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
     const call = attempt.call;
     if (call) stopCapture(call, attempt.tracks);
     attempt.tracks = {};
+    attempt.seenTools?.clear();
     if (attemptRef.current === attempt) {
       for (const element of Object.values(elements.current)) {
         if (!element) continue;
@@ -214,6 +222,7 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
     setStopping(false);
     setError(null);
     setProviderStopConfirmed(false);
+    setCoverageEstimate(null);
     try {
       if (!tenantId || !agentId) throw new Error(STORAGE_ERROR);
       const storage = window.sessionStorage;
@@ -267,10 +276,10 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
   }, [agentId, current, dispose, finishAcceptedStop, key, tenantId]);
 
   const sendToolResult = useCallback((attempt: Attempt, call: DailyCall, toolCallId: string, output: string, status: string) => {
-    if (!currentCall(attempt, call) || !attempt.conversationId) return;
+    if (!currentCall(attempt, call) || !attempt.conversationId || !attempt.presenterSession) return;
     try {
       call.sendAppMessage({ message_type: "conversation", event_type: "conversation.tool_result", conversation_id: attempt.conversationId,
-        properties: { tool_call_id: toolCallId, output, status } }, "*");
+        properties: { tool_call_id: toolCallId, output, status } }, attempt.presenterSession);
     } catch {
       if (currentCall(attempt, call)) setError("Não foi possível entregar a resposta da ação nesta chamada.");
     }
@@ -282,8 +291,16 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
     // command still identify the session. A supplied label must agree.
     if (message.conversation_id !== undefined && message.conversation_id !== attempt.conversationId) return;
     const toolCallId = message.properties?.tool_call_id;
-    if (!toolCallId) return;
+    if (typeof toolCallId !== "string" || !TOOL_ID.test(toolCallId)) return;
     const category = classifyToolCallName(message.properties?.name ?? "");
+    if (category === "unknown") return;
+    const seen = attempt.seenTools ??= new Set<string>();
+    if (seen.has(toolCallId)) return;
+    if (seen.size >= MAX_TOOL_IDS) {
+      setError("Limite de ações desta chamada atingido. Continue a conversa sem novas ações.");
+      return;
+    }
+    seen.add(toolCallId);
     if (category === "scene") {
       sendToolResult(attempt, call, toolCallId, "Comando de cena recusado: não há manifesto, geração e recibo validados pelo servidor.", "error");
     } else if (category === "calculation") {
@@ -292,13 +309,23 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
       if (estimate.outcome === "estimated") setCoverageEstimate(estimate);
       sendToolResult(attempt, call, toolCallId, coverageNeedToolOutput(estimate), estimate.outcome === "estimated" ? "success" : "error");
     } else if (category === "business_action") {
+      // One outstanding request and no deferred payloads. A queued side effect
+      // could otherwise execute after the client changes their mind or exits.
+      if (attempt.businessPending) {
+        sendToolResult(attempt, call, toolCallId, "Outra ação ainda está em andamento. Esta solicitação foi recusada.", "error");
+        return;
+      }
+      attempt.businessPending = true;
       void (async () => {
         try {
           const result = await dispatchToolCall({ agentId, commandId: attempt.commandId, mode, message });
-          if (result && currentCall(attempt, call)) sendToolResult(attempt, call, result.toolCallId, result.output, result.status);
+          if (result?.toolCallId !== toolCallId) throw new Error("Mismatched action result");
+          sendToolResult(attempt, call, toolCallId, result.output, result.status);
         } catch {
           // Failure cannot become a success receipt, and cannot reach a later call.
           if (currentCall(attempt, call)) sendToolResult(attempt, call, toolCallId, "Não foi possível confirmar o resultado desta ação. Consulte o histórico antes de repetir.", "error");
+        } finally {
+          attempt.businessPending = false;
         }
       })();
     }
@@ -376,8 +403,12 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
         const DailyIframe = (await import("@daily-co/daily-js")).default;
         if (!current(attempt)) return;
         const call = DailyIframe.createCallObject() as unknown as DailyCall;
+        // A muted track may become playable again. Once a different instance
+        // takes its place, even a delayed start from the old one is stale.
+        const generations = new WeakMap<MediaStreamTrack, number>();
+        const latest = {audio: 0, video: 0};
         attempt.call = call;
-        call.on("track-started", ((event: { participant?: { local?: boolean }; track?: MediaStreamTrack }) => {
+        call.on("track-started", ((event: DailyEventObjectTrack) => {
           if (!event.track) return;
           if (!currentCall(attempt, call)) {
             const owner = trackOwners.get(event.track);
@@ -386,32 +417,54 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
             }
             return;
           }
-          trackOwners.set(event.track, call);
-          const slot = event.track.kind === "video" ? (event.participant?.local ? "localVideo" : "remoteVideo")
-            : event.track.kind === "audio" ? (event.participant?.local ? "localAudio" : "remoteAudio") : null;
-          if (!slot) return;
-          attempt.tracks[slot] = event.track;
+          const { participant, track, type } = event;
+          if (!participant || typeof participant.local !== "boolean" || track.readyState === "ended") return;
+          if ((type !== "video" && type !== "audio") || type !== track.kind) return;
+          if (!participant.local) {
+            // Pin both media kinds to the first remote camera/mic source. This
+            // is session continuity, not an identity assertion or tool grant.
+            const session = participant.session_id;
+            if (typeof session !== "string" || !REMOTE_SESSION.test(session)) return;
+            attempt.presenterSession ??= session;
+            if (attempt.presenterSession !== session) return;
+            const generation = generations.get(track);
+            if (generation === undefined) generations.set(track, ++latest[type]);
+            else if (generation !== latest[type]) return;
+          }
+          const slot = type === "video" ? (participant.local ? "localVideo" : "remoteVideo")
+            : (participant.local ? "localAudio" : "remoteAudio");
+          if (attempt.tracks[slot] === track) return;
+          trackOwners.set(track, call);
+          attempt.tracks[slot] = track;
           if (slot !== "localAudio") bind(slot, elements.current[slot] ?? null);
         }) as never);
-        call.on("track-stopped", ((event: { track?: MediaStreamTrack }) => {
+        call.on("track-stopped", ((event: DailyEventObjectTrack) => {
           if (!currentCall(attempt, call) || !event.track) return;
+          if (event.participant?.local === false && event.participant.session_id !== attempt.presenterSession) return;
           for (const slot of Object.keys(attempt.tracks) as Slot[]) {
-            if (attempt.tracks[slot] === event.track || attempt.tracks[slot]?.id === event.track.id) {
+            // Daily can reuse a track id across replacements. The event points
+            // at the exact MediaStreamTrack instance that stopped.
+            if (attempt.tracks[slot] === event.track) {
               delete attempt.tracks[slot];
               bind(slot, elements.current[slot] ?? null);
             }
           }
         }) as never);
-        call.on("app-message", ((event: { data?: ToolCallMessage }) => {
+        call.on("app-message", ((event: DailyEventObjectAppMessage<ToolCallMessage>) => {
+          if (!attempt.presenterSession || event.fromId !== attempt.presenterSession) return;
           const data = event.data;
           if (data?.message_type === "conversation" && data.event_type === "conversation.tool_call") handleTool(attempt, call, data);
         }) as never);
-        call.on("left-meeting", (() => {
+        const disconnect = () => {
           if (!currentCall(attempt, call)) return;
           dispose(attempt);
           setPhase("recovery");
           setError("A sala foi desconectada nesta tela. Confirme o pedido de encerramento para liberar uma nova chamada.");
+        };
+        call.on("participant-left", ((event: DailyEventObjectParticipantLeft) => {
+          if (attempt.presenterSession && event.participant?.session_id === attempt.presenterSession) disconnect();
         }) as never);
+        call.on("left-meeting", disconnect);
         await withDeadline(call.join({ url: result.url }), JOIN_TIMEOUT_MS);
         if (currentCall(attempt, call)) setPhase("live");
         else dispose(attempt);

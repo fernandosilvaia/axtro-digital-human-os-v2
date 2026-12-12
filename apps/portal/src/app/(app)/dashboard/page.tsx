@@ -144,10 +144,9 @@ export default async function DashboardPage() {
     <>
       <header className="workspace-hero">
         <div>
-          <span className="workspace-eyebrow">Central de operação / conversas</span>
           <h1>Central da sua operação de conversa.</h1>
           <p>
-            {tenant ? tenant.legal_name : "Sua conta"} <span className="workspace-divider">/</span> contexto, presença e histórico em um só lugar
+            {tenant ? tenant.legal_name : "Sua conta"} <span className="workspace-divider">/</span> Resumo da conta
           </p>
         </div>
         {tenant && (
@@ -157,6 +156,35 @@ export default async function DashboardPage() {
           </div>
         )}
       </header>
+
+      <section className="card workspace-readiness" aria-labelledby="prontidao-operacional">
+        <div className="workspace-readiness-top">
+          <div>
+            <span className="metric-label">Próximo melhor passo</span>
+            <h2 id="prontidao-operacional">{nextAction.state === "unknown" ? "Verifique o progresso" : nextAction.next}</h2>
+            <p className="workspace-section-lead">
+              {nextActionDescription}
+            </p>
+          </div>
+          {nextAction.state === "unknown" ? (
+            <a className="btn btn-primary btn-small" href="/dashboard">Atualizar dados</a>
+          ) : (
+            <a className="btn btn-primary btn-small" href={nextAction.href}>{nextAction.action}</a>
+          )}
+        </div>
+        <div className="workspace-readiness-meter" role="progressbar" aria-label="Prontidão operacional confirmada" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readinessPercent} aria-valuetext={readinessSummary}>
+          <span style={{ width: `${readinessPercent}%` }} />
+        </div>
+        <div className="workspace-readiness-steps">
+          {readiness.map((item) => (
+            <div key={item.label} className={`workspace-readiness-step${item.state === "done" ? " is-done" : ""}${item.state === "unknown" ? " is-unknown" : ""}`}>
+              <span className="workspace-readiness-icon" aria-hidden="true">{item.state === "done" ? "✓" : item.state === "unknown" ? "?" : "○"}</span>
+              <span>{item.label}</span>
+            </div>
+          ))}
+          <span className="workspace-readiness-count">{readinessSummary}</span>
+        </div>
+      </section>
 
       <div className="grid grid-4 workspace-metrics" style={{ marginBottom: 24 }}>
         {METRICS.map((metric) => (
@@ -226,35 +254,6 @@ export default async function DashboardPage() {
           </p>
         </section>
       )}
-
-      <section className="card workspace-readiness" aria-labelledby="prontidao-operacional">
-        <div className="workspace-readiness-top">
-          <div>
-            <span className="metric-label">Próximo melhor passo</span>
-            <h2 id="prontidao-operacional">{nextAction.state === "unknown" ? "Verifique o progresso" : nextAction.next}</h2>
-            <p className="workspace-section-lead">
-              {nextActionDescription}
-            </p>
-          </div>
-          {nextAction.state === "unknown" ? (
-            <a className="btn btn-primary btn-small" href="/dashboard">Atualizar dados</a>
-          ) : (
-            <a className="btn btn-primary btn-small" href={nextAction.href}>{nextAction.action}</a>
-          )}
-        </div>
-        <div className="workspace-readiness-meter" role="progressbar" aria-label="Prontidão operacional confirmada" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readinessPercent} aria-valuetext={readinessSummary}>
-          <span style={{ width: `${readinessPercent}%` }} />
-        </div>
-        <div className="workspace-readiness-steps">
-          {readiness.map((item) => (
-            <div key={item.label} className={`workspace-readiness-step${item.state === "done" ? " is-done" : ""}${item.state === "unknown" ? " is-unknown" : ""}`}>
-              <span className="workspace-readiness-icon" aria-hidden="true">{item.state === "done" ? "✓" : item.state === "unknown" ? "?" : "○"}</span>
-              <span>{item.label}</span>
-            </div>
-          ))}
-          <span className="workspace-readiness-count">{readinessSummary}</span>
-        </div>
-      </section>
 
       <div className="workspace-grid">
         <section className="card workspace-primary" aria-labelledby="proximos-passos">

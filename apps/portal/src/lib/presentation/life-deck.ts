@@ -16,17 +16,32 @@ function slide(topic: Topic, title: string, subtitle: string, bullets: [string, 
 export const LIFE_PRESENTATION = {
   portuguese: {
     greeting: "Olá, sou uma assistente de IA. Posso explicar seguros de vida e você pode parar quando quiser. Prefere falar de Term Life, de IUL ou comparar os dois?",
-    context: "Apresentação educativa de seguro de vida. A pessoa já está nesta conversa. Sem novo agendamento por padrão. Slides manuais. Uma pergunta por vez. Term Life tem prazo e a renovação pode custar mais. No IUL o piso de juros não impede queda do saldo após custos ou perda de cobertura. Ilustrações incluem hipóteses. Opções pessoais e cotações ficam com um agente licenciado. Sem promessas de aprovação, retorno ou cobertura.",
+    context: "Apresentação educativa de seguro de vida. A pessoa já está nesta conversa. Sem novo agendamento por padrão. Uma pergunta por vez. Term Life tem prazo e a renovação pode custar mais. No IUL o piso de juros não impede queda do saldo após custos ou perda de cobertura. Ilustrações incluem hipóteses. Opções pessoais e cotações ficam com um agente licenciado. Sem promessas de aprovação, retorno ou cobertura.",
   },
   english: {
     greeting: "Hi, I’m an AI assistant. I can explain life insurance, and we can stop at any time. Would you like to discuss Term Life, IUL or compare both?",
-    context: "Educational life insurance presentation. The participant is here for this conversation. No new appointment by default. Manual slides. One question at a time. Term Life ends after a set period and renewal may cost more. With IUL, a crediting floor does not prevent charges from reducing cash value or a policy from lapsing. Illustrations include assumptions. Personal options and quotes require a licensed agent. No promises of approval, returns or coverage.",
+    context: "Educational life insurance presentation. The participant is here for this conversation. No new appointment by default. One question at a time. Term Life ends after a set period and renewal may cost more. With IUL, a crediting floor does not prevent charges from reducing cash value or a policy from lapsing. Illustrations include assumptions. Personal options and quotes require a licensed agent. No promises of approval, returns or coverage.",
   },
   spanish: {
     greeting: "Hola, soy una asistente de IA. Puedo explicar los seguros de vida y podemos parar cuando quiera. ¿Prefiere hablar de Term Life, de IUL o comparar ambos?",
-    context: "Presentación educativa de seguros de vida. La persona ya está en esta conversación. Sin nueva cita por defecto. Diapositivas manuales. Una pregunta a la vez. Term Life tiene un plazo y renovar puede costar más. En IUL, el mínimo de acreditación no evita que los cargos reduzcan el saldo o que la póliza caduque. Las ilustraciones incluyen supuestos. Las opciones personales y cotizaciones corresponden a un agente con licencia. Sin promesas de aprobación, rendimiento o cobertura.",
+    context: "Presentación educativa de seguros de vida. La persona ya está en esta conversación. Sin nueva cita por defecto. Una pregunta a la vez. Term Life tiene un plazo y renovar puede costar más. En IUL, el mínimo de acreditación no evita que los cargos reduzcan el saldo o que la póliza caduque. Las ilustraciones incluyen supuestos. Las opciones personales y cotizaciones corresponden a un agente con licencia. Sin promesas de aprobación, rendimiento o cobertura.",
   },
 } as const;
+
+// Identidade da apresentação agendada. O perfil nunca imita uma pessoa real.
+export function maryPresentation(language: LifeDeckLanguage) {
+  const greeting = {
+    portuguese: "Oi, eu sou a Mary, assistente de IA. Obrigada por reservar esse tempo. Você pode parar quando quiser. O que gostaria de entender sobre a proteção da sua família?",
+    english: "Hi, I’m Mary, an AI assistant. Thanks for making time. We can stop whenever you like. What would you like to understand about protecting your family?",
+    spanish: "Hola, soy Mary, una asistente de IA. Gracias por su tiempo. Puede parar cuando quiera. ¿Qué le gustaría entender sobre la protección de su familia?",
+  }[language];
+  const style = {
+    portuguese: "Mary, faça uma pergunta de cada vez e ouça. Reflita o objetivo antes de explicar. Se houver objeção de preço, pergunte se a dúvida é manter os pagamentos ou entender o custo. Resuma dúvidas para levar a um agente licenciado. Não solicite dados de contato, médicos ou bancários. Respeite imediatamente uma recusa.",
+    english: "Mary, ask one question at a time and listen. Reflect the goal first. If cost comes up, distinguish affordability from how the charges work. Recap questions for a licensed agent. Never request contact, medical or financial account details. Honor a refusal immediately.",
+    spanish: "Mary, haga una pregunta a la vez y escuche. Resuma el objetivo. Si surge el precio, aclare si la duda es sobre mantener los pagos o entender los cargos. Resuma preguntas para un agente con licencia. No pida datos de contacto, médicos o bancarios. Respete de inmediato cualquier negativa.",
+  }[language];
+  return { greeting, context: LIFE_PRESENTATION[language].context + " " + style };
+}
 
 // Conteúdo educativo dos EUA. Referências de consumo em TDI Life Insurance
 // Guide, NCUA Typical Life Insurance e NAIC Life Insurance Illustrations.

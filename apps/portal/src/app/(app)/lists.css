@@ -1,0 +1,195 @@
+/* A largura útil varia com a barra lateral e com os cartões da conta. */
+.records-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.records-heading h1 { margin: 0; }
+.records-heading p, .records-empty p {
+  color: var(--text-muted);
+  margin: 8px 0 0;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.records-heading .btn span { font-size: 1.2rem; line-height: 1; }
+.records-empty {
+  padding: clamp(26px, 5vw, 64px) 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 0%, #ff94800b, transparent 66%), var(--surface);
+  text-align: center;
+}
+.records-empty svg { color: #ff9480; margin-bottom: 12px; }
+.records-empty h2 { font-size: 1.2rem; margin: 0; text-wrap: balance; }
+.records-empty p { max-width: 46ch; margin-inline: auto; }
+.records-empty .btn { margin-top: 22px; }
+.record-notice { margin: 16px 0; color: var(--text-muted); font-size: .85rem; }
+.record-create { margin-top: 20px; }
+.record-create, .record-create h3, .account-settings h2 { scroll-margin-top: 100px; }
+.record-create:target { border-color: #ff9480; }
+
+.records { container: records / inline-size; min-width: 0; }
+.records table.data {
+  border-spacing: 0;
+  border-collapse: separate;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.records table.data :is(th, td) { padding: 14px; }
+.records table.data thead th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: .74rem;
+  letter-spacing: .06em;
+  white-space: normal;
+  background: #ffffff05;
+}
+.records table.data tbody th {
+  font-size: .95rem;
+  font-weight: 600;
+  text-transform: none;
+  white-space: normal;
+  letter-spacing: normal;
+  color: var(--text);
+  background: transparent;
+}
+.records table.data tbody tr:last-child th { border-bottom: 0; }
+.records table.data tbody tr:is(:hover, :focus-within) { background: #ff948008; }
+.records table.data td { color: var(--text-muted); }
+.records td > span[aria-hidden="true"] { display: none; }
+.records time { font-variant-numeric: tabular-nums; }
+.records .badge { max-width: 100%; white-space: normal; }
+.records .agent-controls { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; }
+.records .source-editor { width: 100%; }
+.records .source-editor > div { flex-wrap: wrap; }
+.records .record-actions { width: 20%; }
+.records .records-sources .record-actions { width: 24%; }
+.records .records-history .record-actions { width: 16%; }
+:is(.records-heading, .records, .records-empty, .record-create, .account-settings) .btn {
+  min-height: 44px;
+  justify-content: center;
+  max-width: 100%;
+  white-space: normal;
+}
+.records .btn-ghost, .records-empty .btn-ghost { color: var(--text); }
+.records .record-actions .btn { font-size: .86rem; padding: 6px 12px; }
+.records .agent-controls .btn-primary {
+  border-color: #ff948045;
+  background: #ff94800d;
+  color: #ffad9d;
+  box-shadow: none;
+}
+.records .agent-controls .btn-primary:hover:not(:disabled) { background: #ff94801c; border-color: #ff948099; }
+:is(.records-heading, .records, .records-empty, .record-create, .account-settings) :focus-visible {
+  outline: 2px solid #ff9480;
+  outline-offset: 3px;
+}
+
+/* O cabeçalho continua disponível a leitores de tela. A mesma linha e os
+   mesmos controles servem tanto à tabela quanto ao cartão no celular. */
+@container records (max-width: 820px) {
+  .records table.data {
+    display: block;
+    border: 0;
+    background: transparent;
+  }
+  .records table.data thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .records table.data tbody { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .records table.data tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .records table.data tbody tr:is(:hover, :focus-within) { background: var(--surface); border-color: #ff948065; }
+  .records table.data tbody tr > :is(td, th) {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+    width: auto;
+    border: 0;
+    padding: 0;
+  }
+  .records table.data tbody tr:has(.record-status) > th { grid-column: 1; }
+  .records table.data tbody tr > td.record-status { grid-column: 2; grid-row: 1; }
+  .records table.data tbody tr > td:not(.record-actions, .record-status) {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: baseline;
+    text-align: right;
+    color: var(--text);
+  }
+  .records td > span[aria-hidden="true"] { display: inline; color: var(--text-muted); text-align: left; }
+  .records table.data tbody tr > td.record-actions:not(:empty) {
+    width: auto;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+    padding-top: 12px;
+  }
+  .records table.data tbody tr > td.record-actions:empty { display: none; }
+  .records .record-actions > div > div > .btn { flex: 1 1 auto; min-width: 0; }
+  .records .agent-controls > * { flex: 1 1 0; min-width: 0; }
+  .records .agent-controls span .btn, .records .record-actions > .btn, .records .record-actions > div > div { width: 100%; }
+  .records .record-actions > span { width: 100%; }
+}
+
+.account-settings {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.account-settings > nav {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+.account-settings > nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-muted);
+  font-size: .9rem;
+  font-weight: 600;
+}
+.account-settings > nav a:is(:hover, :focus-visible), .account-settings h2:target { color: #ff9480; }
+.account-settings > .card[aria-labelledby="plano-conta"] { grid-column: 1 / -1; }
+.account-settings .records { margin-bottom: 22px; }
+.account-settings .account-details { display: grid; gap: 14px; margin: 0; }
+.account-settings .account-details dt { font-size: .84rem; color: var(--text-muted); }
+.account-settings .account-details dd { font-size: .86rem; color: var(--text); margin: 2px 0 0; }
+.account-settings .record-notice { margin-bottom: 0; }
+.account-settings .badge-accent { color: #ffad9d; border-color: #ff948052; background: #ff948012; }
+.account-settings form > div, .account-settings dl > div { flex-wrap: wrap; }
+:is(.account-settings, .record-create) :is(.card, .field, form, dl, dd, input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 1080px) {
+  .account-settings, .account-settings .grid-3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  :is(.record-create, .account-settings) .form-row { grid-template-columns: minmax(0, 1fr); }
+  .records-heading { margin-bottom: 18px; }
+  .account-settings > nav { column-gap: 12px; }
+  .account-settings > nav a { font-size: .83rem; }
+  .account-settings > .card { padding: 16px; }
+}

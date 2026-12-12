@@ -1,0 +1,53 @@
+# Mary | Seguro de vida em vídeo
+
+Versão local de 12/12/2026. [Decisão de arquitetura](../adr/ADR-052-mary-life-appointments.md) e [auditoria anterior](AUDITORIA_CLOSER_2026-12-12.md).
+
+## Como experimentar
+
+1. Na [página inicial](../../artifacts/qa-2026-12-12/10-inicio-1280.png), selecione **Simular com Mary**. O atalho **Conhecer Mary** abre a mesma rota `/demo/mary` no portal logado.
+2. Escolha [Comparar Term Life e IUL](../../artifacts/qa-2026-12-12/16-comparar-1280.png). Abra **IUL** e [Custos e piso](../../artifacts/qa-2026-12-12/17-iul-390.png). Escreva "E se eu já tiver seguro?". Em **Próximo passo**, confira as questões para o agente licenciado. **Encerrar** limpa os temas e interrompe a leitura.
+3. Se houver uma voz local em português do Brasil, **Ouvir Mary** lê o roteiro do navegador. Sem voz compatível, a conversa continua por texto. A simulação usa um retrato sintético original e 17 temas com respostas locais. Não abre microfone, câmera, sala, conta ou modelo externo. O arquivo offline da entrega empacota o mesmo componente e não depende de servidor.
+4. No [painel](../../artifacts/qa-2026-12-12/13-painel-1280.png), siga **Agentes**, **Novo agente**, **Usar nome Mary**. Esse atalho preenche o nome de um rascunho. Em **Testar**, confira o ensaio e o estado da integração. O ensaio interno também oferece inglês e espanhol. Convites privados desta versão usam português.
+
+## Revisão de design
+
+| Problema observado | O que mudou | Conferência |
+| --- | --- | --- |
+| Estilos divergentes entre acesso, páginas comerciais e portal | Fundo grafite, coral para ações, hierarquia tipográfica e foco visível | [Acesso anterior](../../artifacts/qa-2026-12-12/03-acesso.jpg), [acesso atual](../../artifacts/qa-2026-12-12/11-acesso-390.png), [planos](../../artifacts/qa-2026-12-12/12-precos-390.png) |
+| A ação principal ficava depois dos indicadores | Primeiro aparecem o próximo passo, o botão e os requisitos já cumpridos. O consumo continua separado da fatura | [Painel no celular](../../artifacts/qa-2026-12-12/14-painel-390.png) |
+| Era necessário deslocar tabelas para alcançar ações e havia transbordamento em configurações | Cartões com pares de rótulo e valor no celular. Ações e atalhos no fluxo de leitura | [Lista de agentes](../../artifacts/qa-2026-12-12/15-agentes-390.png) |
+| A sala de treinamento usava nome fixo e o botão de pergunta quebrava no computador | Ensaio respeita o nome, a simulação identifica Mary e o teste verifica o texto do botão em uma linha | [Comparação anterior](../../artifacts/qa-2026-12-12/08-comparar.png), [sala atual](../../artifacts/qa-2026-12-12/16-comparar-1280.png) |
+
+As telas internas usam dados fictícios. O teste oculta a identificação do operador nas capturas. Não há medição de conversão nem estudo de preferência com clientes.
+
+## Como funciona o atendimento privado
+
+* O administrador escolhe no fuso do navegador um horário futuro de até 30 dias para uma consulta previamente combinada. O sistema admite até 60 emissões por conta em 24 horas. Criar o convite não reserva uma agenda nem envia mensagens.
+* O administrador copia o link individual e guarda o identificador para revogação em **Testar**. O segredo fica no fragmento de `/atendimento/mary` e sai da barra de endereço ao abrir. A posse do convite não comprova identidade civil. Use um canal de entrega verificado e revogue antes do uso se houver dúvida.
+* A sala mostra que Mary é IA, nomeia os serviços e solicita seis confirmações separadas. A configuração atual exige todas. Sem concordância, há saída e demonstração local. Uma versão divergente do aviso bloqueia a entrada.
+* O banco valida empresa, administrador, agente, idioma, persona, cérebro e janela sob bloqueio. A entrada começa dez minutos antes do horário e termina trinta minutos depois, com o limite final excluído. O aceite consome o convite uma vez. Um segundo clique ou aba não gera outra sala. Falha posterior exige conferência antes de reemitir.
+* O servidor valida admissão, autorização de custo, retorno do provedor e vínculo com o histórico. A chamada pede sala privada com dois participantes contando Mary, limite de dez minutos e encerramento após a saída. O identificador do convite permite conciliar a reserva pelo campo `related_ref`. A credencial da sala segue separada da URL, sem persistência no histórico ou no registro de custo. Ver [criação de conversa na Tavus](https://docs.tavus.io/api-reference/conversations/create-conversation) e [integração Daily](https://docs.daily.co/reference/daily-js/factory-methods/create-frame).
+* Uma recusa verbal reconhecida encerra a condução comercial com resposta local. O reconhecimento depende da transcrição e dos padrões cobertos. A recusa não fecha a conexão nem registra bloqueio permanente de contato. O botão **Encerrar chamada** remove o vídeo local e solicita término remoto. Se faltar confirmação, repetir após um minuto. Fechar a aba abruptamente pode interromper o pedido. Reconciliar efeitos pendentes antes de liberar nova entrada.
+* A permissão de parada dura uma hora após o aceite. A emissão seguinte elimina convites com horário há mais de 24 horas se não houver retenção legal. Não existe limpeza periódica independente. O histórico segue a governança do portal.
+
+## Limites do roteiro
+
+Mary se identifica como IA, faz uma pergunta por vez e ajuda a esclarecer prazo de proteção, continuidade de pagamentos, riscos e dúvidas para a consulta. O roteiro diferencia custos, juros e projeções da seguradora. O perfil bloqueia ferramentas comerciais, cálculos de cotação, agendamento automático e contratação. Não promete retorno, benefício, aprovação ou transferência para uma pessoa. A simulação não incorpora materiais privados novos. O cérebro usa a configuração da empresa e o material revisado disponível.
+
+A revisão dos produtos se baseou no [guia de seguro de vida do Texas](https://www.tdi.texas.gov/pubs/consumer/cb018.html) e na [orientação da NAIC sobre ilustrações](https://content.naic.org/insurance-topics/life-insurance-illustrations). Reservar recomendação individual, negociação e contratação ao profissional habilitado no estado aplicável. Ver [licenciamento segundo a NAIC](https://content.naic.org/insurance-topics/producer-licensing). Cabe à operação revisar as comunicações, o tratamento da mídia e os requisitos por estado antes de atender clientes.
+
+## Checklist anterior ao piloto
+
+1. Validar a migração aditiva [0081](../../database/supabase-only/0081_mary_video_invitations.sql) no destino autorizado e conferir isolamento, retenção e prontidão do canal. Nenhuma migração hospedada foi feita nesta entrega.
+2. Vincular pelo processo de provisionamento do portal uma persona própria com rosto e voz autorizados. A identidade visual da simulação não cria o avatar remoto. Na sala privada o adaptador envia o identificador configurado em `pal_id`. Confirmar um PAL com rosto associado, sem ferramentas comerciais nem memória compartilhada entre clientes. Configurar o cérebro autenticado em `/api/brain/<agentId>/chat/completions` e conferir que cada turno chega ao perfil correto.
+3. Na conta permitida, conferir agente ativo com nome exato Mary, vertical `life_insurance_qualification`, idioma `portuguese` e cérebro habilitado. Fixar `MARY_VIDEO_TENANT_ID`, `MARY_VIDEO_AGENT_ID` e `MARY_VIDEO_PERSONA_ID` no servidor. Verificar origem HTTPS permitida em `PORTAL_PUBLIC_URL`, acesso de serviço ao banco, callback, limites de orçamento, Tavus e OpenRouter. Manter as credenciais fora do navegador.
+4. Após autorização do piloto, verificar `PORTAL_RUNTIME_BRIDGE_ENABLED=true`, provedores simulados desligados e só então `MARY_VIDEO_ENABLED=true`. A aplicação inicia com emissão e entrada reais desligadas. Desativar essa última opção suspende novas entradas. Preservar a identidade configurada, o acesso de encerramento e a conciliação até esvaziar as salas.
+5. Fazer uma sessão interna autorizada com participante fictício. Confirmar bloqueio de acesso direto sem credencial, ligação do cérebro, declaração de IA, primeira fala, interrupções, sincronismo labial, desligamento, transcrição e custo. Verificar a política de retenção e impedir exposição de dados em logs. Suspender se faltar prova, houver resposta indevida ou a transferência para atendimento licenciado estiver indefinida.
+
+## Evidência local
+
+* Chrome com Playwright e axe, 17 testes públicos no build otimizado e 23 no ambiente isolado do portal. A suíte interna registrou 101 interações sem erros de página ou requisições externas observadas. O histórico da conta de teste estava vazio. Não houve inspeção de uma conversa real.
+* Em telas de 390 e 1280 pixels, revisão das páginas públicas, painel, agentes, testes, conhecimento, conversas e configurações. O arquivo offline também passou em 320, 768, 820 e 1536 pixels. A voz do teste foi simulada. Nenhum desses resultados mede a latência de áudio ou qualidade do provedor.
+* Em PostgreSQL descartável, a sequência de migrações de 0001 a 0081 passou. Testes transacionais locais verificaram limites por conta, retenção, recuperação de encerramento e corrida entre dois participantes pelo convite.
+* Para repetir com os serviços locais de teste prontos, rodar em sequência `pnpm --filter @axtro/portal qa:cliente`, `pnpm --filter @axtro/portal e2e:public`, `pnpm test` e `python3 scripts/validate_all.py`. A opção `QA_VISUAL=1` grava capturas temporárias das contas fictícias.
+* Durante a repetição, o Docker local ficou indisponível e o resumo de custos falhou uma vez após o reinício. A consulta autenticada de teste e a suíte inteira passaram depois da recuperação. O teste de subprocesso do laboratório de voz também excedeu uma vez o prazo de um segundo em execução concorrente. Nenhum limite foi relaxado.

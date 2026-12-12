@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../lists.css";
 
 import { fetchAgents, fetchTenantOverview } from "@/lib/portal-data";
 import { SITE_NAME } from "@/lib/site";
@@ -33,63 +34,60 @@ export default async function AgentsPage() {
 
   return (
     <>
-      <header style={{ marginBottom: 22 }}>
-        <h1 style={{ fontSize: "1.4rem" }}>Agentes</h1>
-        <p style={{ color: "var(--text-muted)", margin: "4px 0 0", fontSize: "0.9rem" }}>
-          Apresentadores digitais da sua conta, cada um com papel, políticas e provedores próprios.
-        </p>
+      <header className="records-heading">
+        <div>
+          <h1>Agentes</h1>
+          <p>Teste a conversa e acompanhe quais agentes estão ativos.</p>
+        </div>
+        {isAdmin && <a className="btn btn-primary" href="#criar-agente"><span aria-hidden="true">+</span>Novo agente</a>}
       </header>
 
-      {isAdmin && <AgentDeletionUnavailable />}
-
       {agents.length === 0 ? (
-        <div className="empty-state">
-          <div className="icon" aria-hidden="true">◇</div>
-          <h3>Nenhum agente ainda</h3>
-          <p>
-            {isAdmin
-              ? "Crie o primeiro agente como rascunho abaixo e ative quando quiser: o cérebro de vendas e as fontes de conhecimento da conta já ficam disponíveis no ambiente de teste."
-              : "Nenhum agente foi criado nesta conta ainda. Peça a um administrador para criar o primeiro rascunho."}
-          </p>
+        <div className="records-empty">
+          <h2>Nenhum agente ainda</h2>
+          <p>{isAdmin
+            ? "Escolha um nome para o primeiro rascunho. Você decide quando ativá-lo."
+            : "Peça a um administrador para criar o primeiro agente da conta."}</p>
         </div>
       ) : (
-        <div className="table-wrap">
-          <div className="table-scroll">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Nome</th>
-                  <th>Papel</th>
-                  <th>Status</th>
-                  <th>Criado em</th>
-                  <th aria-label="Ações"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {agents.map((agent) => (
-                  <tr key={agent.id}>
-                    <td>{agent.name}</td>
-                    <td>{ROLE_TYPE_LABELS[agent.role_type] ?? agent.role_type}</td>
-                    <td><StatusBadge status={agent.status} /></td>
-                    <td>{new Date(agent.created_at).toLocaleDateString("pt-BR")}</td>
-                    <td style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                      <a className="btn btn-ghost" href={`/agentes/${agent.id}/testar`} style={{ padding: "5px 11px", fontSize: "0.8rem" }}>
-                        Testar
-                      </a>
+        <div className="records">
+          <table className="data records-agents" role="table" aria-label="Agentes da conta">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Nome</th>
+                <th role="columnheader" scope="col">Papel</th>
+                <th role="columnheader" scope="col">Status</th>
+                <th role="columnheader" scope="col">Criado em</th>
+                <th role="columnheader" scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {agents.map((agent) => (
+                <tr key={agent.id} role="row">
+                  <th scope="row" role="rowheader">{agent.name}</th>
+                  <td role="cell"><span aria-hidden="true">Papel</span>{ROLE_TYPE_LABELS[agent.role_type] ?? agent.role_type}</td>
+                  <td role="cell" className="record-status"><StatusBadge status={agent.status} /></td>
+                  <td role="cell"><span aria-hidden="true">Criado em</span><time dateTime={agent.created_at}>{new Date(agent.created_at).toLocaleDateString("pt-BR")}</time></td>
+                  <td role="cell" className="record-actions">
+                    <div className="agent-controls" role="group" aria-label={`Ações de ${agent.name}`}>
+                      <a className="btn btn-ghost" href={`/agentes/${agent.id}/testar`} aria-label={`Testar ${agent.name}`}>Testar</a>
                       {isAdmin && <AgentStatusToggle agentId={agent.id} status={agent.status} />}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
       {isAdmin && (
-        <section className="card" style={{ marginTop: 16 }} aria-labelledby="novo-agente">
-          <CreateAgentForm />
-        </section>
+        <>
+          <div className="record-notice"><AgentDeletionUnavailable /></div>
+          <section id="criar-agente" tabIndex={-1} className="card record-create" aria-labelledby="novo-agente">
+            <CreateAgentForm />
+          </section>
+        </>
       )}
     </>
   );

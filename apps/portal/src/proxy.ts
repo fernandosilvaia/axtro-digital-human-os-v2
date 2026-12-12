@@ -7,6 +7,8 @@ export async function proxy(request: NextRequest) {
   // Marketing and the isolated demo never read or refresh Supabase cookies.
   // This keeps the landing static and makes `/demo` a structurally separate
   // browser-carried simulation. Prefix lookalikes remain protected.
+  // The exact appointment route authenticates a single-use invite in its action.
+  if (pathname === "/atendimento/mary") return NextResponse.next();
   if (pathname === "/" || pathname === "/demo" || pathname.startsWith("/demo/")) {
     return NextResponse.next();
   }

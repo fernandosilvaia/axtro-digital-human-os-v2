@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../lists.css";
 import Link from "next/link";
 
 import { formatDateTime } from "@/lib/format-date";
@@ -29,54 +30,51 @@ export default async function ConversationsPage() {
 
   return (
     <>
-      <header style={{ marginBottom: 22 }}>
-        <h1 style={{ fontSize: "1.4rem" }}>Conversas</h1>
-        <p style={{ color: "var(--text-muted)", margin: "4px 0 0", fontSize: "0.9rem" }}>
-          Histórico das conversas conduzidas pelos seus agentes: chat de teste, vídeo e reunião externa.
-        </p>
+      <header className="records-heading">
+        <div>
+          <h1>Conversas</h1>
+          <p>Revise os registros recentes de chat, vídeo e reuniões externas.</p>
+        </div>
       </header>
 
       {transcripts.length === 0 ? (
-        <div className="empty-state">
-          <div className="icon" aria-hidden="true">◈</div>
-          <h3>Nenhuma conversa registrada ainda</h3>
-          <p>
-            Assim que um agente conduzir uma conversa (no chat de teste, numa sala de vídeo ou numa
-            reunião externa), ela aparece aqui pra você revisar.
-          </p>
+        <div className="records-empty">
+          <svg aria-hidden="true" width="42" height="42" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M8 5h16a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H14l-7 5v-5a4 4 0 0 1-3-4V9a4 4 0 0 1 4-4Z" />
+            <path d="M10 12h12M10 17h7" />
+          </svg>
+          <h2>Nenhuma conversa registrada ainda</h2>
+          <p>Escolha um agente e abra o chat de teste. Quando houver um registro, você poderá revisar as falas aqui.</p>
+          <Link href="/agentes" className="btn btn-ghost">Ver agentes <span aria-hidden="true">→</span></Link>
         </div>
       ) : (
-        <div className="table-wrap">
-          <div className="table-scroll">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Agente</th>
-                  <th>Tipo</th>
-                  <th>Turnos</th>
-                  <th>Início</th>
-                  <th>Encerrada</th>
-                  <th aria-hidden="true" />
+        <div className="records">
+          <table className="data records-history" role="table" aria-label="Histórico de conversas">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Agente</th>
+                <th role="columnheader" scope="col">Tipo</th>
+                <th role="columnheader" scope="col">Turnos</th>
+                <th role="columnheader" scope="col">Início</th>
+                <th role="columnheader" scope="col">Término</th>
+                <th role="columnheader" scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {transcripts.map((transcript) => (
+                <tr key={transcript.id} role="row">
+                  <th role="rowheader" scope="row">{transcript.agentName}</th>
+                  <td role="cell"><span aria-hidden="true">Tipo</span>{SURFACE_LABELS[transcript.surface] ?? transcript.surface}</td>
+                  <td role="cell"><span aria-hidden="true">Turnos</span>{transcript.turnCount}</td>
+                  <td role="cell"><span aria-hidden="true">Início</span><time dateTime={transcript.startedAt}>{formatDateTime(transcript.startedAt, timeZone)}</time></td>
+                  <td role="cell"><span aria-hidden="true">Término</span>{transcript.endedAt ? <time dateTime={transcript.endedAt}>{formatDateTime(transcript.endedAt, timeZone)}</time> : "Sem registro"}</td>
+                  <td role="cell" className="record-actions">
+                    <Link href={`/conversas/${transcript.id}`} className="btn btn-ghost" aria-label={`Ver conversa de ${transcript.agentName} em ${formatDateTime(transcript.startedAt, timeZone)}`}>Ver conversa</Link>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {transcripts.map((transcript) => (
-                  <tr key={transcript.id}>
-                    <td>{transcript.agentName}</td>
-                    <td>{SURFACE_LABELS[transcript.surface] ?? transcript.surface}</td>
-                    <td className="mono">{transcript.turnCount}</td>
-                    <td>{formatDateTime(transcript.startedAt, timeZone)}</td>
-                    <td>{transcript.endedAt ? formatDateTime(transcript.endedAt, timeZone) : "—"}</td>
-                    <td>
-                      <Link href={`/conversas/${transcript.id}`} className="btn btn-ghost" style={{ padding: "6px 12px", fontSize: "0.82rem" }}>
-                        Ver
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </>

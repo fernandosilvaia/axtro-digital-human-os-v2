@@ -22,7 +22,8 @@
 import type { TextGenerationToolCall } from "@axtro/provider-openrouter";
 import { offeredBrainToolNames } from "./brain-tools.ts";
 import { promptLanguageFor, type BrainLanguage, type SpokenLanguage } from "./metodo-silva.ts";
-import { runBrainChatCompletion, type BrainKnowledgeMatch, type CloserVertical, type ContextFitReport } from "./chat-completion-core.ts";
+import { lifePathForParticipant, runBrainChatCompletion, type BrainKnowledgeMatch, type CloserVertical, type ContextFitReport } from "./chat-completion-core.ts";
+import { lifeStopReply } from "./life-insurance.ts";
 import { hashBrainSecret } from "./secret.ts";
 import { parseTavusChatRequest, TavusRequestParseError } from "./tavus-request.ts";
 
@@ -157,7 +158,7 @@ export async function handleBrainChatRequest(
 }
 
 /**
- * O turno depois da autenticação: teto de gasto, leitura da requisição, busca de conhecimento e
+ * O turno depois da autenticação: leitura da requisição, recusa, teto de gasto, busca de conhecimento e
  * geração. Separado para que um canal com autenticação própria (a admissão da closer da Billion,
  * ADR-051) reaproveite exatamente o mesmo caminho, sem fingir um segredo de cérebro.
  */
@@ -166,6 +167,28 @@ export async function runAuthenticatedBrainTurn(
   request: Pick<BrainChatHttpRequest, "rawMessages" | "rawTools">,
   deps: Omit<BrainRequestDeps, "resolveConfig">,
 ): Promise<BrainChatHttpResult> {
+  let parsed;
+  try {
+    parsed = parseTavusChatRequest(request.rawMessages);
+  } catch (error) {
+    if (error instanceof TavusRequestParseError) {
+      return { reply: fallbackReply(agent), degraded: true, degradedReason: "malformed_request", cause: error, guardrailFlags: [], toolCalls: [] };
+    }
+    throw error;
+  }
+
+  // checkBudget também reserva verba. O encerramento precisa funcionar até
+  // com o ledger indisponível e não pode disparar busca, geração ou ferramentas.
+  if ((agent.closerVertical === "life_insurance_qualification" || agent.closerVertical === "life_insurance_recruitment")
+      && lifePathForParticipant(parsed.history, parsed.userMessage) === "stop") {
+    return {
+      reply: lifeStopReply(agent.spokenLanguage ?? agent.language ?? "portuguese"),
+      degraded: false,
+      guardrailFlags: ["li_declined"],
+      toolCalls: [],
+    };
+  }
+
   // Teto de gasto ANTES de qualquer geração paga (auditoria 2026-08-02: o
   // endpoint não tinha teto nenhum: gasto ilimitado na chave da plataforma).
   // Falha-fechada: sem conseguir LER o orçamento, também não gera.
@@ -183,17 +206,6 @@ export async function runAuthenticatedBrainTurn(
       guardrailFlags: [],
       toolCalls: [],
     };
-  }
-
-  let parsed;
-  try {
-    parsed = parseTavusChatRequest(request.rawMessages);
-  } catch (error) {
-    if (error instanceof TavusRequestParseError) {
-      // Requisição chegou autenticada mas malformada: degrada, não derruba a call.
-      return { reply: fallbackReply(agent), degraded: true, degradedReason: "malformed_request", cause: error, guardrailFlags: [], toolCalls: [] };
-    }
-    throw error;
   }
 
   let knowledgeMatches: readonly BrainKnowledgeMatch[] = [];

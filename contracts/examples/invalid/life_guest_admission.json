@@ -1,0 +1,10 @@
+{
+  "schema_version": "2.0.0",
+  "invitation_id": "018f1e2d-3c4b-7a01-8c9d-001122334452",
+  "tenant_id": "018f1e2d-3c4b-7a01-8c9d-001122334453",
+  "agent_id": "018f1e2d-3c4b-7a01-8c9d-001122334454",
+  "sponsor_actor_id": "018f1e2d-3c4b-7a01-8c9d-001122334455",
+  "disclosure_version": "unknown",
+  "disclosure_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "accepted_at": "2026-12-12T16:00:00Z"
+}

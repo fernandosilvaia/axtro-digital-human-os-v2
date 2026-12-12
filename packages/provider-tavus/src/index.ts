@@ -40,11 +40,15 @@ export interface VideoConversationRequest {
    * (token na URL, mesmo padrão do webhook do Recall.ai).
    */
   readonly callbackUrl?: string;
+  /** Require authenticated access with exactly one guest and one presenter. */
+  readonly privateRoom?: boolean;
 }
 
 export interface VideoConversation {
   readonly conversationId: string;
   readonly conversationUrl: string;
+  /** Ephemeral credential. Never include in a URL, persistence, or telemetry. */
+  readonly meetingToken?: string;
 }
 
 export type VideoProviderErrorCode =
@@ -246,6 +250,9 @@ export function createTavusVideoConversationPort(options: TavusAdapterOptions): 
     providerId: "tavus",
     async createConversation(request: VideoConversationRequest): Promise<VideoConversation> {
       const usePersona = request.personaId !== undefined;
+      if (request.privateRoom === true && !usePersona) {
+        throw new VideoProviderError("invalid_request", "Private appointments require a configured PAL");
+      }
       if (usePersona) {
         if (!ID_PATTERN.test(request.personaId!)) {
           throw new VideoProviderError("invalid_request", "personaId must be a plain Tavus persona id");
@@ -277,7 +284,10 @@ export function createTavusVideoConversationPort(options: TavusAdapterOptions): 
       }
 
       const payload = await call("/conversations", {
-        ...(usePersona ? { persona_id: request.personaId } : { replica_id: request.replicaId }),
+        // The private appointments flow uses the current PAL contract. Preserve existing public room payloads.
+        ...(request.privateRoom === true
+          ? { require_auth: true, max_participants: 2, pal_id: request.personaId }
+          : usePersona ? { persona_id: request.personaId } : { replica_id: request.replicaId }),
         conversation_name: request.conversationName,
         ...(request.conversationalContext ? { conversational_context: request.conversationalContext } : {}),
         ...(request.greeting ? { custom_greeting: request.greeting } : {}),
@@ -293,9 +303,18 @@ export function createTavusVideoConversationPort(options: TavusAdapterOptions): 
       const record = (payload ?? {}) as Record<string, unknown>;
       const conversationId = record.conversation_id;
       const conversationUrl = record.conversation_url;
+      if (request.privateRoom === true && typeof conversationId === "string" && ID_PATTERN.test(conversationId)
+        && (!isTrustedTavusConversationUrl(conversationUrl) || !/^https:\/\/tavus[.]daily[.]co\/[A-Za-z0-9_-]+$/.test(conversationUrl))) {
+        return Object.freeze({ conversationId, conversationUrl: "" });
+      }
       if (typeof conversationId !== "string" || !ID_PATTERN.test(conversationId) || typeof conversationUrl !== "string"
         || !isTrustedTavusConversationUrl(conversationUrl)) {
         throw new VideoProviderError("malformed_provider_response", "Tavus conversation payload is incomplete");
+      }
+      // Preserve the room identity for compensation even when private access is missing.
+      const token = record.meeting_token;
+      if (request.privateRoom === true && typeof token === "string" && /^[A-Za-z0-9_.-]{16,8192}$/.test(token)) {
+        return Object.freeze({ conversationId, conversationUrl, meetingToken: token });
       }
       return Object.freeze({ conversationId, conversationUrl });
     },
