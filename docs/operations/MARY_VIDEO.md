@@ -79,3 +79,21 @@ A revisão dos produtos se baseou no [guia de seguro de vida do Texas](https://w
 Na emissão, o administrador deve guardar o ID do convite junto ao horário no registro autorizado. Na sala, “quero contratar” leva à explicação do próximo passo. **Pedir revisão** abre a finalidade e **Confirmar pedido** registra o interesse uma vez, nos dez minutos após o aceite e antes do encerramento. Se a resposta se perder, repetir na mesma sala recupera o protocolo. A fala sozinha não cria um pedido.
 
 Em **Ver meus pedidos de revisão** no portal em `/billion/mary/revisoes`, o administrador que emitiu o convite confere os códigos e horários. A fila mostra até 60 registros com horário da consulta nas últimas 24 horas, não substitui o CRM e não envia mensagens. A equipe valida permissão de contato e direciona a um agente licenciado antes de qualquer recomendação, cotação ou contratação. Sem sincronização automática de retorno ao CRM. Ver [ADR-054](../adr/ADR-054-mary-review.md).
+
+## Falar com a Mary neste Mac
+
+Com Node 26, a voz Luciana do macOS, whisper-cli 1.9.5 instalado pelo Homebrew e o modelo local `artifacts/local/realtime-lab/models/ggml-base.bin`, executar `node experiments/mary-call/server.mjs`. O servidor confere o SHA-256 do modelo antes de escutar somente em [127.0.0.1](http://127.0.0.1:3126). Para desligar, interromper o processo no terminal.
+
+1. No Chrome, selecione **Iniciar ensaio** e depois **Falar**. Permita o microfone se desejar. Faça uma pergunta de até 15 segundos e espere a pausa ou selecione **Enviar fala**. A câmera é opcional e só mostra a prévia local.
+2. Experimente “Qual é a diferença entre os dois seguros?”, “Como funciona o IUL?”, “Quero contratar”. O pedido é simulado. A sala não consulta o CRM. O avatar é ilustrado, com boca animada pela amplitude do áudio. A resposta usa o roteiro educativo e pode não reconhecer perguntas fora dele. Não há análise facial.
+3. **Encerrar** ou ocultar a aba encerra a conversa. O áudio capturado segue em memória para o reconhecedor no mesmo computador. Apenas as respostas fixas são sintetizadas em arquivos temporários descartados após a leitura. Use dados fictícios. Veja [computador](../../artifacts/qa-2026-12-12/22-mary-voz.png) e [celular](../../artifacts/qa-2026-12-12/23-mary-voz-mobile.png).
+
+Para repetir o teste com o servidor em execução, gere um WAV sintético com pausa ao fim e execute o cenário com dispositivos falsos.
+
+```sh
+say -v Luciana -o /tmp/mary-pt.aiff 'Qual é a diferença entre os dois seguros de vida?'
+ffmpeg -i /tmp/mary-pt.aiff -af apad=pad_dur=2 -ar 16000 -ac 1 -f wav /tmp/mary-pt.wav
+node experiments/mary-call/chrome.mjs /tmp/mary-pt.wav
+```
+
+O teste valida o processamento e a reprodução pelo navegador, sem medir a qualidade percebida por uma pessoa ou provar uma sessão com o provedor remoto.

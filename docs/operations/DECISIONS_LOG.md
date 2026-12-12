@@ -227,3 +227,5 @@
 | D-V2-203 | 2026-12-12 | LIFE-04 usa a agenda existente no Billion CRM e transmite ao portal apenas uma sugestão de horário UTC, validada após login. | Proteger a ficha do cliente e separar autorização do administrador, confirmação da consulta e adesão do visitante. Sem credenciais de sala no CRM. | Remover primeiro os atalhos do CRM. A emissão e a revogação existentes seguem disponíveis pelo portal. Ver ADR-053. |
 
 | D-V2-204 | 2026-12-12 | LIFE-05 registra um pedido de revisão por convite confirmado na sala. | O botão separa interesse de autorização. O administrador confere o código nas últimas 24 horas. | ADR-054, banco descartável e replays do portal. Desligar a abertura de salas preservando leitura. |
+
+| D-V2-205 | 2026-12-12 | LIFE-06 oferece ensaio ilustrado com whisper.cpp local e voz Luciana no macOS. | Testar escuta, explicações e interesse sem enviar áudio ou vincular clientes. A voz sintetiza somente frases do roteiro e o avatar acompanha a amplitude. | Desligar o processo encerra o acesso. Sem dependência adicional de produção, sem alteração do provedor hospedado. |

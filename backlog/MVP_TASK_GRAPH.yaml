@@ -31,8 +31,19 @@ milestones:
     exit_gate: QA-01
   Life:
     name: Scheduled life insurance presentation
-    exit_gate: LIFE-05
+    exit_gate: LIFE-06
 tasks:
+  - id: LIFE-06
+    milestone: Life
+    title: Local interactive voice rehearsal with Mary
+    lane: quality
+    dependencies: [LIFE-05]
+    objective: Enable internal microphone practice with the life deck, local voice and illustrated presenter.
+    primary_files: [experiments/mary-call/, tests/portal/mary-call.test.mjs, docs/operations/, artifacts/qa-2026-12-12/, PROGRESS.md]
+    acceptance:
+      - Explicit start and stop, local recognition only, no remote effects
+      - Fake microphone replay through Chrome, advice boundaries and simulated review
+    tests: [Chrome, synthetic audio, unit, validation]
   - id: LIFE-05
     milestone: Life
     title: Guest confirmed licensed review from a Mary video call

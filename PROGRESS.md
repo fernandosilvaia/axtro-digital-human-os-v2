@@ -1,5 +1,15 @@
 # Progresso de implementação
 
+## Ensaio falado da Mary em 2026-12-12
+
+Início de `LIFE-06` em afc7dfe após LIFE-05. Verificar no Chrome a conversa por microfone sintético em português com apresentação, interrupção, saída e pedido simulado. Encerrar sem conexão com clientes ou gravação.
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-06` | Life | done | Ensaio ilustrado por voz e texto em português neste Mac | `LIFE-05` | [Guia e capturas](docs/operations/MARY_VIDEO.md), D-V2-205. Chrome com dois turnos de voz sintética, câmera fictícia, interrupção, pedido simulado e saída. Lint, 2511 testes Node, 84 Python e build do portal aprovados. |
+
+O motor local reconheceu a pergunta de comparação em dois turnos, um com fim automático e outro com envio manual. A voz sintetizada foi decodificada no navegador. O modelo local e o roteiro não substituem a sessão com a persona da Mary, ausente na consulta ao provedor. A verificação do banco remoto não encontrou o cadastro nem a estrutura de convites. Sem publicação, cliente ou envio.
+
 ## Solicitação de revisão durante o vídeo em 2026-12-12
 
 Início de `LIFE-05` em 992cae0 após LIFE-04. Objetivo de levar a dúvida ao próximo passo com confirmação direta durante a consulta e consulta do protocolo pelo administrador. Encerrar após replay de voz, recusa, falha e isolamento em banco descartável. Sem efetivar venda ou contato externo.

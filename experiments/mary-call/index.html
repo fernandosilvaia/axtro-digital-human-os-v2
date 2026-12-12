@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/b.svg">
+<title>Mary · Billion Insurance Group</title>
+<link rel="stylesheet" href="/room.css">
+<header><b><i>B</i> Billion <small>Insurance Group</small></b><span>Ensaio local · Avatar ilustrado</span></header>
+<main>
+  <section class="stage" aria-label="Sala de ensaio">
+    <div class="scene">
+      <svg id="mary" viewBox="0 0 540 450" role="img" aria-label="Mary, assistente de IA ilustrada">
+        <defs>
+          <linearGradient id="hair" x2="1" y2=".4"><stop stop-color="#432427"/><stop offset=".43" stop-color="#23191e"/><stop offset="1" stop-color="#4a2826"/></linearGradient>
+          <linearGradient id="skin" x2=".2" y2="1"><stop stop-color="#f6bd91"/><stop offset="1" stop-color="#ce805e"/></linearGradient>
+          <linearGradient id="jacket" x2=".7" y2="1"><stop stop-color="#394461"/><stop offset="1" stop-color="#141b30"/></linearGradient>
+        </defs>
+        <circle cx="270" cy="245" r="214" fill="#ffdab6" opacity=".33"/>
+        <path fill="url(#hair)" d="M130 338Q151 271 148 177C128 6 317 -4 368 94Q393 133 394 216T417 335Z"/>
+        <path fill="#af5f44" d="M227 245L224 306 184 328 242 406 308 411 355 328 315 305 312 245Z"/>
+        <path fill="url(#skin)" d="M225 275Q270 309 313 269L315 305 355 328 304 402 245 402 184 328 224 306Z"/>
+        <path fill="#fff1d9" d="M164 322L208 311Q266 396 331 311L378 324 358 451H156Z"/>
+        <path fill="url(#jacket)" d="M41 459Q59 351 111 338L213 302 258 459ZM499 459Q482 351 426 338L327 302 282 459Z"/>
+        <path fill="#48506c" d="M219 291L160 337 190 351 169 371 251 451H263ZM320 291L379 337 349 351 370 371 288 451H276Z"/>
+        <path fill="none" stroke="#ffda89" stroke-width="3" d="M222 309Q269 375 318 309"/><circle cx="270" cy="344" r="6" fill="#ffda89"/>
+        <g fill="#ce805e"><ellipse cx="174" cy="192" rx="17" ry="27"/><ellipse cx="366" cy="192" rx="17" ry="27"/></g>
+        <g fill="#ffe6a7"><circle cx="171" cy="217" r="7"/><circle cx="371" cy="217" r="7"/></g>
+        <path fill="url(#skin)" d="M174 158Q177 72 271 66Q365 81 366 158C362 219 344 252 298 277Q268 294 240 277C191 249 176 213 174 158"/>
+        <path fill="url(#hair)" d="M161 186Q109 70 233 37Q377 5 379 182Q322 157 294 81Q269 134 161 186"/>
+        <path fill="none" stroke="#764138" stroke-width="4" stroke-linecap="round" d="M167 152Q255 98 270 66M311 62Q325 108 364 136"/>
+        <path fill="none" stroke="#452522" stroke-width="7" stroke-linecap="round" d="M199 158Q215 146 244 157M296 157Q320 146 340 158"/>
+        <g id="eyes">
+          <path fill="ivory" d="M200 180Q221 159 246 180Q226 195 200 180M294 180Q317 159 340 180Q315 195 294 180"/>
+          <g fill="#352321"><circle cx="224" cy="179" r="10"/><circle cx="316" cy="179" r="10"/></g>
+          <g fill="white"><circle cx="221" cy="176" r="3"/><circle cx="313" cy="176" r="3"/></g>
+          <path stroke="#3f2225" stroke-width="4" fill="none" d="M195 175L202 179Q222 160 246 180M294 180Q318 160 338 179L345 175"/>
+        </g>
+        <path fill="none" stroke="#af624f" stroke-width="4" stroke-linecap="round" d="M267 190L262 207Q268 213 277 208"/>
+        <path fill="#9c3542" d="M233 228Q255 230 263 226L270 228L278 226Q294 230 307 228Q273 269 233 228"/>
+        <g id="lips"><ellipse cx="270" cy="235" rx="26" ry="10" fill="#501c2a"/><path fill="#fff6e7" d="M245 229Q270 234 295 229Q275 246 245 229"/></g>
+      </svg>
+      <video muted playsinline autoplay hidden></video>
+      <span id="status" role="status">Antes de começar</span>
+      <div class="name">Mary <span>IA</span></div>
+    </div>
+    <div class="controls">
+      <button id="start" class="accent">Iniciar ensaio</button>
+      <button id="mic" class="accent" hidden>Falar</button>
+      <button id="camera" hidden>Ligar câmera</button>
+      <button id="sound" hidden>Ouvir novamente</button>
+      <button id="leave" hidden>Encerrar</button>
+    </div>
+    <div id="note" role="status">Microfone opcional, até 15 segundos por vez. A câmera só mostra sua imagem nesta tela.</div>
+  </section>
+  <section class="deck">
+    <label id="chapter">SEGURO DE VIDA</label>
+    <h1>Converse com a Mary</h1>
+    <ul hidden></ul>
+    <p id="heard" hidden></p>
+    <p id="speech" aria-live="polite">Sou a assistente de IA da Billion. Vamos comparar Term Life e IUL? Este ensaio usa respostas de um roteiro e voz sintética. O áudio é processado neste Mac. Use exemplos fictícios.</p>
+    <div id="choices"></div>
+    <form hidden><input aria-label="Sua pergunta" placeholder="Ou digite uma pergunta" maxlength="240" required><button>Enviar</button></form>
+    <p class="fine">Material educativo. A avaliação individual e a contratação ficam com um agente licenciado. Nenhum pedido será enviado.</p>
+  </section>
+</main>
+<script type="module" src="/room.js"></script>
+</html>
