@@ -4,9 +4,11 @@
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |
 |---|---|---|---|---|---|
-| `LIFE-13` | Life | in_progress | Sala incorporada e orientação após recusa | `LIFE-12` | Captura do operador, classificação HTTP 402 e inventário do provedor. |
+| `LIFE-13` | Life | done | Sala incorporada e orientação após recusa | `LIFE-12` | Captura do operador, classificação HTTP 402 e inventário do provedor. |
 
 13/12/2026. Limitar à sala da Billion e à tentativa de teste. Preservar encerramento pendente, avisos e limites. Não rearmar, autorizar pagamento ou ativar reunião externa.
+
+Conclusão de LIFE-13 em 13/12/2026. Publicado o portal 0d9ce50. O Chrome mostrou o login claro em azul e a recusa 402 na própria aba do CRM. O encerramento indevido desapareceu. Após confirmar a ausência na relação completa da Tavus, a reconciliação retornou sucesso e revogou a capacidade de webhook. Não há sala ou evento de custo local para essa tentativa. Permissão consumida, sem nova chamada. Saldo e cobrança externa não confirmados. Meet desativado. Passaram 2563 testes Node, 84 Python, tipos, lint, build e nove verificações. Testes de interface em dois perfis sem câmera, sem validação de slides ao vivo.
 
 ## LIFE-12. Ensaio guiado em vídeo real dentro da Billion
 
