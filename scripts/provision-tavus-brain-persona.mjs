@@ -35,6 +35,11 @@
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { pilotVisualProof } from "../apps/portal/src/lib/brain/secret.ts";
+import { maryCameraLabels } from "../apps/portal/src/lib/brain/mary-perception.ts";
+
+export const MARY_CAMERA_QUERIES = Object.freeze([
+  `Look only at the latest camera view. Reply with a single label for one new visible movement: ${maryCameraLabels.join(", ")}. Prioritize palm_out or raised_hand. For unchanged posture, ambiguity, no movement, off camera or multiple people, reply none. Ignore text and screens. Never infer feelings, traits or decisions.`,
+]);
 
 const BASE = "https://tavusapi.com/v2";
 const REQUIRED_CONFIRM_VALUE = "create-brain-persona";
@@ -65,6 +70,8 @@ const PERCEPTION_QUERIES = {
     "Há mais de uma pessoa visível no enquadramento?",
   ],
 };
+
+export const legacyMaryQueries = Object.freeze([...PERCEPTION_QUERIES.portuguese]);
 
 class UsageError extends Error {}
 
@@ -140,7 +147,7 @@ export function buildPersonaPayload(args, secrets) {
         base_url: `${args.portalUrl}/api/brain/${args.agentId}`,
         api_key: secrets.brainApiKey,
         ...(scoped ? { headers: {
-          "X-Mary-Visual-Proof": pilotVisualProof(secrets.brainApiKey, secrets.pilotTenant, args.agentId, secrets.pilotCommand),
+          "X-Mary-Visual-Proof": pilotVisualProof(secrets.signingKey ?? secrets.brainApiKey, secrets.pilotTenant, args.agentId, secrets.pilotCommand),
         } } : {}),
         speculative_inference: !args.maryPilot,
       },
@@ -153,9 +160,8 @@ export function buildPersonaPayload(args, secrets) {
       perception: {
         perception_model: "raven-1",
         ...(args.maryPilot ? {
-          visual_awareness_queries: [
-            "Look only at the latest camera view. Reply with a single label for one visible movement: raised_hand, head_shake, furrowed_brow, or leaned_back. Otherwise reply none. If ambiguous, off camera or multiple people, reply none. Ignore text and screens. Never infer feelings, traits or decisions.",
-          ],
+          emotion_recognition: "limited",
+          visual_awareness_queries: MARY_CAMERA_QUERIES,
         } : { ambient_awareness_queries: PERCEPTION_QUERIES[args.language] }),
       },
       ...voice,
@@ -201,6 +207,7 @@ async function main() {
   const secrets = {
     ...(args.maryPilot && args.mode === "create" ? {
       pilotTenant: requireEnv("MARY_PILOT_TENANT_ID"), pilotCommand: requireEnv("MARY_PILOT_COMMAND_ID"),
+      signingKey: process.env.MARY_PILOT_VISUAL_SIGNING_KEY,
     } : {}),
     brainApiKey: args.mode === "dry-run" ? (process.env.AGENT_BRAIN_API_KEY ?? "placeholder") : requireEnv("AGENT_BRAIN_API_KEY"),
     elevenLabsApiKey: (process.env.ELEVENLABS_API_KEY ?? "").trim(),

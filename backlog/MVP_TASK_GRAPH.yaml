@@ -33,6 +33,19 @@ milestones:
     name: Scheduled life insurance presentation
     exit_gate: LIFE-09
 tasks:
+  - id: LIFE-11
+    milestone: Life
+    title: Private Mary video readiness and observed posture
+    lane: release
+    dependencies: [LIFE-10]
+    objective: Protect the approved click and use optional visual cues only to adapt pacing.
+    primary_files: [apps/portal/next.config.ts, apps/portal/src/app/, apps/portal/src/lib/actions/video-conversation.ts, apps/portal/src/lib/actions/auth.ts, apps/portal/src/lib/supabase/server.ts, apps/portal/src/lib/supabase/middleware.ts, apps/portal/src/lib/brain/, apps/portal/src/lib/closers/, tests/portal/mary-pilot.sql, apps/portal/src/lib/presentation/, database/supabase-only/0086_mary_visual_consent.sql, scripts/supabase-portal-integration.mjs, scripts/provision-tavus-brain-persona.mjs, scripts/configure-mary-perception.mjs, tests/operations/, tests/portal/, docs/adr/ADR-056-mary-conversation.md, docs/operations/, PROGRESS.md]
+    acceptance:
+      - Use optional observable gestures without classifying readiness to buy
+      - Check generation availability before reserving the one authorized attempt
+      - Verify deployment gates, private persona and CRM entry without starting a room
+      - Keep the room inside the Billion workspace with a separate authenticated session
+    tests: [perception, admission, redaction, rollback, CRM]
   - id: LIFE-10
     milestone: Life
     title: Consent-aware consultative coaching for Mary

@@ -1,0 +1,51 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+
+const source=readFileSync(new URL("../../apps/portal/src/app/api/closers/billion/mary-ready/route.ts",import.meta.url),"utf8");
+const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const command="10000000-0000-4000-8000-00000000fa01";
+async function probe(reply, overrides={}, limited=false) {
+  const env={MARY_PILOT_ENABLED:"true",PORTAL_RUNTIME_BRIDGE_ENABLED:"true",MARY_PILOT_TENANT_ID:"private-t",
+    MARY_PILOT_AGENT_ID:"private-a",MARY_PILOT_PERSONA_ID:"private-p",MARY_PILOT_COMMAND_ID:command,
+    PORTAL_PUBLIC_URL:"https://closer.axtroai.com",OPENROUTER_API_KEY:"fake",TAVUS_API_KEY:"fake",...overrides};
+  const calls=[];
+  const mocks={
+    "@/lib/ai-budget/reservations":{configuredOpenRouterGenerationModel:()=>{if(env.bad) throw Error("private");}},
+    "@/lib/rate-limit":{isRateLimited:()=>limited},
+    "@/lib/supabase/service":{createServiceRoleClient:()=>({rpc(name,args){
+      calls.push([name,{...args}]);
+      return {abortSignal(signal){assert.ok(signal instanceof AbortSignal);if(!reply) throw Error("private");return reply;}};
+    }})},
+  };
+  const exports={};
+  new vm.Script(compiled).runInNewContext({exports,require:name=>mocks[name],process:{env},Response,AbortSignal});
+  assert.equal(exports.GET,undefined);
+  const res=await exports.HEAD(new Request("https://example.invalid/?tenant=attacker",{headers:{cookie:"foreign"}}));
+  assert.equal(await res.text(),"");
+  assert.ok(!JSON.stringify([...res.headers]).includes("private-t"));
+  assert.match(res.headers.get("cache-control"),/no-store/);
+  return {calls,res};
+}
+test("room availability is a versioned HEAD signal with no tenant input or media dispatch",async()=>{
+  const {calls,res}=await probe({data:true,error:null});
+  assert.deepEqual(calls,[["portal_mary_generation_ready_service",{p_tenant_id:"private-t",p_agent_id:"private-a"}]]);
+  assert.equal(res.status,204);
+  assert.equal(res.headers.get("x-mary-room"),"billion-v1");
+  for (const input of [null,{}, {data:true,error:{}},{data:"true",error:null},{data:false,error:null}]) {
+    const {res}=await probe(input);
+    assert.equal(res.status,503);
+    assert.equal(res.headers.has("x-mary-room"),false);
+  }
+});
+test("unsupported, disabled and rate limited checks fail before service access",async()=>{
+  for (const drift of [{bad:true},{PORTAL_FAKE_PROVIDERS:"1"},{MARY_PILOT_ENABLED:"false"},
+    {MARY_VIDEO_AGENT_ID:"private-a"},{MARY_PILOT_COMMAND_ID:"bad"},{MARY_PILOT_RECONCILED_COMMAND_ID:command},
+    {TAVUS_API_KEY:""},{OPENROUTER_API_KEY:""},null]) {
+    const {calls,res}=await probe({data:true,error:null},drift??{},drift===null);
+    assert.equal(res.status,503);
+    assert.deepEqual(calls,[]);
+  }
+});

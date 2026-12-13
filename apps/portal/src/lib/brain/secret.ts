@@ -37,8 +37,10 @@ export function pilotVisualProof(secret: string, tenant: string, agent: string, 
 
 export function matchesPilotVisualProof(
   authorization: string | null, proof: string | null, tenant: string, agent: string, command: string,
+  signingKey?: string,
 ): boolean {
-  const secret = authorization?.match(/^Bearer\s+([a-f0-9]{64})$/)?.[1];
-  if (!secret || !proof || !SHA256_HEX_PATTERN.test(proof)) return false;
+  const bearer = authorization?.match(/^Bearer\s+([a-f0-9]{64})$/)?.[1];
+  const secret = signingKey ?? bearer;
+  if (!bearer || !secret || !SHA256_HEX_PATTERN.test(secret) || !proof || !SHA256_HEX_PATTERN.test(proof)) return false;
   return timingSafeEqual(Buffer.from(proof, "hex"), Buffer.from(pilotVisualProof(secret, tenant, agent, command), "hex"));
 }

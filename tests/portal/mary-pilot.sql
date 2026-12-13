@@ -7,6 +7,7 @@ declare r text;
 begin
   assert app.data_governance_catalog_complete();
   foreach r in array array['anon','authenticated','service_role'] loop
+    assert has_function_privilege(r,'public.portal_mary_generation_ready_service(app.uuid_v7,app.uuid_v7)','execute')=(r='service_role');
     assert not has_table_privilege(r,'app.mary_pilot_permits','select,insert,update,delete,truncate');
     assert has_function_privilege(r,'public.portal_mary_visual_consent_service(app.uuid_v7,app.uuid_v7,text,app.uuid_v7,boolean,app.uuid_v7,app.uuid_v7)','execute')=(r='service_role');
     assert has_function_privilege(r,'public.portal_begin_mary_pilot_service(app.uuid_v7,app.uuid_v7,app.uuid_v7,app.uuid_v7,text,text,text,text,text,text,integer,app.uuid_v7)','execute')=(r='service_role');
@@ -57,6 +58,33 @@ begin
         'jurisdiction','global','evidenceHash',repeat(n::text,64),'method','click'))
       from unnest(purposes) with ordinality as entries(purpose,n)));
   assert receipt->>'outcome'='issued';
+  assert public.portal_mary_generation_ready_service(tenant,agent);
+  assert not public.portal_mary_generation_ready_service('019f0000-0000-7000-8000-00000000fa12',agent);
+  assert not public.portal_mary_generation_ready_service(tenant,tenant);
+  -- A concurrent dispatch after preflight must not spend the permit.
+  for pending in 1..4 loop
+    begin
+      reset role;
+      insert into public.ai_usage_reservations(id,cost_event_id,tenant_id,agent_id,idempotency_key,operation,state,
+        max_input_tokens,max_output_tokens,max_cost_usd,provider_request_ref,failure_code,provider_dispatched_at,created_at)
+      values('019f0000-0000-7000-8000-00000000fc61','019f0000-0000-7000-8000-00000000fc62',tenant,agent,
+        'qa-mary-admission-86','knowledge_query_embedding',case pending when 1 then 'unknown' when 2 then 'provider_in_flight' else 'reserved' end,
+        case when pending=4 then 478489 else 1000 end,0,0.001,'ppr_testreview86',case when pending=1 then 'provider_rejected' end,
+        case when pending<3 then now() end,case when pending=4 then date_trunc('day',now(),'UTC') else now() end);
+      set local role service_role;
+      assert not public.portal_mary_generation_ready_service(tenant,agent);
+      receipt:=public.portal_begin_mary_pilot_service(reservation,'019f0000-0000-7000-8000-00000000fb07',
+        tenant,agent,effect,'tavus','tavus_conversation','tavus_video_daily','portal-presentation',
+        'axtro_conversation_overage',120,binding);
+      assert receipt->>'outcome'='capped', receipt::text;
+      reset role;
+      assert (select consumed_at is null from app.mary_pilot_permits where tenant_id=tenant and agent_id=agent);
+      assert not exists(select 1 from public.provider_effect_reservations where tenant_id=tenant and agent_id=agent);
+      raise sqlstate 'T8605';
+    exception when sqlstate 'T8605' then null;
+    end;
+  end loop;
+  assert public.portal_mary_generation_ready_service(tenant,agent);
   for i in 1..7 loop
     receipt:=public.portal_begin_mary_pilot_service(reservation,'019f0000-0000-7000-8000-00000000fb07',
       case when i=1 then '019f0000-0000-7000-8000-00000000fa12'::uuid else tenant end,

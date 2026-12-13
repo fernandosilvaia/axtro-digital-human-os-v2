@@ -1,5 +1,23 @@
 # Progresso de implementação
 
+## LIFE-11. Preparação do piloto de vídeo em 13/12/2026
+
+Início. Aplicar a 0086 autorizada, configurar a persona privada, ampliar as pistas observáveis e conferir admissão e publicação pelo CRM. Preservar o único clique do titular e bloquear reserva sem geração disponível. O trabalho de conciliação de LIFE-09 permanece separado.
+
+Esclarecimento do titular. Manter o vídeo no documento da Billion, inclusive o acesso da equipe. Isolar credenciais e consentimentos do serviço de vídeo. A implementação da interface fica na entrega separada do repositório do CRM.
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-11` | Life | blocked | Piloto de vídeo e postura | `LIFE-10` | D-V2-214. [Sala interna da Billion](https://billioncrm.com/app/closer-video/mary) publicada. A videochamada aguarda o portal. |
+
+Em 13/12 a migração 0086 foi aplicada ao banco de produção do portal. A primeira transação, recusada pelo PostgreSQL hospedado ao declarar uma configuração na função, não deixou objetos. A versão corrigida restaura o escopo local da conta. Conferidos o histórico único, o índice, as permissões das três funções, a recusa de sessão inexistente e a autorização de 120 segundos vigente e sem uso. Ensaio em PostgreSQL temporário com as migrações do ambiente hospedado e com a sequência completa do perfil hosted-order. A 0085 continua separada.
+
+A Tavus confirmou dez movimentos da câmera e o modo limitado de reconhecimento emocional na persona exclusiva. A [adaptação por gestos](docs/operations/MARY_CONVERSA.md) continua desligada. Falta provisionar a prova assinada com a credencial vigente do cérebro. O script não substitui a credencial mascarada nem faz rotação. A verificação da publicação com a configuração do serviço retornou `AI_BACKLOG_NOT_CLEAN` na quinta consulta. Ainda há uma reserva de uso de IA sem desfecho, sem conclusão sobre cobrança. O banco retornou `generation_ready=false`. A versão nova do portal não entrou em tráfego.
+
+No CRM, versão `f8c330dbf` publicada pela Vercel em `dpl_CMWNJ9CC1Rpr4Up9HB8Pfj826nEX`. A publicação seguinte, `4ff6d683b`, contém esse commit e preserva os arquivos da sala. Conferidos o identificador servido, as permissões do documento de vídeo e as restrições da página vizinha. No Chrome autenticado, **Verificar novamente** permaneceu no CRM com a entrada desativada. Sem acesso aos dispositivos do titular, criação de sala, teste de mídia real ou envio de convite. Para validar o [fluxo de vídeo](docs/operations/MARY_VIDEO.md), faltam a disponibilidade do serviço, a publicação do portal e o clique do titular.
+
+Passaram as nove verificações do repositório, lint, tipos e build, 2.555 testes Node e 84 Python. No CRM passaram os 100 testes unitários selecionados, 12 verificações Playwright em computador e celular com serviços simulados, lint dos arquivos alterados e build. Esses testes não medem a voz, o vídeo ou a latência da Tavus.
+
 ## LIFE-10. Conversa consultiva da Mary em 13/12/2026
 
 Início com as nove verificações de base aprovadas. Escopo independente de LIFE-09. Adaptar os guias de descoberta e objeções, perguntas de compreensão, orientações por produto, indicação voluntária e sinais visuais com consentimento vigente. Validar com cenários simulados, sem abrir chamadas nem alterar a liberação do piloto.

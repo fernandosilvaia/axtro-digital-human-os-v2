@@ -129,25 +129,48 @@ test("no provider, contact or tool data in later model context",async()=>{
 
 test("risk in model response is replaced before audio",async()=>{
   for(const answer of ["Vamos dar entrada no seu seguro agora?","Seu sorriso mostra que você está pronta.",
-    "Vamos fechar hoje?","Me passe o telefone dela.","Entendeu? Posso seguir?"]){
-    assert.doesNotMatch(await run({answer}).say("Quais outros pontos existem?"),/entrada|sorriso|fechar|telefone|Posso seguir/i);
+    "Vamos fechar hoje?","Me passe o telefone dela.","Entendeu? Posso seguir?",
+    "Você cruzou os braços e está na defensiva.","Você parece fechada.","Sua postura mostra resistência."]){
+    assert.doesNotMatch(await run({answer}).say("Quais outros pontos existem?"),/entrada|sorriso|fechar|telefone|Posso seguir|defensiva|fechada|postura/i);
   }
 });
 
 test("camera can only slow the pace, never override a refusal or initiate a review",async()=>{
-  for(const [label,pattern] of [["raised_hand",/ouvindo/],["furrowed_brow",/outro jeito/],["head_shake",/corrigir/],["leaned_back",/pausa/]]) {
+  for(const [label,pattern] of [["raised_hand",/ouvindo/],["furrowed_brow",/outro jeito/],["head_shake",/corrigir/],["leaned_back",/pausa/],
+    ["palm_out",/pausa/],["crossed_arms",/ritmo/],["tilted_head",/exemplo/],["hand_on_chin",/momento/],
+    ["raised_eyebrows",/rever/],["leaned_forward",/acrescentar/]]) {
     const h=run();
-    assert.match(await h.say("Sim",camera(label)),pattern);
+    const reply=await h.say("Sim",camera(label));
+    assert.match(reply,pattern);
+    assert.doesNotMatch(reply,/fechad|braços|venda|defensiva|postura|contratar|resistência|pront[oa]/i);
     assert.deepEqual(h.checks,[false]);
     assert.equal(h.budgets(),0);
     assert.equal(await h.say("Sim",camera(label)),"Qual é sua dúvida?");
   }
-  for(const label of ["smiling","raised_hand","head_shake"]) {
+  for(const label of ["smiling","raised_hand","head_shake","crossed_arms","palm_out"]) {
     const h=run();
     assert.match(await h.say("Quero parar",camera(label)),/encerrar/);
     assert.match(await h.say("Sim"),/encerrar/);
     assert.deepEqual(h.checks,[]);
     assert.equal(h.budgets(),0);
+  }
+});
+
+test("posture cannot derail explicit speech, override consent or trigger repeated questions", async()=>{
+  const h=run();
+  assert.match(await h.say("Hum",camera("The user crossed their arms.")),/ritmo/);
+  assert.equal(await h.say("Ok",camera("tilted_head")),"Qual é sua dúvida?");
+  assert.equal(await h.say("Sim",camera("crossed_arms")),"Qual é sua dúvida?");
+  assert.doesNotMatch(JSON.stringify(h.generated),/crossed|tilted_head/);
+  const interrupted=run();
+  assert.match(await interrupted.say("Hum",camera("leaned_forward")),/acrescentar/);
+  assert.match(await interrupted.say("Ok",camera("palm_out")),/pausa/);
+  assert.equal(await interrupted.say("Sim",camera("raised_hand")),"Qual é sua dúvida?");
+  for (const speech of ["Pode seguir","Continue","Um momento","Como funciona o IUL?","Não quero análise visual"]) {
+    assert.equal(await run().say(speech,camera("crossed_arms")),await run().say(speech),speech);
+  }
+  for(const label of ["not crossed_arms","arms crossed but closed off","crossed_arms, palm_out","closed","interested","none"]) {
+    assert.equal(maryCue([camera(label),user("Sim")],100,101),null);
   }
 });
 
@@ -172,9 +195,15 @@ test("missing, old, conflicting, screen, malicious and incorrect-scope evidence 
 });
 
 test("withdrawal works across speech fragments, on stop and without a database",async()=>{
-  for(const text of ["Não quero mais ser observado","Não analise minha expressão","Só áudio","Sem câmera","Stop watching me","No quiero cámara"])
+  for(const text of ["Não quero mais ser observado","Não analise minha expressão","Só áudio","Sem câmera","Stop watching me","No quiero cámara",
+    "Não interprete minha postura","Sem leitura corporal","Não leia meus braços","Pare de observar minhas mãos","Don't read my body language"])
     assert.equal(maryVisualWithdrawal(text),true,text);
   assert.equal(maryVisualWithdrawal("Essa chamada no vídeo é gravada?"),false);
+  assert.equal(maryVisualWithdrawal("Você analisa linguagem corporal?"),false);
+  const posture=run();
+  assert.match(await posture.say("Não acompanhe meus movimentos",camera("crossed_arms")),/só pela sua fala/);
+  assert.deepEqual(posture.checks,[true]);
+  assert.equal(await posture.say("Hum",camera("palm_out")),"Qual é sua dúvida?");
   const h=run({consent:"error"});
   assert.match(await h.say("me ouviu?",user("não quero mais"),user("análise visual")),/só pela sua fala/);
   assert.deepEqual(h.checks,[true]);

@@ -11,13 +11,25 @@ import * as pilot from '../../apps/portal/src/lib/closers/mary-pilot.ts';
 const source = await readFile(new URL('../../apps/portal/src/lib/actions/video-conversation.ts', import.meta.url), 'utf8');
 function load(options = {}) {
   const calls = [];
+  const preflights = [];
   const requests = [];
   const admissions = [];
   const reservations = [];
   const provider = {async createConversation(input) {requests.push(input); calls.push('dispatch'); if (options.providerFailure) throw Error('synthetic provider ambiguity'); return {conversationId:'remote-fixture',conversationUrl:'https://tavus.daily.co/fixture',meetingToken:options.ticket};}, async endConversation() {calls.push('compensate'); if(options.compensationFailure) throw Error('synthetic compensation ambiguity');}};
   const reservation = options.reservation ?? {outcome:'reserved',reservationId:'reservation-fixture',state:'reserved',customerDeliveryState:'held',providerUrl:null,providerRef:null};
   const mocks = new Map([
+    ['@/lib/supabase/service',{createServiceRoleClient:()=>({rpc(name,args){
+      preflights.push('read');
+      assert.equal(name,'portal_mary_generation_ready_service');
+      assert.deepEqual({...args},{p_tenant_id:'tenant-a',p_agent_id:'agent-a'});
+      return {async abortSignal(signal){
+        assert.ok(signal instanceof AbortSignal);
+        if (options.readFailure) throw Error('private service error');
+        return options.readiness ?? {data:true,error:null};
+      }};
+    }})}],
     ['@axtro/provider-openrouter',{verifyOpenRouterKey:async ({apiKey},amount)=>{
+      preflights.push('key');
       assert.equal(apiKey,'fake'); assert.equal(amount,0.05); return !options.invalidKey;
     }}],
     ['@/lib/ai-budget/reservations',{AI_USAGE_LIMITS:{brain_generation:{maxCostUsd:0.05}},configuredOpenRouterGenerationModel(){
@@ -63,8 +75,8 @@ function load(options = {}) {
     }],
   ]);
   const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  const exports={};new vm.Script(compiled).runInNewContext({exports,require(name){if(!mocks.has(name))throw Error(`unmocked ${name}`);return mocks.get(name);},process:{env:{...options.env,TAVUS_API_KEY: options.missingKey?'':'synthetic-only',TAVUS_REPLICA_ID: options.defaultReplica ?? ''}},Error,Date});
-  return {calls,requests,admissions,reservations,run:mode=>exports[mode==='video'?'startVideoConversation':'startPresentationConversation']('agent-a',options.command ?? 'synthetic-command',{})};
+  const exports={};new vm.Script(compiled).runInNewContext({exports,require(name){if(!mocks.has(name))throw Error(`unmocked ${name}`);return mocks.get(name);},process:{env:{...options.env,TAVUS_API_KEY: options.missingKey?'':'synthetic-only',TAVUS_REPLICA_ID: options.defaultReplica ?? ''}},Error,Date,AbortSignal});
+  return {calls,preflights,requests,admissions,reservations,run:mode=>exports[mode==='video'?'startVideoConversation':'startPresentationConversation']('agent-a',options.command ?? 'synthetic-command',{})};
 }
 for(const mode of ['video','presentation']) for(const [label,options,expected] of [
   ['predispatch denial',{missingKey:true},'not_started'],
@@ -347,6 +359,7 @@ const privatePilot = {
 test("approved private presentation reserves a single two minute room and never replays a ticket", async()=>{
   const h=load(privatePilot);
   const result=await h.run("presentation");
+  assert.deepEqual(h.preflights,['read','key']);
   assert.equal(result.privateAccess.meetingToken,privatePilot.ticket);
   assert.equal(h.requests[0].privateRoom,true);
   assert.match(h.requests[0].greeting,/Billion Insurance Group/);
@@ -385,5 +398,32 @@ test("invalid generation key or unsupported model preserves private video admiss
     assert.equal(result.effect.remoteEffect,"not_started");
     assert.match(result.error,/tentativa de vídeo foi preservada/);
     assert.deepEqual([h.admissions,h.reservations,h.requests],[[],[],[]]);
+  }
+});
+
+test("private pilot preserves its attempt before admission if generation may be blocked", async()=>{
+  for (const delta of [
+    {readiness:{data:false,error:null}}, {readiness:{data:"true",error:null}},
+    {readiness:{data:true,error:{message:'private service error'}}}, {readiness:{data:true}},
+    {readiness:{data:null,error:null}}, {readFailure:true},
+  ]) {
+    const h=load({...privatePilot,...delta});
+    const result=await h.run("presentation");
+    assert.equal(result.effect.remoteEffect,"not_started");
+    assert.match(result.error,/tentativa de vídeo foi preservada/);
+    assert.doesNotMatch(JSON.stringify(result),/private service error|providerInFlight|unknown/);
+    assert.deepEqual(h.preflights,['read']);
+    assert.deepEqual([h.admissions,h.reservations,h.requests],[[],[],[]]);
+  }
+});
+
+test("only the authorized private pilot checks service readiness", async()=>{
+  const ordinary=load({readFailure:true});
+  assert.equal((await ordinary.run("presentation")).effect.remoteEffect,"committed");
+  assert.deepEqual(ordinary.preflights,[]);
+  for (const delta of [{role:'operator'}, {command:'wrong'}, {env:{...privatePilot.env,MARY_PILOT_TENANT_ID:'other'}}]) {
+    const h=load({...privatePilot,...delta});
+    assert.equal((await h.run("presentation")).effect.remoteEffect,"not_started");
+    assert.deepEqual(h.preflights,[]);
   }
 });

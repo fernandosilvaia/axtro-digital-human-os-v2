@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { maryLoginReturn } from "@/lib/closers/mary-calendar";
+import { MARY_FRAME_HEADER, MARY_FRAME_PATH } from "@/lib/closers/mary-frame";
 import { passwordResetOrigin, rateLimitClientIp } from "@/lib/auth-request-origin";
 import { isRateLimited } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -99,6 +100,7 @@ export async function signIn(_prevState: AuthActionState, formData: FormData): P
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: authErrorMessage(error, "signin") };
 
+  if ((await headers()).get(MARY_FRAME_HEADER) === "1") redirect(MARY_FRAME_PATH);
   redirect(maryLoginReturn(formData.get("mary_test"), formData.get("mary_slot")));
 }
 
@@ -124,6 +126,10 @@ export async function signUp(_prevState: AuthActionState, formData: FormData): P
 
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
+  if ((await headers()).get(MARY_FRAME_HEADER) === "1") {
+    await supabase.auth.signOut({ scope: "local" });
+    redirect(MARY_FRAME_PATH);
+  }
   await supabase.auth.signOut();
   redirect("/login");
 }

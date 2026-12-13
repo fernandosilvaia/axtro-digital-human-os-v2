@@ -7,7 +7,7 @@ import type { NextConfig } from "next";
 //   allow="camera; microphone": restringir a (self) quebraria a sala. As
 //   páginas próprias (apresentação, /rosto-agente) usam getUserMedia no nosso
 //   próprio origin, coberto pelo self.
-// - X-Frame-Options: DENY em tudo MENOS /rosto-agente: o Output Media do
+// - A sala privada da Mary limita os ancestrais pelo CSP. Em /rosto-agente o Output Media do
 //   Recall.ai carrega essa página num navegador próprio (não iframe), mas
 //   não custa deixá-la frameável: se o vendor mudar o mecanismo, a câmera
 //   do agente em TODAS as reuniões externas não pode quebrar por um header.
@@ -27,8 +27,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/((?!rosto-agente).*)",
+        source: "/((?!rosto-agente|billion/mary/sala$).*)",
         headers: [...SECURITY_HEADERS, { key: "X-Frame-Options", value: "DENY" }],
+      },
+      {
+        source: "/billion/mary/sala",
+        headers: [
+          ...SECURITY_HEADERS,
+          { key: "Content-Security-Policy", value: "frame-ancestors https://billioncrm.com https://billionleadspro.com; form-action 'self'; base-uri 'none'" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
       },
       {
         source: "/rosto-agente",

@@ -24,6 +24,8 @@ test("the persona points its LLM layer at the agent's brain base URL, never at a
   assert.equal(payload.default_replica_id, "r862e3a3c5e0");
   assert.equal(payload.layers.stt.smart_turn_detection, true);
   assert.ok(payload.layers.perception.ambient_awareness_queries.length >= 4);
+  assert.equal(payload.layers.perception.emotion_recognition, undefined);
+  assert.equal(payload.layers.perception.visual_awareness_queries, undefined);
   assert.equal(payload.layers.tts, undefined, "no custom voice unless both ElevenLabs variables are set");
   // The provider-side prompt is only a floor: the brain composes the reviewed doctrine.
   assert.ok(payload.system_prompt.length < 300);
@@ -72,7 +74,13 @@ test("Mary pilot uses the verified catalog face, independent brain, and no inher
   const perception = payload.layers.perception;
   assert.equal(perception.perception_model, "raven-1");
   assert.equal(perception.ambient_awareness_queries, undefined);
-  assert.match(perception.visual_awareness_queries[0], /raised_hand, head_shake, furrowed_brow, or leaned_back/);
+  assert.equal(perception.emotion_recognition, "limited");
+  assert.equal(perception.visual_awareness_queries, script.MARY_CAMERA_QUERIES);
+  assert.equal(script.MARY_CAMERA_QUERIES.length, 1);
+  assert.ok(Object.isFrozen(script.MARY_CAMERA_QUERIES));
+  assert.match(perception.visual_awareness_queries[0], /crossed_arms, tilted_head, hand_on_chin, raised_eyebrows, leaned_forward/);
+  assert.match(perception.visual_awareness_queries[0], /Prioritize palm_out or raised_hand/);
+  assert.match(perception.visual_awareness_queries[0], /unchanged posture.*reply none/);
   assert.match(perception.visual_awareness_queries[0], /Never infer/);
   const brainApiKey = "a".repeat(64);
   assert.throws(()=>script.buildPersonaPayload({...args,mode:"create"},{brainApiKey}),/MARY_PILOT_COMMAND_ID/);

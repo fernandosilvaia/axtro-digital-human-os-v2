@@ -370,6 +370,19 @@ try {
     assertBillionCloserAdmissionsPhase(databaseUrl);
     assert.deepEqual(applySupabaseMigrations(databaseUrl, 80, 80), ["0080"]);
     assertBillingExemptionPhase(databaseUrl);
+    // Rehearse the authorized production subset without invitations or usage review.
+    // The fixture rolls this entire rehearsal back before the contiguous migration checks.
+    if (hostedOrder) {
+      const subset = supabaseMigrationInventory().filter((name) => /^(0083|0084|0086)_/.test(name));
+      assert.equal(subset.length, 3);
+      const ddl = subset.map((file) => readFileSync(join(supabaseMigrationDirectory, file), "utf8")
+        .replace(/^begin;$/m, "").replace(/commit;\s*$/i, "")).join("\n");
+      const fixture = readFileSync(join(repositoryRoot, "tests", "portal", "mary-pilot.sql"), "utf8")
+        .split("-- 0085.")[0].replace(/^begin;$/m, "");
+      assert.ok(fixture.includes("T8605") && !/^(begin|commit|rollback);$/im.test(ddl + "\n" + fixture));
+      assertSucceeded(runSql(databaseUrl, `begin;\n${ddl}\n${fixture}\nrollback;`),
+        "Mary private pilot on 0080 + 0083 + 0084 + 0086");
+    }
     assert.deepEqual(applySupabaseMigrations(databaseUrl, 81, 81), ["0081"]);
     assert.deepEqual(applySupabaseMigrations(databaseUrl, 82, 82), ["0082"]);
     assertSucceeded(runFile(databaseUrl, join(repositoryRoot, "tests", "portal", "mary-invitations.sql")),

@@ -18,6 +18,7 @@ import { buildDeckContext, buildPlatformDeck, buildSalesDeck, type Deck } from "
 import { buildLifeDeck, LIFE_PRESENTATION, maryPresentation, type LifeDeckLanguage } from "@/lib/presentation/life-deck";
 import { admitPortalChannel, assertPortalProviderDispatchActive, bindPortalProviderChannel, type PortalChannelConsentConfirmation, type PortalChannelGrant, type PortalRuntimeOutcomeCode } from "@/lib/runtime/portal-channel-runtime-bridge";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/service";
 import { logError as trackError } from "@/lib/telemetry";
 import { prepareTavusWebhookCallback, registerTranscriptPlaceholder } from "@/lib/transcripts/register";
 import { fetchKnowledgeDigest, providerLanguageCodes, resolveAgentVideoConfig } from "@/lib/video-config";
@@ -516,9 +517,15 @@ export async function startPresentationConversation(agentId: string, commandId: 
     let ready = false;
     try {
       configuredOpenRouterGenerationModel();
-      ready = await verifyOpenRouterKey({ apiKey: process.env.OPENROUTER_API_KEY ?? "" }, AI_USAGE_LIMITS.brain_generation.maxCostUsd);
+      // Scope the read to the authenticated tenant and pinned pilot. The
+      // transactional reservation remains authoritative on each turn.
+      const check = await createServiceRoleClient().rpc("portal_mary_generation_ready_service", {
+        p_tenant_id: overview.tenant.id, p_agent_id: agent.id,
+      }).abortSignal(AbortSignal.timeout(3_000));
+      ready = check.error === null && check.data === true
+        && await verifyOpenRouterKey({ apiKey: process.env.OPENROUTER_API_KEY ?? "" }, AI_USAGE_LIMITS.brain_generation.maxCostUsd);
     } catch {
-      // Unknown model or unavailable credential. Never consume a one-shot permit for this check.
+      // Missing or malformed service evidence must leave the permit untouched.
     }
     if (!ready) {
       trackError("mary_generation_preflight_failed", new Error("Generation unavailable"), { agent_id: agentId });

@@ -315,6 +315,16 @@ test("only authenticated bound pilot resolves a server-scoped optional consent w
     assert.ok(seen[1].p_visual_revocation_id && seen[1].p_behavioral_revocation_id);
   }
   const {h,events} = await invokeBrain({...options,checkVisual:()=>{throw Error("private-error");}});
+  const key = "b".repeat(64);
+  const dedicated = brainSecret.pilotVisualProof(key,tenant,agent,"valid");
+  for (const [signingKey, header, allowed] of [[key,dedicated,true],[key,proof,false],["",proof,false],
+    ["broken",dedicated,false],[key,brainSecret.pilotVisualProof(key,tenant,agent,"prior"),false]]) {
+    const request = await invokeBrain({...options, proof: header, env:{...env,MARY_PILOT_VISUAL_SIGNING_KEY:signingKey},
+      checkVisual:()=>({data:true,error:null})});
+    assert.equal(request.h.allowed,allowed);
+    assert.equal(request.result.status,200);
+  }
+  assert.equal(brainSecret.matchesPilotVisualProof(null,dedicated,tenant,agent,"valid",key),false);
   assert.equal(h.allowed,false);
   assert.ok(events.some(({event})=>event==="brain_pilot_consent_unavailable"));
   assert.doesNotMatch(JSON.stringify(events),/private-error/);

@@ -95,6 +95,7 @@ export function unsafeMaryProgression(reply: string): boolean {
   const text = key(reply);
   return (reply.match(/\?/g)?.length ?? 0) > 1
     || maryPrivateData(reply)
+    || /\b(?:bracos cruzados|cruzou os bracos|sua postura|suas sobrancelhas|sua mao|sua cabeca|mao no queixo|se inclinou|voce (?:parece|esta) (?:fechad[oa]|na defensiva|resistente))\b/.test(text)
     || /\b(?:compre|contrate|assinar|a sua melhor opcao|sua melhor opcao|aceita (?:fechar|seguir)|vamos (?:marcar|assinar|comecar a proposta)|diga (?:os nomes|quem)|sua linguagem corporal|seu gesto|pelo seu tom|te vejo|estou vendo voce|pela sua expressao|olhando para voce|pelo seu sorriso)\b/.test(text)
     || /\b(?:posso (?:seguir|avancar|iniciar|prosseguir)|dar entrada|iniciar a proposta|assine|prosseguir|enviar a proposta|podemos (?:avancar|seguir|contratar|fechar|iniciar)|fechamos|vamos fechar|hora de fechar|pront[oa] para|vamos (?:avancar|seguir|contratar)|quer (?:seguir|avancar|contratar|pedir|comprar|fechar|falar com)|pedir revisao|me (?:passe|diga|envie)|indique|indicacao|quem (?:mais |voce )?conhece|telefone|whatsapp|seu sorriso|sua expressao|seu rosto|seu olhar|pela (?:camera|postura)|percebi que voce|voce (?:parece|esta) (?:interessad[oa]|conectad[oa]|insegur[oa]|confus[oa])|ready to (?:buy|proceed)|let s (?:move forward|apply)|list[oa] para comprar)\b/.test(text);
 }
@@ -104,6 +105,7 @@ export function maryConversationReply(history: readonly BrainTurn[], speech: str
   const last = history.at(-1);
   const previous = last?.role === "assistant" ? last.content : "";
   const earlier = history.filter(t => t.role === "user").map(t => t.content);
+  if (/^(?:so )?um momento(?: por favor)?$/.test(q)) return "Claro, sem pressa.";
   if (pause.test(q)) return "Claro. Vamos pausar por aqui, sem compromisso.";
   if (family.test(q)) return "Faz sentido decidir em família. Vocês podem conversar com calma sobre o prazo e o que caberia no orçamento.";
   if (/\b(?:perdi (?:meu|minha)|estou de luto|faleceu|morreu ontem|estou chorando|estou muito abalad[oa])\b/.test(q))
@@ -126,7 +128,10 @@ export function maryConversationReply(history: readonly BrainTurn[], speech: str
   if (/^(?:quero |preciso )?(?:entender |saber )?(?:mais )?(?:sobre )?(?:o )?(?:orcamento|mensalidade|o que cabe no bolso|pesaria no orcamento|pesa no orcamento|nao cabe no orcamento)$/.test(q))
     return sustainableBudget;
   if (previous === sustainableBudget && authorized) return maryProductReply("Compare Term Life e IUL");
-  if (cue && /^(?:sim|ok|aham|hum|hmm|certo|entendi|pois e|ta|e|um momento|continue|pode seguir)$/.test(q)) return maryPacingReply(cue);
+  if (pilot && cue && /^(?:sim|ok|aham|hum|hmm|certo|entendi|pois e|ta|e)$/.test(q)) {
+    const pacing = maryPacingReply(cue, previous);
+    if (pacing) return pacing;
+  }
   const review = maryReviewReply(speech, "portuguese");
   if (review && pilot) return internalReview;
   // A short assent counts only after our exact confirmation sequence. Verify

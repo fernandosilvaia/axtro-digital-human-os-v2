@@ -216,7 +216,7 @@ export async function POST(
     }
     if (command && matchesPilotVisualProof(
       request.headers.get("authorization"), request.headers.get("x-mary-visual-proof"),
-      authenticatedConfig.tenantId, agentId, command,
+      authenticatedConfig.tenantId, agentId, command, process.env.MARY_PILOT_VISUAL_SIGNING_KEY,
     )) pilotBinding = { sessionId: context.context.sessionId, idempotencyKey };
   }
 

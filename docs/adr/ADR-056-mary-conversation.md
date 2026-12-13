@@ -1,5 +1,11 @@
 # ADR-056. Ritmo de conversa da Mary
 
+O proprietário pediu a chamada dentro do CRM. Somente a sala /billion/mary/sala admite os dois sites da Billion como ancestrais. O formulário de entrada da sala usa uma sessão do portal particionada e exclusiva desse caminho. A alternativa de entregar o token de sala ao CRM foi descartada. O documento pai só recebe uma indicação pública de disponibilidade por HEAD via servidor. Quando houver configuração e margem para geração, responder 204 com o marcador de versão billion-v1. Em falha, responder sem marcador e sem detalhes de conta. A admissão e o encerramento permanecem sob o administrador do piloto. Reversão por retirada da permissão de incorporação e do botão interno.
+
+LIFE-11. Estender a lista fechada a movimentos de mãos, braços, cabeça e tronco sem interpretar intenção. Uma mudança de postura só justifica oferecer uma pausa ou tirar dúvidas. A mão pedindo a vez tem prioridade. Usar reconhecimento emocional limitado. Verificar a disponibilidade da geração antes de reservar vídeo e preservar a tentativa se a leitura falhar. Manter as proteções de uso e publicação existentes.
+
+Uma persona existente devolve o segredo de autenticação mascarado. Para preservar o vínculo atual, usar uma chave de assinatura independente, aleatória e exclusiva do servidor desse piloto. Se configurada, somente essa chave pode assinar a prova. Uma chave inválida desabilita a adaptação. O servidor continua validando o bearer antes da prova e do consentimento. A Tavus só recebe o resultado do HMAC. Rotacionar a prova junto com o comando. Para desligar, retirar o cabeçalho e as consultas da persona. A configuração de mídia não autoriza novas chamadas.
+
 Decisão local em 13/12/2026, LIFE-10. Complementa ADR-035, ADR-052, ADR-054 e ADR-055.
 
 O cérebro educativo usa o histórico do participante, sem persistir uma pontuação de propensão. Respostas locais de produto, dúvida, pausa e consentimento precedem a geração. Para perguntas abertas, instruções de etapa são constantes internas. Somente uma decisão verbal explícita pode orientar a revisão com licenciado, sempre pelo fluxo separado que requer confirmação. Indicação significa oferecer uma mensagem para a própria pessoa compartilhar. A Mary não recebe listas nem envia convites.
