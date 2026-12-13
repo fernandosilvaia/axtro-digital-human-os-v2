@@ -4,9 +4,11 @@
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |
 |---|---|---|---|---|---|
-| `LIFE-16` | Life | in_progress | Responder antes da objeção de preço | `LIFE-15` | Caso reproduzido no roteiro de demonstração. |
+| `LIFE-16` | Life | done | Responder antes da objeção de preço | `LIFE-15` | Caso reproduzido no roteiro de demonstração. |
 
 Início em 13/12/2026. Escopo limitado ao reconhecimento do pedido em português. Preservar recusa, privacidade e regras de revisão humana. Sem disparos.
+
+Fechamento em 13/12/2026. Portal 90a1cb7 publicado na Railway. HTTP 200 e nova orientação confirmados na demonstração, prontidão positiva. Passaram lint, tipos, build, 2566 testes Node incluindo 72 da Mary, 85 Python com duas verificações opcionais puladas e nove verificações do repositório. Atividade paga da IA ainda bloqueada no piloto pelo processo de prontidão. Sem alteração de créditos, consentimento, agendamento ou execução no Meet.
 
 ## LIFE-15. Treino de conversa no CRM
 
