@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## LIFE-09. Conciliação de uso da Mary em 13/12/2026
+
+Validação inicial concluída com nove verificações. O suporte recebeu a solicitação. A resposta afirma ausência de lançamento até o horário consultado, sem identificar a requisição nem certificar custo zero. Essa resposta não permite liquidar a reserva. Acesso autenticado à Billion confirmou a simulação e a indisponibilidade da sala. Escopo local desta etapa limitado à proteção da conciliação da consulta de embedding do piloto e seus testes. Preservar a rota fechada e a autorização de vídeo.
+
+D-V2-212. A migração 0085 local passou nas 85 migrações em PostgreSQL temporário, tanto na ordem sequencial quanto na do ambiente hospedado. As nove verificações finais passaram. Cobertos os dois resultados financeiros, operação fora do intervalo, reprovação por identidade, conta ou valor divergente, repetição sem duplicidade e imutabilidade. Passaram os 23 testes de histórico e conciliação, lint, tipos, 2528 testes Node e 84 Python. A primeira execução bloqueou o servidor de sessão em loopback pelo sandbox. A repetição com acesso local passou. Nenhum lançamento, voto, mudança de banco em produção ou novo despacho de mídia. A publicação segue bloqueada pela evidência definitiva e revisão independente. A 0085 protege o banco e ainda requer uma operação autenticada de revisão documental antes de uso real.
+
 ## Retomada da publicação de LIFE-09 em 2026-12-13
 
 Escopo autorizado pelo titular para corrigir o acesso ao OpenRouter, investigar a pendência com evidência e publicar a entrada do piloto no CRM. Preservar a única tentativa para o clique do titular. Verificar os dois ambientes e não iniciar uma sala.

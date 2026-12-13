@@ -99,3 +99,17 @@ aguardar a fronteira M5-02 descrita acima.
 As novas recusas HTTP de geração e busca registram apenas o código numérico, por exemplo `provider_rejected_http_401` ou `provider_unavailable_http_503`. Não persistir o corpo, o cabeçalho de autorização ou o texto do usuário. A classificação antiga `provider_rejected` não contém o status original e não admite preenchimento retroativo por inferência.
 
 A verificação de credencial e o extrato administrativo têm permissões distintas. Um teste atual de autenticação e o saldo da conta não comprovam o custo de uma chamada histórica. Para reconciliar, obter evidência individualizada do provedor para a conta, horário UTC e operação em questão, com referência verificável. Não converter um teto de reserva em fatura nem interpretar a ausência em uma listagem parcial como custo zero. Seguir as exigências de aprovação independente descritas acima.
+
+## Piloto da Mary e revisão da consulta recusada
+
+A migração 0085 é uma proposta local. O portal continua com a rota manual fechada. Nenhuma parte desta migração altera a autorização de vídeo ou inicia a Tavus.
+
+O escopo é a consulta de conhecimento recusada entre a criação da sala tentada e a emissão da autorização substituta. Confirmar conta, agente, modelo, horário UTC e vínculo com a tentativa da Tavus que teve ausência comprovada. Resposta de suporte que afirma apenas ausência de registro até o momento da consulta mantém a pendência. Um protocolo não substitui o comprovante final.
+
+- A operação privada do serviço precisa de evidência individual verificada, referência definitiva e SHA-256 do documento armazenado em local restrito. Guardar o original fora do banco e dos logs. O banco valida consistência, limites e vínculos. A autenticidade do documento exige conferência independente.
+- O serviço deve preparar a proposta somente depois dessa conferência. O resumo inclui reserva, agente, conta, recibo, referência, documento e valores. Propostas conflitantes são recusadas. Se houver erro, conservar o histórico e interromper o procedimento para revisão.
+- Cada administrador precisa comparar o documento original e os dados da proposta em uma sessão própria. A função de voto aceita só o resumo. Ela obtém a identidade da sessão e nunca altera a reserva. A mesma conta de usuário não pode fornecer os dois votos.
+- A checagem final exige duas identidades distintas ainda autorizadas. A confirmação de uso precisa caber na reserva e representar o valor exato no livro de custos. Uma repetição idêntica devolve o recibo existente. A divergência mantém o bloqueio.
+- A 0085 não expõe uma interface de gestão de comprovantes nem substitui a aprovação do fluxo operacional. Preservar a proibição de invocar diretamente o procedimento financeiro. Sem liberação formal do fluxo, manter a reserva pendente e a rota manual fechada.
+
+A validação local usa apenas dados sintéticos em PostgreSQL temporário, com transação revertida ao fim de cada cenário. Conferir novamente os contadores de conciliação, a versão efetivamente em tráfego e a validade da autorização antes do clique do titular.

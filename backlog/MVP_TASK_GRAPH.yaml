@@ -39,12 +39,13 @@ tasks:
     lane: release
     dependencies: [LIFE-08]
     objective: Reconcile verified absence and grant one replacement on explicit authorization.
-    primary_files: [apps/portal/src/app/, apps/portal/src/lib/, packages/provider-openrouter/src/index.ts, tests/providers/openrouter.test.mjs, packages/provider-tavus/src/index.ts, database/supabase-only/0084_mary_pilot_recovery.sql, scripts/provision-tavus-brain-persona.mjs, tests/operations/provision-tavus-brain-persona.test.mjs, scripts/validate_database_contract.py, scripts/supabase-portal-integration.mjs, tests/database/supabase-schema-lineage.test.mjs, tests/portal/, tests/providers/tavus.test.mjs, docs/adr/ADR-055-mary-tavus-pilot.md, docs/operations/, PROGRESS.md]
+    primary_files: [apps/portal/src/app/, apps/portal/src/lib/, packages/provider-openrouter/src/index.ts, tests/providers/openrouter.test.mjs, packages/provider-tavus/src/index.ts, database/supabase-only/0084_mary_pilot_recovery.sql, database/supabase-only/0085_mary_usage_reviews.sql, scripts/provision-tavus-brain-persona.mjs, tests/operations/provision-tavus-brain-persona.test.mjs, scripts/validate_database_contract.py, scripts/supabase-portal-integration.mjs, tests/database/supabase-schema-lineage.test.mjs, tests/portal/, tests/providers/tavus.test.mjs, docs/adr/ADR-055-mary-tavus-pilot.md, docs/operations/, PROGRESS.md]
     acceptance:
       - Deny unresolved attempts, reuse, foreign tenants and unapproved retries
       - Allow administrator entry through a dedicated Billion screen without automatic dispatch
       - Verify the generation key before admission and require bound pilot context before model access
-    tests: [recovery, tenant isolation, redaction, login, readiness]
+      - Require independent operator approvals bound to a verified provider document before settling the rejected pilot embedding
+    tests: [recovery, tenant isolation, redaction, login, readiness, evidence replay, dual approval]
   - id: LIFE-08
     milestone: Life
     title: Publish a single Axtro operator pilot for Mary

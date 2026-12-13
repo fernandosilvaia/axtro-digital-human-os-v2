@@ -94,4 +94,141 @@ begin
   assert not exists(select 1 from public.portal_billing_exemptions where exempt_tenant=tenant);
   assert (select count(*)=2 from public.provider_effect_reservations where tenant_id=tenant and agent_id=agent);
 end $$;
+
+-- 0085. The service provides invoice data. Interactive actors approve a digest only.
+do $$
+declare
+  tenant constant uuid:='019f0000-0000-7000-8000-00000000fa11';
+  agent constant uuid:='019f0000-0000-7000-8000-00000000fa31';
+  res constant uuid:='019f0000-0000-7000-8000-00000000fc01';
+  receipt constant uuid:='019f0000-0000-7000-8000-00000000fc02';
+  ev constant text:='provider_invoice_no_charge';
+  ref constant text:='synthetic:openrouter:no-charge:85';
+  fp text; who text; result jsonb;
+begin
+  assert app.data_governance_catalog_complete();
+  foreach who in array array['anon','authenticated','service_role'] loop
+    assert not has_table_privilege(who,'app.mary_usage_reviews','select,insert,update,delete,truncate');
+    assert not has_table_privilege(who,'app.mary_usage_approvals','select,insert,update,delete,truncate');
+    assert has_function_privilege(who,'public.mary_approve_usage_review(text)','execute')=(who='authenticated');
+    assert has_function_privilege(who,'app.stage_mary_usage_review(app.uuid_v7,app.uuid_v7,text,text,text,integer,integer,numeric)','execute')=(who='service_role');
+  end loop;
+  update app.mary_pilot_permits set issued_at=now()+interval '1 minute' where tenant_id=tenant and agent_id=agent;
+  insert into public.ai_usage_reservations(id,cost_event_id,tenant_id,agent_id,idempotency_key,operation,state,
+    max_input_tokens,max_output_tokens,max_cost_usd,provider_request_ref,failure_code,provider_dispatched_at)
+  values(res,'019f0000-0000-7000-8000-00000000fc03',tenant,agent,'qa-mary-embedding-85','knowledge_query_embedding',
+    'unknown',1000,0,0.001,'ppr_testreview85','provider_rejected',now()-interval '1 minute');
+  assert not (select app.mary_usage_in_pilot(a) from public.ai_usage_reservations a where a.id=res);
+  begin
+    perform app.stage_mary_usage_review(res,receipt,repeat('a',64),ev,ref,null,null,null);
+    raise exception 'unrelated earlier request';
+  exception when insufficient_privilege then null; end;
+  update public.ai_usage_reservations set provider_dispatched_at=now() where id=res;
+  set local role service_role;
+  begin
+    perform public.portal_reconcile_ai_usage_service(receipt,res,ev,ref);
+    raise exception 'unreviewed settlement';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform app.stage_mary_usage_review(res,receipt,repeat('a',64),ev,'T-123456789',null,null,null);
+    raise exception 'ticket used as evidence';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform app.stage_mary_usage_review(res,receipt,repeat('a',64),'provider_invoice_usage_confirmed',ref,1001,0,0.001);
+    raise exception 'overage';
+  exception when invalid_parameter_value then null; end;
+  fp:=app.stage_mary_usage_review(res,receipt,repeat('a',64),ev,ref,null,null,null);
+  assert fp=app.stage_mary_usage_review(res,receipt,repeat('a',64),ev,ref,null,null,null);
+  begin
+    perform app.stage_mary_usage_review(res,receipt,repeat('b',64),ev,ref,null,null,null);
+    raise exception 'document changed';
+  exception when unique_violation then null; end;
+  reset role;
+  set local role authenticated;
+  foreach who in array array['10000000-0000-4000-8000-00000000fa02','10000000-0000-4000-8000-00000000fa03'] loop
+    perform set_config('request.jwt.claim.sub',who,true);
+    assert not public.mary_approve_usage_review(fp);
+  end loop;
+  set local request.jwt.claim.sub='10000000-0000-4000-8000-00000000fa01';
+  assert not public.mary_approve_usage_review(repeat('a',64));
+  assert public.mary_approve_usage_review(fp);
+  assert public.mary_approve_usage_review(fp);
+  reset role;
+  assert (select count(*)=1 from app.mary_usage_approvals where fingerprint=fp);
+  begin
+    perform public.portal_reconcile_ai_usage_service(receipt,res,ev,ref);
+    raise exception 'self approval';
+  exception when insufficient_privilege then null; end;
+  update public.user_tenant_memberships set role='tenant_admin' where user_id='10000000-0000-4000-8000-00000000fa02';
+  set local role authenticated;
+  set local request.jwt.claim.sub='10000000-0000-4000-8000-00000000fa02';
+  assert public.mary_approve_usage_review(fp);
+  reset role;
+  begin
+    update public.user_tenant_memberships set role='tenant_operator' where user_id='10000000-0000-4000-8000-00000000fa01';
+    perform public.portal_reconcile_ai_usage_service(receipt,res,ev,ref);
+    raise exception 'revoked admin';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.portal_reconcile_ai_usage_service(receipt,res,ev,ref||'2');
+    raise exception 'changed reference';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.portal_reconcile_ai_usage_service(receipt,res,'provider_invoice_usage_confirmed',ref,100,0,0.00001);
+    raise exception 'changed billing outcome';
+  exception when insufficient_privilege then null; end;
+  assert (select state='unknown' from public.ai_usage_reservations where id=res);
+  assert not exists(select 1 from public.ai_usage_reconciliation_receipts where reservation_id=res);
+  set local role service_role;
+  result:=public.portal_reconcile_ai_usage_service(receipt,res,ev,ref);
+  assert result->>'state'='released' and result->>'replayed'='false';
+  assert public.portal_reconcile_ai_usage_service(receipt,res,ev,ref)->>'replayed'='true';
+  reset role;
+  assert not exists(select 1 from public.cost_events where tenant_id=tenant and id='019f0000-0000-7000-8000-00000000fc03');
+  assert not public.mary_approve_usage_review(fp);
+  begin
+    delete from app.mary_usage_approvals where fingerprint=fp;
+    raise exception 'mutable approval';
+  exception when sqlstate '55000' then null; end;
+end $$;
+
+do $$
+declare
+  res constant uuid:='019f0000-0000-7000-8000-00000000fc11';
+  receipt constant uuid:='019f0000-0000-7000-8000-00000000fc12';
+  cost_id constant uuid:='019f0000-0000-7000-8000-00000000fc13';
+  ev constant text:='provider_invoice_usage_confirmed';
+  ref constant text:='synthetic:openrouter:charge:85';
+  fp text;
+begin
+  insert into public.ai_usage_reservations(id,cost_event_id,tenant_id,agent_id,idempotency_key,operation,state,
+      max_input_tokens,max_output_tokens,max_cost_usd,provider_request_ref,failure_code,provider_dispatched_at)
+    select res,cost_id,tenant_id,agent_id,'qa-mary-embedding-85-charge',operation,'unknown',
+      max_input_tokens,max_output_tokens,max_cost_usd,'ppr_charge85',failure_code,provider_dispatched_at
+    from public.ai_usage_reservations where id='019f0000-0000-7000-8000-00000000fc01';
+  set local role service_role;
+  begin
+    perform app.stage_mary_usage_review(res,receipt,repeat('b',64),ev,ref,25,0,0.001000001);
+    raise exception 'over-cap charge rounded down';
+  exception when invalid_parameter_value then null; end;
+  fp:=app.stage_mary_usage_review(res,receipt,repeat('b',64),ev,ref,25,0,0.00001);
+  reset role;
+  set local role authenticated;
+  set local request.jwt.claim.sub='10000000-0000-4000-8000-00000000fa01';
+  assert public.mary_approve_usage_review(fp);
+  set local request.jwt.claim.sub='10000000-0000-4000-8000-00000000fa02';
+  assert public.mary_approve_usage_review(fp);
+  reset role;
+  set local role service_role;
+  begin
+    perform public.portal_reconcile_ai_usage_service(receipt,res,ev,ref,25,0,0.00002);
+    raise exception 'modified price';
+  exception when insufficient_privilege then null; end;
+  assert public.portal_reconcile_ai_usage_service(receipt,res,ev,ref,25,0,0.00001)->>'state'='committed';
+  assert public.portal_reconcile_ai_usage_service(receipt,res,ev,ref,25,0,0.00001)->>'replayed'='true';
+  reset role;
+  assert (select count(*)=1 and sum(amount_usd)=0.00001 and sum(quantity)=25
+    from public.cost_events where id=cost_id and tenant_id='019f0000-0000-7000-8000-00000000fa11');
+  assert (select count(*)=1 from public.ai_usage_reconciliation_receipts where reservation_id=res);
+end $$;
 rollback;
