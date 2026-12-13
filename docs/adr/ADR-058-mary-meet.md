@@ -1,0 +1,3 @@
+# ADR-058. Apresentação agendada no Billion CRM
+
+Decisão de 13/12/2026. A agenda e o histórico pertencem ao CRM. Uma revisão de agendamento confirmada admite uma única tentativa com autorização explícita e limite de duração. A sala privada do portal e o bloqueio de reuniões externas do kernel permanecem intactos. Usar um PAL exclusivo para Meet, sem ferramentas de execução, com o PDF educativo versionado e aviso de IA. Sem gravação ou retenção de falas pelo CRM. Separar intenção, admissão observada e encerramento. Recusa de cobrança bloqueia novas admissões. Resultado incerto exige conciliação. A reversão consiste em bloquear novas admissões e concluir a conciliação das existentes.

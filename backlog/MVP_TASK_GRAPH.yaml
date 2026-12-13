@@ -33,6 +33,17 @@ milestones:
     name: Scheduled life insurance presentation
     exit_gate: LIFE-09
 tasks:
+  - id: LIFE-14
+    milestone: Life
+    title: Billion scheduled Meet presentation
+    lane: release
+    dependencies: [LIFE-13]
+    objective: Bind one version of an appointment to a dedicated presenter and educational deck with a factual CRM timeline.
+    primary_files: [scripts/render_mary_meet.py, tests/, docs/adr/, docs/operations/MARY_VIDEO.md, docs/operations/DECISIONS_LOG.md, PROGRESS.md]
+    acceptance:
+      - Keep internal pilot separate and block calls while capacity or consent is missing
+      - Confirm deck export and exercise scheduling and reconciliation in the CRM
+    tests: [deck, scheduling, isolation, recovery]
   - id: LIFE-13
     milestone: Life
     title: Billion room styling and confirmed rejection experience

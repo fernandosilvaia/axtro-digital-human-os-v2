@@ -1,5 +1,15 @@
 # Progresso de implementação
 
+## LIFE-14. Mary em reuniões agendadas no Google Meet
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-14` | Life | done | Google Meet e registro no CRM | `LIFE-13` | [ADR-058](docs/adr/ADR-058-mary-meet.md). Piloto sem ativação externa. |
+
+Início em 13/12/2026. Validar a conta Tavus e integrar a agenda, o material educativo e o histórico no Billion CRM. Encerrar com testes isolados e bloqueios operacionais explícitos. Sem cobrança nem convite a clientes.
+
+Fechamento de implementação em 13/12/2026. CRM f191c86f9 confirmado no domínio e no Chrome autenticado com agenda vazia e PDF de nove slides. Migração 20261213222934 e função publicadas. Acesso anônimo recusado com HTTP 403, cron desligado, zero jobs. Passaram 14 testes do CRM, 13 do adaptador, PostgreSQL isolado, build e interface simulada em dois tamanhos. Closer com lint, tipos, 2563 testes Node, 85 Python e nove verificações. Os dois testes opcionais pulados pelo ambiente virtual passaram com ReportLab no Python do sistema. Tavus informa recusa de pagamento e capacidade zero. Não houve pagamento, criação de PAL de reunião, envio de convite ou videochamada. Falta provisionar após desbloqueio e ensaiar com consentimento antes de clientes.
+
 ## LIFE-13. Identidade da Billion e diagnóstico da tentativa
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |
