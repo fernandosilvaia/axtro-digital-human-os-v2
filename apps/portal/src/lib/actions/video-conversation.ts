@@ -1,5 +1,7 @@
 "use server";
 
+import { verifyOpenRouterKey } from "@axtro/provider-openrouter";
+import { AI_USAGE_LIMITS, configuredOpenRouterGenerationModel } from "@/lib/ai-budget/reservations";
 import { maryPilot } from "@/lib/closers/mary-pilot";
 import type { PrivateVideoAccess, PortalVideoStartEffect } from "@axtro/contracts-ts";
 import { createHash } from "node:crypto";
@@ -510,6 +512,20 @@ export async function startPresentationConversation(agentId: string, commandId: 
     return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: "Este agente ainda não tem persona de vídeo configurada. O modo apresentação exige uma." };
   }
 
+  if (pilot) {
+    let ready = false;
+    try {
+      configuredOpenRouterGenerationModel();
+      ready = await verifyOpenRouterKey({ apiKey: process.env.OPENROUTER_API_KEY ?? "" }, AI_USAGE_LIMITS.brain_generation.maxCostUsd);
+    } catch {
+      // Unknown model or unavailable credential. Never consume a one-shot permit for this check.
+    }
+    if (!ready) {
+      trackError("mary_generation_preflight_failed", new Error("Generation unavailable"), { agent_id: agentId });
+      return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null,
+        deck: null, error: "Não foi possível confirmar o acesso da Mary ao serviço de respostas. A tentativa de vídeo foi preservada." };
+    }
+  }
   if (pilot && !await verifyPrivateTavusPresenter({ apiKey }, {
     personaId, replicaId: "r6ae5b6efc9d", name: "Mary | Billion Insurance Group | Piloto",
     brainUrl: `https://closer.axtroai.com/api/brain/${agentId}`, model: "axtro-digital-human-os-brain",

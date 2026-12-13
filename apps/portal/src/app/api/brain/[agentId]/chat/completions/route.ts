@@ -20,6 +20,8 @@ import {
   type AiUsageReservation,
 } from "@/lib/ai-budget/reservations";
 import { readBoundedTextBody } from "@/lib/http/read-bounded-body";
+import { isPaidEffectCommandId, paidEffectIntentKey } from "@/lib/paid-effects";
+import { resolveLiveBusinessActionCallContext } from "@/lib/runtime/portal-live-call-context";
 import { retrieveBrainKnowledge } from "@/lib/brain/knowledge-retrieval";
 import { embedQuery, prepareEmbeddingQueryForReservedUsage } from "@/lib/knowledge";
 import { createServiceRoleClient, ServiceRoleUnavailableError } from "@/lib/supabase/service";
@@ -124,8 +126,8 @@ async function resolveConfig(secretHash: string): Promise<ResolvedBrainAgent | n
   const closerVertical = applyVerticalOverride(parseCloserVertical(videoConfig?.closer_vertical), record.agent_id, process.env.BRAIN_VERTICAL_OVERRIDES);
   // Keep the regulated fence during drain, even after new invitations are disabled.
   const appointment = record.tenant_id === process.env.MARY_VIDEO_TENANT_ID && record.agent_id === process.env.MARY_VIDEO_AGENT_ID;
-  const pilot = record.agent_id === process.env.MARY_PILOT_AGENT_ID && record.tenant_id === process.env.MARY_PILOT_TENANT_ID;
-  if (pilot && (appointment || record.agent_name !== "Mary" || closerVertical !== "life_insurance_qualification"
+  const pilot = record.agent_id === process.env.MARY_PILOT_AGENT_ID;
+  if (pilot && (record.tenant_id !== process.env.MARY_PILOT_TENANT_ID || appointment || record.agent_name !== "Mary" || closerVertical !== "life_insurance_qualification"
     || videoConfig?.language !== "portuguese" || !process.env.MARY_PILOT_PERSONA_ID
     || videoConfig.tavus_persona_id !== process.env.MARY_PILOT_PERSONA_ID)) {
     throw new VideoConfigUnavailableError();
@@ -141,6 +143,7 @@ async function resolveConfig(secretHash: string): Promise<ResolvedBrainAgent | n
     tenantId: record.tenant_id,
     agentId: record.agent_id,
     agentName: record.agent_name,
+    ...(pilot ? { privateMaryPilot: true as const } : {}),
     ...(appointment && record.tenant_id === process.env.BILLION_INSURANCE_TENANT_ID
       ? { tenantName: "Billion Insurance Group", billionAppointment: true as const } : { tenantName: pilot ? "Billion Insurance Group" : record.tenant_name }),
     enabled: true,
@@ -193,6 +196,20 @@ export async function POST(
   if (isRateLimited(authenticatedConfig.agentId)) {
     logEvent("brain_rate_limited", { agent_id: authenticatedConfig.agentId });
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
+
+  if (authenticatedConfig.privateMaryPilot) {
+    const command = process.env.MARY_PILOT_COMMAND_ID;
+    const context = command && isPaidEffectCommandId(command)
+      ? await resolveLiveBusinessActionCallContext({
+        tenantId: authenticatedConfig.tenantId, agentId,
+        idempotencyKey: paidEffectIntentKey(command, "tavus:presentation"),
+      }).catch(() => null)
+      : null;
+    if (context?.outcome !== "found") {
+      logEvent("brain_pilot_session_unavailable", { agent_id: agentId });
+      return NextResponse.json({ error: "pilot_session_unavailable" }, { status: 503 });
+    }
   }
 
   let providerModel: string;
@@ -323,6 +340,7 @@ export async function POST(
           return "allowed";
         },
         retrieveKnowledge: async (tenantId, queryText) => {
+          if (authenticatedConfig.privateMaryPilot) return [];
           const startedAtMs = Date.now();
           try {
             const { matches, failed } = await retrieveKnowledge(tenantId, agentId, queryText, reservationMaterial);

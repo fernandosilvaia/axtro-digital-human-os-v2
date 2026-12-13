@@ -596,3 +596,30 @@ test("billed usage requires finite, non-negative numbers, otherwise the cost sta
     );
   }
 });
+
+test("key preflight makes one read, never follows redirects or sends prompts and rejects malformed limits", async()=>{
+  for (const [status,data,expected] of [
+    [200,{usage:1,limit:1,limit_remaining:0.05},true],
+    [200,{usage:0,limit:null,limit_remaining:null},true],
+    [200,{usage:0,limit:1,limit_remaining:0.049},false],
+    [200,{usage:1,limit:1,limit_remaining:null},false],
+    [200,{},false],[401,null,false],[429,null,false],[500,null,false],[302,null,false],[0,null,false],
+  ]) {
+    const {calls,implementation}=fakeFetch((_url,init)=>{
+      if(!status) throw new Error(API_KEY);
+      return Response.json({data},{status});
+    });
+    assert.equal(await provider.verifyOpenRouterKey({apiKey:API_KEY,fetchImplementation:implementation},0.05),expected);
+    assert.equal(calls.length,1);
+    const {url,init}=calls[0];
+    assert.equal(url,"https://openrouter.ai/api/v1/key");
+    assert.equal(init.method,"GET");
+    assert.equal(init.redirect,"error");
+    assert.equal(init.cache,"no-store");
+    assert.equal(init.body,undefined);
+    assert.equal(init.signal.aborted,true);
+  }
+  let attempts=0;
+  assert.equal(await provider.verifyOpenRouterKey({apiKey:"invalid key",fetchImplementation:async()=>{attempts++;}},0.05),false);
+  assert.equal(attempts,0);
+});

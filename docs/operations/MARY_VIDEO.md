@@ -116,6 +116,14 @@ Conservar a identidade configurada ao desligar a entrada. A ação de encerrar e
 
 ## Teste com identidade da Billion
 
-Acesse [Mary na Billion](https://closer.axtroai.com/billion/mary/teste) com o administrador Axtro. O endereço é hospedado pelo portal e dispensa dados do CRM. A tela mantém o mesmo comando, as cinco confirmações e o limite de 120 segundos. Os parâmetros da URL são descartados ao pedir login. A página não reserva uma sala até a confirmação do usuário.
+Após publicação e validação do portal, acesse [Mary na Billion](https://closer.axtroai.com/billion/mary/teste) com o administrador Axtro. O endereço é hospedado pelo portal e dispensa dados do CRM. A tela mantém o mesmo comando, as cinco confirmações e o limite de 120 segundos. Os parâmetros da URL são descartados ao pedir login. A página não reserva uma sala até a confirmação do usuário.
 
 Depois de uma recusa, a equipe precisa conferir todas as salas na Tavus, correlacionar o horário e a referência, verificar a ausência de custo e obter o recibo de reconciliação antes de considerar outra autorização. A 0084 admite somente uma substituição. O operador vincula a reserva anterior com ausência confirmada a uma chave nova, preserva a validade e indica o comando reconciliado em `MARY_PILOT_RECONCILED_COMMAND_ID`. O encerramento de outra tentativa permanece protegido. A tela exibe uma categoria de erro sem repassar a resposta da Tavus. A causa da primeira recusa não pôde ser recuperada.
+
+### Verificação da entrada depois de uma recusa
+
+1. Conferir o estado da implantação que serve tráfego. A saúde da versão anterior não valida a nova rota.
+2. Validar a credencial do serviço de geração no ambiente do portal por meio de [GET /api/v1/key](https://openrouter.ai/docs/api/reference/limits). Não registrar chave, cabeçalhos ou corpo. HTTP 401 exige correção no cofre do serviço antes da publicação. Uma chave válida ainda pode ter saldo insuficiente.
+3. Observar o [backlog de IA](AI_USAGE_RECONCILIATION.md). Uma reserva incerta de embedding é independente do recibo de vídeo. Preservar o bloqueio financeiro e a evidência do provedor. O limite reservado não comprova o valor faturado. A ADR-048 desativou a baixa por tempo. O procedimento manual permanece indisponível.
+4. Com a verificação financeira aprovada e a permissão válida, conferir no Chrome o retorno do login e a ausência de criação automática. A entrada do CRM abre o portal em outra aba. Validar a versão do portal antes de publicar o atalho no CRM.
+5. O titular inicia a única chamada. Observar a vinculação da sala, o primeiro turno e o encerramento. Uma requisição antes do vínculo pode receber `pilot_session_unavailable`. Investigar a ordem dos eventos sem repetir o despacho. A demonstração em [Converse com Mary](https://closer.axtroai.com/demo/mary) continua disponível para ensaio sem sala real.

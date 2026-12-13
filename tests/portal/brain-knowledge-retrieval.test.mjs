@@ -98,7 +98,7 @@ test("UTF8 knowledge block is <=3800 bytes with Unicode and full citation identi
   const messages=[];await runBrainChatCompletion({agentName:"Synthetic agent",tenantName:"Synthetic tenant",surface:"chat",knowledgeMatches:rows,history:[],userMessage:"consulta"},{generate:async m=>{messages.push(...m);return {text:"Synthetic reply",model:"fake",usage:{inputTokens:1,outputTokens:1}};},logGenerationUsage:async()=>{}});
   assert.equal(messages.find(m=>m.content===block)?.role,"user");
 });
-async function invokeBrain({ env = {}, name: agentName = "Synthetic", video = { data: null, error: null }, search = {}, expectedMatches = 1 } = {}) {
+async function invokeBrain({ env = {}, live = "not_found", name: agentName = "Synthetic", video = { data: null, error: null }, search = {}, expectedMatches = 1 } = {}) {
   const h=harness(search);const source=await readFile(new URL("../../apps/portal/src/app/api/brain/[agentId]/chat/completions/route.ts",import.meta.url),"utf8");
   const rpc = h.client.rpc;
   h.client.rpc = async (name, args) => name === "portal_resolve_agent_brain_config_service"
@@ -111,7 +111,14 @@ async function invokeBrain({ env = {}, name: agentName = "Synthetic", video = { 
     async maybeSingle() { if (video instanceof Error) throw video; return video; },
   });
   const traces=[];const scheduled=[];
+  h.contexts = [];
   const mocks=new Map([
+    ["@/lib/paid-effects",{isPaidEffectCommandId:key=>key==="valid",paidEffectIntentKey:(key,kind)=>key+":"+kind}],
+    ["@/lib/runtime/portal-live-call-context",{resolveLiveBusinessActionCallContext:async args=>{
+      h.contexts.push({...args});
+      if (live==="error") throw new Error("synthetic");
+      return {outcome:live};
+    }}],
     ["next/server",{after:(callback)=>scheduled.push(callback),NextRequest:class {},NextResponse:{json:(value,init)=>new Response(JSON.stringify(value),init)}}],
     ["@/lib/observability/brain-trace",{langfuseConfigFromEnv:()=>({endpoint:"https://trace.invalid",authorization:"Basic synthetic",environment:"test"}),exportBrainTurn:async(turn)=>{traces.push(turn);return true;}}],
     ["@axtro/domain",{createUuidV7:()=>agent}],["@axtro/provider-openrouter",{createOpenRouterTextGenerationPort:()=>({}),TextGenerationError:class extends Error{}}],
@@ -186,6 +193,7 @@ test("a paid answer with nothing usable closes the ledger with the billed usage,
   const h=harness();const source=await readFile(new URL("../../apps/portal/src/app/api/brain/[agentId]/chat/completions/route.ts",import.meta.url),"utf8");
   class TextGenerationError extends Error{constructor(code,message,billedUsage){super(message);this.code=code;this.billedUsage=billedUsage;}}
   const mocks=new Map([
+    ["@/lib/paid-effects",{}], ["@/lib/runtime/portal-live-call-context",{}],
     ["next/server",{after(){},NextRequest:class {},NextResponse:{json:(value,init)=>new Response(JSON.stringify(value),init)}}],
     ["@/lib/observability/brain-trace",{langfuseConfigFromEnv:()=>null,exportBrainTurn:async()=>false}],
     ["@axtro/provider-openrouter",{TextGenerationError,createOpenRouterTextGenerationPort:()=>({generate:async()=>{throw new TextGenerationError("malformed_provider_response","truncated tool call",{inputTokens:900,outputTokens:512});}})}],
@@ -263,4 +271,25 @@ test("Mary remains pinned to her regulated profile while draining, without affec
   assert.equal(other.h.profile.tenantName, "Synthetic");
   assert.equal(other.h.profile.billionAppointment, undefined);
   assert.equal((await invokeBrain({ env: { ...env, MARY_VIDEO_TENANT_ID: "different" } })).result.status, 200);
+});
+
+test("private pilot requires its bound session before generation and excludes host knowledge", async () => {
+  const env = { MARY_PILOT_AGENT_ID:agent, MARY_PILOT_TENANT_ID:tenant, MARY_PILOT_PERSONA_ID:"pfixture", MARY_PILOT_COMMAND_ID:"valid" };
+  const options = { env, name:"Mary", expectedMatches:0, video:{data:{
+    language:"portuguese", closer_vertical:"life_insurance_qualification", tavus_persona_id:"pfixture"
+  }, error:null} };
+  for (const live of ["not_found","session_terminal","error","service_unavailable","found"]) {
+    const {result,h} = await invokeBrain({...options,live});
+    assert.equal(result.status, live === "found" ? 200 : 503);
+    assert.deepEqual(h.contexts,[{tenantId:tenant,agentId:agent,idempotencyKey:"valid:tavus:presentation"}]);
+    assert.equal(h.embeddings(),0);
+    assert.equal(h.calls.length,0);
+    if(live==="found") assert.equal(h.profile.privateMaryPilot,true);
+  }
+  for (const drift of [{MARY_PILOT_TENANT_ID:"other"},{MARY_PILOT_PERSONA_ID:"other"},{MARY_PILOT_COMMAND_ID:"invalid"}]) {
+    const {result,h} = await invokeBrain({...options,live:"found",env:{...env,...drift}});
+    assert.equal(result.status,503);
+    assert.deepEqual(h.contexts,[]);
+    assert.equal(h.embeddings(),0);
+  }
 });

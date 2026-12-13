@@ -134,6 +134,35 @@ export interface OpenRouterAdapterOptions {
   }>;
 }
 
+/** Read-only authentication probe. No prompts, account metadata or provider errors leave the adapter. */
+export async function verifyOpenRouterKey(
+  options: Pick<OpenRouterAdapterOptions, "apiKey" | "fetchImplementation">,
+  minimumUsd: number,
+): Promise<boolean> {
+  const key = options.apiKey.trim();
+  if (!/^[a-zA-Z0-9_-]{8,256}$/.test(key) || !Number.isFinite(minimumUsd) || minimumUsd <= 0) return false;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await (options.fetchImplementation ?? fetch)("https://openrouter.ai/api/v1/key", {
+      method: "GET", headers: { Authorization: "Bearer " + key }, cache: "no-store",
+      redirect: "error", signal: controller.signal,
+    });
+    if (response.status !== 200) return false;
+    const { data } = await response.json() as { data?: { limit?: unknown; limit_remaining?: unknown; usage?: unknown } };
+    if (!data || typeof data.usage !== "number" || !Number.isFinite(data.usage) || data.usage < 0) return false;
+    if (data.limit === null && data.limit_remaining === null) return true;
+    return typeof data.limit === "number" && Number.isFinite(data.limit) && data.limit >= minimumUsd
+      && typeof data.limit_remaining === "number" && Number.isFinite(data.limit_remaining)
+      && data.limit_remaining >= minimumUsd;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
+}
+
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_MESSAGES = 24;
 const MAX_TOOLS = 8;

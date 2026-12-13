@@ -440,3 +440,20 @@ test("Billion uses only the participant's own priorities for product-choice ques
   },deps);
   assert.equal(calls.generate.length,1);
 });
+
+test("Mary pilot uses educational prompts without host data or actions from a live appointment",async()=>{
+  const agent = {...AGENT,agentName:"Mary",tenantName:"Billion Insurance Group",closerVertical:"life_insurance_qualification",privateMaryPilot:true};
+  const {deps,calls}=fakeDeps();
+  const ask = content=>handler.runAuthenticatedBrainTurn(agent,{rawMessages:[{role:"user",content}],
+    rawTools:[{type:"function",function:{name:"confirm_meeting_slot"}}]},deps);
+  assert.match((await ask("Qual é o melhor produto para mim?")).reply,/data para acabar/);
+  const review = await ask("Quero uma cotação");
+  assert.match(review.reply,/teste interno/);
+  assert.doesNotMatch(review.reply,/Pedir revisão/);
+  assert.equal(calls.checkBudget.length,0);
+  await ask("Pode explicar o prazo do seguro?");
+  assert.equal(calls.checkBudget.length,1);
+  assert.equal(calls.generate.length,1);
+  assert.deepEqual(calls.generate[0].options?.tools ?? [],[]);
+  assert.deepEqual(calls.retrieveKnowledge,[]);
+});

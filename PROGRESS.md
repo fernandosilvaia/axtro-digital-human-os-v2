@@ -6,7 +6,13 @@ Início de `LIFE-09` após LIFE-08. A primeira tentativa recebeu recusa, sem sal
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |
 |---|---|---|---|---|---|
-| `LIFE-09` | Life | in_progress | Entrada de teste na Billion e recuperação da recusa | `LIFE-08` | D-V2-208. A 0084 passou localmente e foi aplicada após autorização. Confirmadas a ausência da sala anterior, a revogação do acesso e a substituição de uso único. 2522 testes Node, 84 Python, tipos e build aprovados. |
+| `LIFE-09` | Life | blocked | Entrada de teste na Billion e recuperação da recusa | `LIFE-08` | D-V2-208. A 0084 passou localmente e foi aplicada após autorização. Confirmadas a ausência da sala anterior, a revogação do acesso e a substituição de uso único. 2522 testes Node, 84 Python, tipos e build aprovados. |
+
+D-V2-209. A Railway recusou a publicação de 48133a9 com `AI_BACKLOG_NOT_CLEAN`. O portal segue atendendo na versão anterior. Em 13/12 às 00h31 de Nova York, uma requisição ao cérebro sem sala confirmada deixou uma reserva de embedding `unknown`, com teto de US$ 0,001 e sem evento de custo. O valor faturado é desconhecido. A consulta de autenticação do OpenRouter devolveu HTTP 401. Preservados o histórico, a barreira da ADR-048 e a única tentativa de substituição sem uso. Nenhuma sala adicional criada. Não atribuir a recusa da Tavus ao OpenRouter.
+
+A correção local valida a chave antes da admissão, exige vínculo de sessão antes de geração e isola o piloto da busca da conta e das ferramentas. Passaram 197 testes focados, suíte com 2526 testes Node e 84 Python, lint, tipos, build e nove verificações. Chrome local confirmou retorno seguro ao login e HTTP 401 no cérebro sem credencial. Na produção, Chrome confirmou a simulação de Term Life e IUL, encerramento e reinício. No CRM, a alteração independente 6757d668a adiciona o acesso administrativo em outra aba, com quatro testes unitários e quatro testes de navegador aprovados, sem publicação. Não houve teste de vídeo, voz ou latência real.
+
+Para retomar, corrigir a credencial pelo cofre do portal, obter a evidência financeira e concluir a reconciliação autorizada quando houver mecanismo disponível. Conferir a validade do piloto e publicar primeiro o portal, depois validar o acesso da Billion. Apenas o titular inicia a chamada. Ver [procedimento](docs/operations/MARY_VIDEO.md).
 
 ## Ativação da Mary em 2026-12-13
 

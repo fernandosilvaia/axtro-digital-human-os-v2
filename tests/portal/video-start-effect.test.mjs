@@ -17,6 +17,12 @@ function load(options = {}) {
   const provider = {async createConversation(input) {requests.push(input); calls.push('dispatch'); if (options.providerFailure) throw Error('synthetic provider ambiguity'); return {conversationId:'remote-fixture',conversationUrl:'https://tavus.daily.co/fixture',meetingToken:options.ticket};}, async endConversation() {calls.push('compensate'); if(options.compensationFailure) throw Error('synthetic compensation ambiguity');}};
   const reservation = options.reservation ?? {outcome:'reserved',reservationId:'reservation-fixture',state:'reserved',customerDeliveryState:'held',providerUrl:null,providerRef:null};
   const mocks = new Map([
+    ['@axtro/provider-openrouter',{verifyOpenRouterKey:async ({apiKey},amount)=>{
+      assert.equal(apiKey,'fake'); assert.equal(amount,0.05); return !options.invalidKey;
+    }}],
+    ['@/lib/ai-budget/reservations',{AI_USAGE_LIMITS:{brain_generation:{maxCostUsd:0.05}},configuredOpenRouterGenerationModel(){
+      if(options.invalidModel) throw new Error("model");
+    }}],
     ['node:crypto', crypto], ['@/lib/closers/mary-pilot',pilot],
     ['@axtro/provider-tavus', {verifyPrivateTavusPresenter:async()=>!options.wrongBrain,createTavusVideoConversationPort:()=>provider,VideoProviderError:class extends Error {},isTrustedTavusConversationUrl,TAVUS_CONVERSATION_ID_PATTERN}],
     ['@/lib/knowledge',{fakeProvidersEnabled:()=>options.fake === true}],
@@ -370,4 +376,14 @@ test("private presentation compensates unusable access before returning any link
   const result=await h.run("presentation");
   assert.equal(result.url,null);
   assert.deepEqual(h.calls,["reserve","dispatch","commit","compensate"]);
+});
+
+test("invalid generation key or unsupported model preserves private video admission", async()=>{
+  for (const delta of [{invalidKey:true},{invalidModel:true}]) {
+    const h=load({...privatePilot,...delta});
+    const result=await h.run("presentation");
+    assert.equal(result.effect.remoteEffect,"not_started");
+    assert.match(result.error,/tentativa de vídeo foi preservada/);
+    assert.deepEqual([h.admissions,h.reservations,h.requests],[[],[],[]]);
+  }
 });

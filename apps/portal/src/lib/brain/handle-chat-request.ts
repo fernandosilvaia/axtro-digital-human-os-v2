@@ -29,6 +29,7 @@ import { parseTavusChatRequest, TavusRequestParseError, TOOL_RESULT_PREFIX } fro
 
 export interface ResolvedBrainAgent {
   readonly billionAppointment?: true;
+  readonly privateMaryPilot?: true;
   readonly tenantId: string;
   readonly agentId: string;
   readonly agentName: string;
@@ -191,11 +192,13 @@ export async function runAuthenticatedBrainTurn(
   }
 
   if (agent.closerVertical === "life_insurance_qualification" && agent.agentName === "Mary"
-    && agent.billionAppointment && !parsed.lastTurnIsToolResult) {
+    && (agent.billionAppointment || agent.privateMaryPilot) && !parsed.lastTurnIsToolResult) {
     const earlier = parsed.history.filter(t => t.role === "user" && !t.content.trimStart().startsWith(TOOL_RESULT_PREFIX));
     const language = agent.spokenLanguage ?? agent.language ?? "portuguese";
-    const reply = maryReviewReply(parsed.userMessage, language)
-      ?? explainLifeChoice(parsed.userMessage, earlier.map(t => t.content), language);
+    const review = maryReviewReply(parsed.userMessage, language);
+    const reply = (agent.privateMaryPilot && review
+      ? "Este é um teste interno. A cotação e a contratação precisam de um agente licenciado. Nenhum pedido foi enviado."
+      : review) ?? explainLifeChoice(parsed.userMessage, earlier.map(t => t.content), language);
     if (reply) return { reply, degraded: false, guardrailFlags: [], toolCalls: [] };
   }
 
@@ -222,7 +225,7 @@ export async function runAuthenticatedBrainTurn(
   try {
     // Resultado de tool não é pergunta da pessoa: buscar com ele pagaria um
     // embedding para recuperar trechos sobre o próprio resultado.
-    if (!parsed.lastTurnIsToolResult) knowledgeMatches = await deps.retrieveKnowledge(agent.tenantId, parsed.userMessage);
+    if (!agent.privateMaryPilot && !parsed.lastTurnIsToolResult) knowledgeMatches = await deps.retrieveKnowledge(agent.tenantId, parsed.userMessage);
   } catch {
     // RAG indisponível: segue sem fontes, nunca inventa (Art. 14); não é motivo pra degradar a fala inteira.
     knowledgeMatches = [];
@@ -242,7 +245,7 @@ export async function runAuthenticatedBrainTurn(
         providerContext: parsed.providerContext,
         history: parsed.history,
         userMessage: parsed.userMessage,
-        availableTools: offeredBrainToolNames(request.rawTools),
+        availableTools: agent.privateMaryPilot ? [] : offeredBrainToolNames(request.rawTools),
         toolHops: parsed.trailingToolResults,
       },
       {
