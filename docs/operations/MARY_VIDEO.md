@@ -2,6 +2,12 @@
 
 Atualização de 13/12/2026. [Decisão de arquitetura](../adr/ADR-052-mary-life-appointments.md) e [auditoria anterior](AUDITORIA_CLOSER_2026-12-12.md).
 
+## Teste guiado na Billion
+
+O acesso é pela [sala da Mary](https://billioncrm.com/app/closer-video/mary). Entre com o administrador autorizado no CRM e na sala privada da Axtro. Abrir a página não consome a chamada. Leia os avisos e use somente um cenário fictício. Ao entrar, peça para comparar Term Life e IUL. Encerre no controle da própria sala. A tentativa dura no máximo dois minutos e não se renova ao recarregar.
+
+A [ADR-057](../adr/ADR-057-mary-guided-video.md) e a migração 0087 permitem vídeo real Tavus com respostas locais em português. Sem geração externa, interpretação de gestos, ações comerciais ou clientes. A configuração de serviço MARY_GUIDED_LOOKUP_HASH precisa corresponder à ocorrência fixada no banco privado para essa autorização. A consulta de prontidão requer a mesma identificação e não cria reserva. Em caso de recusa ou de dúvida sobre o encerramento, conferir o recibo da sala antes de qualquer nova autorização. Nunca limpar a fila de IA por causa de um teste.
+
 ## Piloto Tavus no portal da antiga Aurora
 
 A decisão D-V2-086 registra a mudança de nome para Raissa. Em 12/12/2026, a consulta de leitura à Tavus confirmou Anna no catálogo do sistema, com status concluído. O perfil institucional permanece intacto. A voz padrão da réplica precisa de avaliação em português. A conta da Bia no portal é Billion Leads Pro. Ela não comprova autorização para a operação de seguros.

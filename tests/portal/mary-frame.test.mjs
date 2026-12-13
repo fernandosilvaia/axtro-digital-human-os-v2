@@ -21,7 +21,7 @@ function load(file, mocks) {
     target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,
   }}).outputText;
   const exports = {};
-  new vm.Script(compiled).runInNewContext({exports,Headers,process:{env}, require(id){
+  new vm.Script(compiled).runInNewContext({exports,Headers,AbortSignal,process:{env}, require(id){
     if (Object.hasOwn(mocks,id)) return mocks[id];
     throw Error("Unexpected import " + id);
   }});
@@ -117,10 +117,17 @@ test("room uses the existing sign-in limit, fixed redirect, local sign-out and n
 });
 
 test("room checks the signed-in tenant before configuration and never starts media when rendered",async()=>{
-  for(const state of ["missing","anonymous","foreign","member","error","ok","disabled"]) {
+  for(const state of ["missing","anonymous","foreign","member","error","ok","disabled","guided","used","readFail"]) {
+    if (["guided","used","readFail"].includes(state)) env.MARY_GUIDED_LOOKUP_HASH="b".repeat(64);
+    else delete env.MARY_GUIDED_LOOKUP_HASH;
     const calls=[];
     const jsx=(type,props)=>({type,props});
     const {default:page}=load("app/billion/mary/sala/page.tsx",{
+      "@/lib/paid-effects":{paidEffectIntentKey:()=>"key"},
+      "@/lib/supabase/service":{createServiceRoleClient:()=>({rpc:()=>({abortSignal:async()=>{
+        if(state==="readFail") throw Error("failed");
+        return {data:state==="used"?"guided":null,error:null};
+      }})})},
       "react/jsx-runtime":{jsx,jsxs:jsx},
       "next/headers":{headers:async()=>new Headers(state==="missing"?{}:{[marker]:"1"})},
       "@/lib/closers/mary-frame":frame,
@@ -139,11 +146,11 @@ test("room checks the signed-in tenant before configuration and never starts med
       "@/lib/closers/mary-pilot":{maryPilot:()=>({command:"fixture"})},
     });
     const tree=JSON.stringify(await page());
-    const authorized=state==="ok" || state==="disabled";
+    const authorized=state==="ok" || state==="disabled" || !!env.MARY_GUIDED_LOOKUP_HASH;
     assert.equal(tree.includes("existing-room"),authorized);
     assert.equal(tree.includes('"type":"login"'),state==="anonymous");
-    assert.equal(tree.includes('"pilotCommand":"fixture"'),state==="ok");
-    if(state==="disabled") assert.ok(tree.includes('"pilotCommand":null'));
+    assert.equal(tree.includes('"pilotCommand":"fixture"'),state==="ok" || state==="guided");
+    if(["disabled","used","readFail"].includes(state)) assert.ok(tree.includes('"pilotCommand":null'));
     assert.deepEqual(calls,authorized?["agents","brain","video"]:[]);
     assert.doesNotMatch(tree,/href|meetingToken|https?:\/\//);
   }

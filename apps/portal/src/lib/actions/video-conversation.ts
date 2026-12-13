@@ -485,6 +485,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
     return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null,
       deck: null, error: "Piloto privado indisponível. Confira a autorização da Mary." };
   }
+  const guided = !!pilot && process.env.MARY_GUIDED_LOOKUP_HASH !== undefined;
   const duration = pilot ? 120 : 900;
   const life = config.closer_vertical === "life_insurance_qualification";
   const defaultDeckLanguage = config.language === "english" ? "english" : "portuguese";
@@ -516,14 +517,15 @@ export async function startPresentationConversation(agentId: string, commandId: 
   if (pilot) {
     let ready = false;
     try {
-      configuredOpenRouterGenerationModel();
-      // Scope the read to the authenticated tenant and pinned pilot. The
-      // transactional reservation remains authoritative on each turn.
-      const check = await createServiceRoleClient().rpc("portal_mary_generation_ready_service", {
+      if (!guided) configuredOpenRouterGenerationModel();
+      const check = await createServiceRoleClient().rpc(guided
+        ? "portal_mary_guided_ready_service" : "portal_mary_generation_ready_service", {
         p_tenant_id: overview.tenant.id, p_agent_id: agent.id,
+        ...(guided ? { p_persona_id: personaId, p_lookup_hash: process.env.MARY_GUIDED_LOOKUP_HASH,
+          p_idempotency_key: paidEffectIntentKey(commandId,"tavus:presentation") } : {}),
       }).abortSignal(AbortSignal.timeout(3_000));
-      ready = check.error === null && check.data === true
-        && await verifyOpenRouterKey({ apiKey: process.env.OPENROUTER_API_KEY ?? "" }, AI_USAGE_LIMITS.brain_generation.maxCostUsd);
+      ready = check.error === null && check.data === true && (guided
+        || await verifyOpenRouterKey({ apiKey: process.env.OPENROUTER_API_KEY ?? "" }, AI_USAGE_LIMITS.brain_generation.maxCostUsd));
     } catch {
       // Missing or malformed service evidence must leave the permit untouched.
     }
@@ -549,7 +551,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
   // A referência opaca entra no fingerprint da admissão (0043). A chave paga
   // e o relatedRef permanecem estáveis mesmo se o roteiro ou a conta mudarem.
   const presentationRef = createHash("sha256").update(JSON.stringify({
-    version: pilot ? "mary-private-pilot-v1" : "portal-presentation-v1",
+    version: guided ? "mary-guided-v1" : pilot ? "mary-private-pilot-v1" : "portal-presentation-v1",
     tenantId: overview.tenant.id, agentId, personaId,
     vertical: config.closer_vertical ?? null,
     language, spokenLanguageCodes, deck,
@@ -577,6 +579,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
     idempotencyKey: paidEffectIntentKey(commandId, "tavus:presentation"),
     relatedRef: "portal-presentation",
     maxDurationSeconds: duration,
+    ...(guided ? { guidedPilot: true as const } : {}),
     ...(pilot ? { pilotGrantId: runtimeGrant.grantId || "invalid" } : {}),
   };
   const initialReservation = await beginProviderEffect(reservationInput);
@@ -638,7 +641,8 @@ export async function startPresentationConversation(agentId: string, commandId: 
       language,
       ...(spokenLanguageCodes === undefined ? {} : { languages: spokenLanguageCodes }),
       ...(pilot ? { privateRoom: true, replicaId: "r6ae5b6efc9d", languages: ["pt"], greeting:
-        "Oi, sou a Mary, assistente de IA da Billion Insurance Group. Neste teste, você prefere entender o Term Life ou o IUL?" } : {}),
+        guided ? "Oi, sou a Mary, assistente de IA da Billion Insurance Group. Neste teste guiado, posso explicar Term Life e IUL. Por qual você quer começar?"
+        : "Oi, sou a Mary, assistente de IA da Billion Insurance Group. Neste teste, você prefere entender o Term Life ou o IUL?" } : {}),
       maxCallDurationSeconds: duration,
       callbackUrl,
     });

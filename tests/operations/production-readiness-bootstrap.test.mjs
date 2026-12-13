@@ -241,6 +241,7 @@ function fakeFetch(options = {}) {
       }
       if (rpc === "portal_billing_usage_backlog_service") return json(options.billingBacklog ?? BILLING_BACKLOG);
       if (rpc === "portal_provider_effect_reconciliation_backlog_service") return json(options.providerBacklog ?? PROVIDER_BACKLOG);
+      if (rpc === "portal_mary_guided_incident_service") return json(options.guidedProof ?? false);
       if (rpc === "portal_ai_usage_reconciliation_backlog_service") return json(options.aiBacklog ?? AI_BACKLOG);
       if (rpc === "portal_meeting_terminal_notification_backlog_service") {
         return json(options.meetingNotificationBacklog ?? MEETING_NOTIFICATION_BACKLOG);
@@ -654,7 +655,7 @@ test("happy path validates all read-only probes then persists exact versioned he
     ["provider_effect_reconciler", "started"],
     ["provider_effect_reconciler", "succeeded"],
   ]);
-  assert.equal(PRODUCTION_BOOTSTRAP_VERSION, "m6-03-v1");
+  assert.equal(PRODUCTION_BOOTSTRAP_VERSION, "m6-03-v2");
   assert.equal(FINANCIAL_WORKER_HEARTBEAT_VERSION, "m5-02-v1");
   assert.notEqual(PRODUCTION_BOOTSTRAP_VERSION, FINANCIAL_WORKER_HEARTBEAT_VERSION);
   assert.ok(heartbeatCalls.every((call) => call.p_version === FINANCIAL_WORKER_HEARTBEAT_VERSION));
@@ -757,4 +758,23 @@ test("CLI failure output is closed and never prints configured secrets", () => {
   assert.equal(result.stdout, "");
   assert.equal(result.stderr, "[production-bootstrap] failed code=CONFIG_INVALID\n");
   assert.equal(result.stderr.includes(secretMarker), false);
+});
+
+test("guided release requires exact incident, server scope and affirmative quarantine evidence",async()=>{
+  const env = { MARY_PILOT_ENABLED:"true", PORTAL_RUNTIME_BRIDGE_ENABLED:"true",
+    PORTAL_PUBLIC_URL:"https://closer.axtroai.com", MARY_PILOT_PERSONA_ID:"p123456789ab",
+    MARY_PILOT_TENANT_ID:"019f0000-0000-7000-8000-00000000fa11", MARY_PILOT_AGENT_ID:"019f0000-0000-7000-8000-00000000fa31",
+    MARY_PILOT_COMMAND_ID:"10000000-0000-4000-8000-00000000fa01", MARY_GUIDED_LOOKUP_HASH:"b".repeat(64) };
+  const aiBacklog={...AI_BACKLOG,unknown:1,unknownMaxTokens:1000,unknownMaxCostUsd:0.001,oldestUnknownAgeSeconds:100};
+  const success=run({env,aiBacklog,guidedProof:true});
+  assert.equal((await success.promise).aiStatus,"guided_only_unresolved");
+  const proof=JSON.parse(success.calls.find(row=>row.url.endsWith("portal_mary_guided_incident_service")).body);
+  assert.equal(proof.p_tenant_id,env.MARY_PILOT_TENANT_ID);
+  assert.match(proof.p_idempotency_key,/^effect:[a-f0-9]{40}$/);
+  for(const drift of [{env:{}},{guidedProof:false},{guidedProof:"true"},{env:{...env,MARY_GUIDED_LOOKUP_HASH:"invalid"}},
+    ...[{reserved:1},{unknown:2},{providerInFlight:1},{unknownMaxTokens:999},{unknownMaxCostUsd:0.002}].map(row=>({aiBacklog:{...aiBacklog,...row}}))]){
+    const blocked=run({env,aiBacklog,guidedProof:true,...drift});
+    await assert.rejects(blocked.promise,isCode("AI_BACKLOG_NOT_CLEAN"));
+    assert.ok(!blocked.calls.some(row=>row.url.includes("heartbeat")));
+  }
 });

@@ -1,3 +1,5 @@
+import { paidEffectIntentKey } from "@/lib/paid-effects";
+import { createServiceRoleClient } from "@/lib/supabase/service";
 import { headers } from "next/headers";
 import { PresentationRoom } from "@/app/(app)/agentes/[id]/testar/presentation-room";
 import { LoginForm } from "@/app/login/login-form";
@@ -49,14 +51,25 @@ export default async function MaryRoom() {
     tenantId, agentId, role: overview.role, name: agent.name, status: agent.status,
     personaId: video.personaId, replicaId: video.replicaId, vertical: video.closerVertical, language: video.language,
   }, process.env);
+  let recovery = false;
+  const guided = process.env.MARY_GUIDED_LOOKUP_HASH !== undefined;
+  if (guided && pilot?.command) {
+    try {
+      const {data,error} = await createServiceRoleClient().rpc("portal_mary_used_mode_service", {
+        p_tenant_id:tenantId,p_agent_id:agentId,p_idempotency_key:paidEffectIntentKey(pilot.command,"tavus:presentation"),
+      }).abortSignal(AbortSignal.timeout(1200));
+      recovery = error !== null || data !== null;
+    } catch { recovery = true; }
+  }
   return <main style={{ width: "min(1080px, 94%)", margin: "20px auto" }}>
     <header>
       <strong style={{ color: "var(--text-muted)" }}>Billion Insurance Group · Teste interno</strong>
       <h1 style={{ fontSize: "clamp(24px, 4vw, 36px)", margin: "8px 0" }}>Mary · Assistente de IA</h1>
-      <p>Com sua autorização, a Mary pode usar gestos e mudanças de postura para ajustar o ritmo e oferecer pausas. Um gesto não indica interesse em comprar. Você pode pedir para parar a análise durante a conversa.</p>
+      {recovery && <p role="status">A entrada está indisponível. Se houver uma chamada pendente nesta aba, use o controle de encerramento abaixo.</p>}
+      {guided ? <p>Teste guiado com vídeo ao vivo. Experimente dizer “Quero entender o Term Life” ou “Compare os dois”. A Mary usa um roteiro em português e não interpreta gestos neste teste.</p> : <p>Com sua autorização, a Mary pode usar gestos e mudanças de postura para ajustar o ritmo e oferecer pausas. Um gesto não indica interesse em comprar. Você pode pedir para parar a análise durante a conversa.</p>}
     </header>
     <PresentationRoom tenantId={tenantId} agentId={agentId} agentName="Mary"
-      pilotCommand={brain.configured && brain.enabled && video.configured ? pilot?.command ?? null : null}
+      guided={guided} pilotCommand={!recovery && brain.configured && brain.enabled && video.configured ? pilot?.command ?? null : null}
       reconciledCommand={pilot?.reconciledCommand} />
     <RoomSignOut tenantId={tenantId} agentId={agentId} />
   </main>;

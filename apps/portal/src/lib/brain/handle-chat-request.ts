@@ -24,7 +24,7 @@ import { offeredBrainToolNames } from "./brain-tools.ts";
 import { promptLanguageFor, type BrainLanguage, type SpokenLanguage } from "./metodo-silva.ts";
 import { lifePathForParticipant, runBrainChatCompletion, type BrainKnowledgeMatch, type CloserVertical, type ContextFitReport } from "./chat-completion-core.ts";
 import { explainLifeChoice, lifeStopReply, maryReviewReply } from "./life-insurance.ts";
-import { maryCoachingStage, maryConversationReply, type MaryStage } from "./mary-conversation.ts";
+import { guidedMaryReply, maryCoachingStage, maryConversationReply, type MaryStage } from "./mary-conversation.ts";
 import { maryPrivateData, maryPrivacyReply } from "./mary-scripts.ts";
 import { maryCue, withdrewInHistory } from "./mary-perception.ts";
 import { hashBrainSecret } from "./secret.ts";
@@ -286,5 +286,26 @@ export async function runAuthenticatedBrainTurn(
     return { reply: result.reply, degraded: false, guardrailFlags: result.guardrailFlags, toolCalls: result.toolCalls, contextFit: result.contextFit };
   } catch (error) {
     return { reply: fallbackReply(agent), degraded: true, degradedReason: "generation_failed", cause: error, guardrailFlags: [], toolCalls: [] };
+  }
+}
+
+// Deliberately has no provider, budget, retrieval, visual or tool dependencies.
+export function guidedPilotTurn(agent: ResolvedBrainAgent, rawMessages: unknown): string {
+  if (!agent.enabled || agent.agentName !== "Mary" || !agent.privateMaryPilot || agent.billionAppointment
+      || agent.closerVertical !== "life_insurance_qualification"
+      || (agent.spokenLanguage ?? agent.language) !== "portuguese") throw new Error("invalid guided profile");
+  const retry = "Não consegui entender. Pode reformular a pergunta sobre Term Life ou IUL?";
+  try {
+    const parsed = parseTavusChatRequest(rawMessages);
+    if (parsed.lastTurnIsToolResult || parsed.userMessage.trimStart().startsWith(TOOL_RESULT_PREFIX)) return retry;
+    const history = parsed.history.filter(turn => !turn.content.trimStart().startsWith(TOOL_RESULT_PREFIX));
+    if (lifePathForParticipant(history, parsed.userMessage) === "stop") return lifeStopReply("portuguese");
+    if (withdrewInHistory([{role:"user",content:parsed.userMessage}]))
+      return "Neste teste uso só a sua fala para responder. Se quiser interromper a imagem, desligue a câmera ou saia da sala.";
+    if (maryPrivateData(parsed.userMessage)) return maryPrivacyReply;
+    return guidedMaryReply(history,parsed.userMessage);
+  } catch (error) {
+    if (error instanceof TavusRequestParseError) return retry;
+    throw error;
   }
 }

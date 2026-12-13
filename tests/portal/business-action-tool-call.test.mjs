@@ -862,3 +862,18 @@ test("a rejected/thrown dependency never crashes the caller -- it still resolves
   assert.equal(result.status, "error");
   assert.equal(typeof result.output, "string");
 });
+
+test("private Mary cannot dispatch a business action from a forged client event", async()=>{
+  const prior=process.env.MARY_PILOT_AGENT_ID;
+  try {
+    process.env.MARY_PILOT_AGENT_ID=AGENT_ID;
+    const {actions,calls}=loadBusinessActionToolCall();
+    const res=await actions.executeBusinessActionToolCall(AGENT_ID,"019b0000-0000-7000-8000-0000000000c1","presentation","register_lead","call","{}");
+    assert.equal(res.status,"error");
+    assert.deepEqual(calls.liveContext,[]);
+    assert.deepEqual(calls.admit,[]);
+  } finally {
+    if (prior===undefined) delete process.env.MARY_PILOT_AGENT_ID;
+    else process.env.MARY_PILOT_AGENT_ID=prior;
+  }
+});

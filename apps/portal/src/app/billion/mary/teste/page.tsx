@@ -31,7 +31,7 @@ export default async function MaryTest() {
       <p>Entenda Term Life e IUL em português. Tenha o microfone e a câmera prontos antes de começar.</p>
     </header>
     <PresentationRoom tenantId={tenantId} agentId={agentId} agentName="Mary"
-      pilotCommand={brain.configured && brain.enabled && video.configured ? pilot?.command ?? null : null}
+      guided={process.env.MARY_GUIDED_LOOKUP_HASH !== undefined} pilotCommand={brain.configured && brain.enabled && video.configured ? pilot?.command ?? null : null}
       reconciledCommand={pilot?.reconciledCommand} />
     <p style={{ color: "var(--text-muted)", marginTop: 20 }}>Uma tentativa por autorização. Para conhecer a apresentação sem usar créditos, <a href="/demo/mary">abra a simulação</a>.</p>
   </main>;

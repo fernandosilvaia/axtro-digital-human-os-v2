@@ -20,8 +20,10 @@ function load(options = {}) {
   const mocks = new Map([
     ['@/lib/supabase/service',{createServiceRoleClient:()=>({rpc(name,args){
       preflights.push('read');
-      assert.equal(name,'portal_mary_generation_ready_service');
-      assert.deepEqual({...args},{p_tenant_id:'tenant-a',p_agent_id:'agent-a'});
+      const guided = !!options.env?.MARY_GUIDED_LOOKUP_HASH;
+      assert.equal(name,guided?'portal_mary_guided_ready_service':'portal_mary_generation_ready_service');
+      assert.deepEqual({...args},{p_tenant_id:'tenant-a',p_agent_id:'agent-a',
+        ...(guided?{p_idempotency_key:'fixture-key',p_persona_id:'pfixture',p_lookup_hash:options.env.MARY_GUIDED_LOOKUP_HASH}:{})});
       return {async abortSignal(signal){
         assert.ok(signal instanceof AbortSignal);
         if (options.readFailure) throw Error('private service error');
@@ -425,5 +427,22 @@ test("only the authorized private pilot checks service readiness", async()=>{
     const h=load({...privatePilot,...delta});
     assert.equal((await h.run("presentation")).effect.remoteEffect,"not_started");
     assert.deepEqual(h.preflights,[]);
+  }
+});
+
+test("local pilot uses only the scoped guided reservation and refuses readiness failure",async()=>{
+  const opts={...privatePilot,invalidKey:true,invalidModel:true,
+    env:{...privatePilot.env,OPENROUTER_API_KEY:"",MARY_GUIDED_LOOKUP_HASH:"c".repeat(64)}};
+  const h=load(opts);
+  const result=await h.run("presentation");
+  assert.deepEqual(h.preflights,["read"]);
+  assert.equal(result.privateAccess.meetingToken,privatePilot.ticket);
+  assert.equal(h.reservations[0].guidedPilot,true);
+  assert.equal(h.requests[0].maxCallDurationSeconds,120);
+  assert.match(h.requests[0].greeting,/assistente de IA.+teste guiado/);
+  for(const delta of [{readFailure:true},{readiness:{data:false,error:null}},{wrongBrain:true},{role:"operator"}]){
+    const blocked=load({...opts,...delta});
+    assert.equal((await blocked.run("presentation")).effect.remoteEffect,"not_started");
+    assert.deepEqual(blocked.requests,[]);
   }
 });

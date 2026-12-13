@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## LIFE-12. Ensaio guiado em vídeo real dentro da Billion
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-12` | Life | in_progress | Vídeo Tavus com roteiro local | `LIFE-10` | [ADR-057](docs/adr/ADR-057-mary-guided-video.md). Ensaio local de banco e autoridade da sala. |
+
+Início em 13/12/2026 após nove verificações. Escopo limitado ao piloto interno Tavus de até 120 segundos com roteiro local. Preservar integralmente o bloqueio de geração e a reserva de IA sem resultado, as verificações da conta e a decisão do titular de iniciar a sala. Não liquidar a operação anterior. Encerrar com a confirmação da rota em produção ou o bloqueio observado.
+
 ## LIFE-11. Preparação do piloto de vídeo em 13/12/2026
 
 Início. Aplicar a 0086 autorizada, configurar a persona privada, ampliar as pistas observáveis e conferir admissão e publicação pelo CRM. Preservar o único clique do titular e bloquear reserva sem geração disponível. O trabalho de conciliação de LIFE-09 permanece separado.

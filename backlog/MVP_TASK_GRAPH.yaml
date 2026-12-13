@@ -33,6 +33,19 @@ milestones:
     name: Scheduled life insurance presentation
     exit_gate: LIFE-09
 tasks:
+  - id: LIFE-12
+    milestone: Life
+    title: Guided private Tavus video with no external language model
+    lane: release
+    dependencies: [LIFE-10]
+    objective: Isolate one guided internal video call from the blocked paid language model without settling any usage.
+    primary_files: [apps/portal/src/app/, apps/portal/src/lib/actions/video-conversation.ts, apps/portal/src/lib/actions/business-action-tool-call.ts, apps/portal/src/lib/brain/, apps/portal/src/lib/closers/mary-pilot.ts, apps/portal/src/lib/paid-effects/index.ts, database/supabase-only/0087_mary_guided_video.sql, scripts/production-readiness-bootstrap.mjs, scripts/supabase-portal-integration.mjs, scripts/validate_database_contract.py, tests/portal/, tests/database/supabase-schema-lineage.test.mjs, tests/operations/production-readiness-bootstrap.test.mjs, docs/adr/ADR-057-mary-guided-video.md, docs/adr/README.md, docs/operations/MARY_VIDEO.md, docs/operations/DECISIONS_LOG.md, PROGRESS.md]
+    acceptance:
+      - Keep the existing AI spending barrier, amount and history intact
+      - Bind guided video admission to the preexisting authorization, prior receipt and verified reservation
+      - Require the original tenant, administrator, consent and click and limit duration to 120 seconds
+      - Keep the normal bootstrap strict and refuse unrelated or additional incidents
+    tests: [SQL, replay, local-only dialogue, isolation, readiness, release]
   - id: LIFE-11
     milestone: Life
     title: Private Mary video readiness and observed posture

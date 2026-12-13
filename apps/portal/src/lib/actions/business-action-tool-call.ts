@@ -514,6 +514,8 @@ export async function executeBusinessActionToolCall(
   rawArguments: string | Record<string, unknown>,
   dependencies: BusinessActionToolCallDependencies = {},
 ): Promise<BusinessActionToolCallResult> {
+  // An internal rehearsal can never create a real lead, appointment or checkout.
+  if (agentId === process.env.MARY_PILOT_AGENT_ID) return declaredOutcome("handoff");
   const resolved = {
     fetchTenantOverview: dependencies.fetchTenantOverview ?? fetchTenantOverview,
     fetchAgents: dependencies.fetchAgents ?? fetchAgents,

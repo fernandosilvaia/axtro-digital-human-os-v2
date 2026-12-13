@@ -15,7 +15,8 @@ export function maryPilot(input: PilotInput, env: NodeJS.ProcessEnv) {
     && !["pa2dcc2d9c3e", "p6f9cfb4817e", env.MARY_VIDEO_PERSONA_ID].includes(input.personaId)
     && input.agentId !== env.MARY_VIDEO_AGENT_ID
     && env.PORTAL_RUNTIME_BRIDGE_ENABLED === "true" && env.PORTAL_FAKE_PROVIDERS?.trim() !== "1"
-    && !!env.OPENROUTER_API_KEY?.trim() && !!env.TAVUS_API_KEY?.trim()
+    && (env.MARY_GUIDED_LOOKUP_HASH === undefined ? !!env.OPENROUTER_API_KEY?.trim()
+      : /^[a-f0-9]{64}$/.test(env.MARY_GUIDED_LOOKUP_HASH)) && !!env.TAVUS_API_KEY?.trim()
     && env.PORTAL_PUBLIC_URL === "https://closer.axtroai.com"
     && command && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(command);
   const previous = env.MARY_PILOT_RECONCILED_COMMAND_ID;

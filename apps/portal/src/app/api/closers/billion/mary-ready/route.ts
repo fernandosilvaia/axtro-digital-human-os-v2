@@ -1,4 +1,5 @@
 import { configuredOpenRouterGenerationModel } from "@/lib/ai-budget/reservations";
+import { paidEffectIntentKey } from "@/lib/paid-effects";
 import { isRateLimited } from "@/lib/rate-limit";
 import { createServiceRoleClient } from "@/lib/supabase/service";
 
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function HEAD() {
   const { MARY_PILOT_AGENT_ID: agent, MARY_PILOT_TENANT_ID: tenant, MARY_PILOT_PERSONA_ID: persona,
     MARY_PILOT_COMMAND_ID: command } = process.env;
+  const guided = process.env.MARY_GUIDED_LOOKUP_HASH;
   const headers = { "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow" };
   const unavailable = () => new Response(null, { status: 503, headers });
   if (isRateLimited("mary:frame:readiness", 60_000, 60)
@@ -18,13 +20,22 @@ export async function HEAD() {
       || agent === process.env.MARY_VIDEO_AGENT_ID || persona === process.env.MARY_VIDEO_PERSONA_ID
       || command === process.env.MARY_PILOT_RECONCILED_COMMAND_ID
       || process.env.PORTAL_PUBLIC_URL !== "https://closer.axtroai.com" || process.env.PORTAL_FAKE_PROVIDERS?.trim() === "1"
-      || !process.env.OPENROUTER_API_KEY?.trim() || !process.env.TAVUS_API_KEY?.trim()) return unavailable();
+      || (guided === undefined ? !process.env.OPENROUTER_API_KEY?.trim() : !/^[a-f0-9]{64}$/.test(guided)) || !process.env.TAVUS_API_KEY?.trim()) return unavailable();
   try {
-    configuredOpenRouterGenerationModel();
-    const { data, error } = await createServiceRoleClient().rpc("portal_mary_generation_ready_service", {
+    if (!guided) configuredOpenRouterGenerationModel();
+    const client = createServiceRoleClient();
+    const intent = paidEffectIntentKey(command,"tavus:presentation");
+    const { data, error } = await client.rpc(guided ? "portal_mary_guided_ready_service" : "portal_mary_generation_ready_service", {
+      ...(guided ? {p_idempotency_key:intent,p_persona_id:persona,p_lookup_hash:guided} : {}),
       p_tenant_id: tenant, p_agent_id: agent,
     }).abortSignal(AbortSignal.timeout(1800));
-    if (data === true && error === null) {
+    // A page reload after dispatch must still allow the owner to reach the
+    // stop controls. This is only frame availability, never a second grant.
+    const used = guided && error === null && data === false
+      ? await client.rpc("portal_mary_used_mode_service", {
+          p_tenant_id: tenant, p_agent_id: agent, p_idempotency_key: intent,
+        }).abortSignal(AbortSignal.timeout(750)) : null;
+    if ((data === true && error === null) || (used?.error === null && used.data === "guided")) {
       return new Response(null, {status: 204, headers: {...headers, "x-mary-room":"billion-v1"}});
     }
   } catch {

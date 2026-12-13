@@ -8,6 +8,12 @@ begin
   assert app.data_governance_catalog_complete();
   foreach r in array array['anon','authenticated','service_role'] loop
     assert has_function_privilege(r,'public.portal_mary_generation_ready_service(app.uuid_v7,app.uuid_v7)','execute')=(r='service_role');
+    assert has_function_privilege(r,'public.portal_mary_turn_mode_service(app.uuid_v7,app.uuid_v7,text,app.uuid_v7)','execute')=(r='service_role');
+    assert has_function_privilege(r,'public.portal_mary_guided_incident_service(app.uuid_v7,app.uuid_v7,text,text,text)','execute')=(r='service_role');
+    assert has_function_privilege(r,'public.portal_mary_guided_ready_service(app.uuid_v7,app.uuid_v7,text,text,text)','execute')=(r='service_role');
+    assert has_function_privilege(r,'public.portal_mary_used_mode_service(app.uuid_v7,app.uuid_v7,text)','execute')=(r='service_role');
+    assert not has_function_privilege(r,'app.reserve_mary_video(boolean,app.uuid_v7,app.uuid_v7,app.uuid_v7,app.uuid_v7,text,text,text,text,text,text,integer,app.uuid_v7)','execute');
+    assert has_function_privilege(r,'public.portal_begin_mary_guided_service(app.uuid_v7,app.uuid_v7,app.uuid_v7,app.uuid_v7,text,text,text,text,text,text,integer,app.uuid_v7)','execute')=(r='service_role');
     assert not has_table_privilege(r,'app.mary_pilot_permits','select,insert,update,delete,truncate');
     assert has_function_privilege(r,'public.portal_mary_visual_consent_service(app.uuid_v7,app.uuid_v7,text,app.uuid_v7,boolean,app.uuid_v7,app.uuid_v7)','execute')=(r='service_role');
     assert has_function_privilege(r,'public.portal_begin_mary_pilot_service(app.uuid_v7,app.uuid_v7,app.uuid_v7,app.uuid_v7,text,text,text,text,text,text,integer,app.uuid_v7)','execute')=(r='service_role');
@@ -122,12 +128,22 @@ begin
     assert not public.portal_mary_visual_consent_service(tenant,agent,effect||'0',pilot_session,false);
     assert not public.portal_mary_visual_consent_service(tenant,agent,effect,binding,false);
     assert public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+    assert public.portal_mary_turn_mode_service(tenant,agent,effect,pilot_session)='generation';
+    assert public.portal_mary_turn_mode_service(tenant,agent,effect,agent) is null;
     reset role;
+    begin
+      update public.provider_effect_reservations set tavus_webhook_capability_revoked_at=clock_timestamp()
+        where tenant_id=tenant and id=reservation;
+      assert public.portal_mary_turn_mode_service(tenant,agent,effect,pilot_session) is null;
+      raise sqlstate 'T8601';
+    exception when sqlstate 'T8601' then null;
+    end;
     begin
       update public.provider_effect_reservations set provider_dispatched_at=now()-interval '121 seconds',
         tavus_webhook_capability_expires_at=now()+interval '899 seconds'
         where tenant_id=tenant and id=reservation;
       assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+      assert public.portal_mary_turn_mode_service(tenant,agent,effect,pilot_session) is null;
       raise sqlstate 'T8601';
     exception when sqlstate 'T8601' then null;
     end;
@@ -181,6 +197,49 @@ begin
     if i=2 then
       assert public.portal_reconcile_provider_effect_service('019f0000-0000-7000-8000-00000000fb22',reservation,
         'reconciliation_absent','tavus:synthetic:verified-absence');
+    end if;
+    if i=2 then
+      declare
+        cmd constant text:='effect:'||repeat('b',40);
+        hash_id constant text:=app.sha256_text('019f0000-0000-7000-8000-00000000fc81');
+      begin
+        -- Roll this rehearsal back, including any unrelated synthetic fixture rows.
+        insert into public.ai_usage_reservations(id,cost_event_id,tenant_id,agent_id,idempotency_key,operation,state,
+          max_input_tokens,max_output_tokens,max_cost_usd,provider_request_ref,failure_code,provider_dispatched_at)
+        values('019f0000-0000-7000-8000-00000000fc81','019f0000-0000-7000-8000-00000000fc82',tenant,agent,
+          'qa-mary-embedding-87','knowledge_query_embedding','unknown',1000,0,0.001,'ppr_testreview87','provider_rejected',clock_timestamp());
+        assert not public.portal_mary_guided_ready_service(tenant,agent,cmd,'maryqa001',hash_id);
+        update app.mary_pilot_permits set guided_lookup_hash=hash_id,issued_at=clock_timestamp()
+          where tenant_id=tenant and agent_id=agent;
+        update public.portal_runtime_channel_bindings set issued_at=clock_timestamp() where id=binding;
+        -- Other synthetic tenants already have unresolved reservations.
+        assert not public.portal_mary_guided_ready_service(tenant,agent,cmd,'maryqa001',hash_id);
+        if current_database() !~ '^axtro_portal_[0-9]+_[0-9]+$' then raise exception 'require ephemeral cluster'; end if;
+        delete from public.ai_usage_reservations where tenant_id<>tenant and state in ('reserved','unknown','provider_in_flight');
+        assert public.portal_mary_guided_ready_service(tenant,agent,cmd,'maryqa001',hash_id), public.portal_ai_usage_reconciliation_backlog_service()::text;
+        assert not public.portal_mary_guided_ready_service(agent,tenant,cmd,'maryqa001',hash_id);
+        assert not public.portal_mary_guided_ready_service(tenant,agent,effect,'maryqa001',hash_id);
+        assert not public.portal_mary_guided_ready_service(tenant,agent,cmd,'other',hash_id);
+        assert not public.portal_mary_guided_ready_service(tenant,agent,cmd,'maryqa001',repeat('0',64));
+        assert not public.portal_mary_generation_ready_service(tenant,agent);
+        assert public.portal_mary_used_mode_service(tenant,agent,cmd) is null;
+        for j in 1..3 loop
+          receipt:=public.portal_begin_mary_guided_service('019f0000-0000-7000-8000-00000000fb23',
+            '019f0000-0000-7000-8000-00000000fb24',tenant,agent,cmd,'tavus','tavus_conversation','tavus_video_daily',
+            'portal-presentation','axtro_conversation_overage',case when j=1 then 121 else 120 end,binding);
+          assert receipt->>'outcome'=(case when j=2 then 'reserved' else 'capped' end), receipt::text;
+        end loop;
+        assert public.portal_mary_used_mode_service(tenant,agent,cmd)='guided';
+        assert public.portal_mary_guided_incident_service(tenant,agent,cmd,'maryqa001',hash_id);
+        assert public.portal_mary_used_mode_service(agent,tenant,cmd) is null;
+        assert not public.portal_mary_guided_ready_service(tenant,agent,cmd,'maryqa001',hash_id);
+        receipt:=public.portal_begin_ai_usage_reservation_service('019f0000-0000-7000-8000-00000000fc83',
+          '019f0000-0000-7000-8000-00000000fc84',tenant,agent,null,'qa-guided-no-ai','brain_generation',20000,512,0.05);
+        assert receipt->>'outcome'='blocked_unknown';
+        assert (select state='unknown' from public.ai_usage_reservations where tenant_id=tenant and id='019f0000-0000-7000-8000-00000000fc81');
+        raise sqlstate 'T8701';
+      exception when sqlstate 'T8701' then null;
+      end;
     end if;
     if i=4 then
       update app.mary_pilot_permits set replaces_id=reservation,intent_key='effect:'||repeat('c',40),

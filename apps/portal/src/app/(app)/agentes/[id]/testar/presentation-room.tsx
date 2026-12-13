@@ -165,7 +165,8 @@ function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
   );
 }
 
-export function PresentationRoom({ tenantId, agentId, agentName, pilotCommand, reconciledCommand, estimateLanguage = "portuguese" }: {
+export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCommand, reconciledCommand, estimateLanguage = "portuguese" }: {
+  guided?: boolean;
   pilotCommand?: string | null | undefined;
   reconciledCommand?: string | undefined;
   tenantId: string;
@@ -248,6 +249,7 @@ export function PresentationRoom({ tenantId, agentId, agentName, pilotCommand, r
           <h3 style={{ fontSize: "0.95rem", marginBottom: 4 }}>{pilotCommand !== undefined ? "Mary por vídeo · Piloto privado" : "Apresentação ao vivo 🎬"}</h3>
           <p style={{ color: "var(--text-muted)", fontSize: "0.84rem", margin: 0 }}>
             {pilotCommand === undefined ? agentName + " conduz a reunião com slides na tela. Você navega pelos temas enquanto conversa com a assistente de IA."
+              : pilotCommand && guided ? "Vídeo ao vivo de até 2 minutos com a Mary, assistente de IA. A Tavus fornece o avatar e o Daily transmite a mídia. O roteiro local cobre Term Life e IUL. Perguntas fora do roteiro são limitadas. A chamada usa créditos. Use dados fictícios. Nenhuma proposta será enviada."
               : pilotCommand ? "Chamada real de até 2 minutos com uma assistente de IA. A Tavus fornece o avatar, o Daily transmite a mídia e o OpenRouter processa a conversa. Consome créditos. Use apenas dados fictícios. Nenhuma proposta será enviada."
               : "A chamada privada ainda não está liberada. Confira conta, perfil de seguros, cérebro e autorização do piloto."}
           </p>

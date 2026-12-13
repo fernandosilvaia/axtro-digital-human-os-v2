@@ -99,11 +99,12 @@ test("UTF8 knowledge block is <=3800 bytes with Unicode and full citation identi
   const messages=[];await runBrainChatCompletion({agentName:"Synthetic agent",tenantName:"Synthetic tenant",surface:"chat",knowledgeMatches:rows,history:[],userMessage:"consulta"},{generate:async m=>{messages.push(...m);return {text:"Synthetic reply",model:"fake",usage:{inputTokens:1,outputTokens:1}};},logGenerationUsage:async()=>{}});
   assert.equal(messages.find(m=>m.content===block)?.role,"user");
 });
-async function invokeBrain({ checkVisual, proof, env = {}, live = "not_found", name: agentName = "Synthetic", video = { data: null, error: null }, search = {}, expectedMatches = 1 } = {}) {
+async function invokeBrain({ mode="generation", speech=input.queryText, checkVisual, proof, env = {}, live = "not_found", name: agentName = "Synthetic", video = { data: null, error: null }, search = {}, expectedMatches = 1 } = {}) {
   const h=harness(search);const source=await readFile(new URL("../../apps/portal/src/app/api/brain/[agentId]/chat/completions/route.ts",import.meta.url),"utf8");
   const rpc = h.client.rpc;
   h.client.rpc = async (name, args) => name === "portal_resolve_agent_brain_config_service"
     ? { data: { found: true, tenant_id: tenant, agent_id: agent, agent_name: agentName, tenant_name: "Synthetic" }, error: null }
+    : name === "portal_mary_turn_mode_service" ? (assert.deepEqual({...args},{p_tenant_id:tenant,p_agent_id:agent,p_idempotency_key:"valid:tavus:presentation",p_session_id:agent}),{data:mode,error:null})
     : name === "portal_mary_visual_consent_service" && checkVisual ? checkVisual(args) : rpc(name, args);
   const filters = [];
   h.client.from = (table) => ({
@@ -130,7 +131,7 @@ async function invokeBrain({ checkVisual, proof, env = {}, live = "not_found", n
     ["@/lib/brain/handle-chat-request",{...chat,handleBrainChatRequest:async(_req,deps)=>{h.profile=await deps.resolveConfig();if(checkVisual){h.allowed=await deps.maryVisualConsent(false);h.afterRevocation=await deps.maryVisualConsent(true);} const rows=await deps.retrieveKnowledge(tenant,input.queryText);assert.equal(rows.length,expectedMatches);return {reply:"Synthetic reply",degraded:false,guardrailFlags:[],toolCalls:[],contextFit:{knowledge:{offered:4,used:1},perception:"trimmed",providerContext:"none",history:{offered:6,kept:2}}};}}],
     ["@/lib/ai-budget/reservations",{...budget,configuredOpenRouterGenerationModel:()=>"openai/gpt-4.1-mini"}],
     ["@/lib/brain/knowledge-retrieval",{retrieveBrainKnowledge}],
-    ["@/lib/http/read-bounded-body",{readBoundedTextBody:async()=>({ok:true,text:JSON.stringify({messages:[{role:"user",content:input.queryText}]})})}],
+    ["@/lib/http/read-bounded-body",{readBoundedTextBody:async()=>({ok:true,text:JSON.stringify({messages:[{role:"user",content:speech}]})})}],
     ["@/lib/knowledge",{embedQuery:h.ports.embed,prepareEmbeddingQueryForReservedUsage:h.ports.prepare}],
     ["@/lib/supabase/service",{createServiceRoleClient:()=>h.client,ServiceRoleUnavailableError:class extends Error{}}],
     ["@/lib/telemetry",{logError(){},logEvent(event,context){events.push({event,context});}}],
@@ -339,4 +340,22 @@ test("only authenticated bound pilot resolves a server-scoped optional consent w
   const regular=await invokeBrain({checkVisual:()=>{calls++;}});
   assert.equal(regular.h.allowed,false);
   assert.equal(calls,0);
+});
+
+test("consumed guided mode cannot spill to generation even if the flag disappears",async()=>{
+  const env={ MARY_PILOT_AGENT_ID:agent,MARY_PILOT_TENANT_ID:tenant,MARY_PILOT_PERSONA_ID:"pfixture",MARY_PILOT_COMMAND_ID:"valid",OPENROUTER_API_KEY:"" };
+  const options={env,mode:"guided",live:"found",name:"Mary",video:{data:{language:"portuguese",closer_vertical:"life_insurance_qualification",tavus_persona_id:"pfixture"},error:null}};
+  for(const [speech,match] of [["Term Life",/prazo definido/],["I U L",/índice/],["Compare os dois",/renovação/],["Qual a capital do Canadá?",/roteiro/],["quero contratar",/licenciado/],["meu telefone é 111111111",/privacidade/]]){
+    const {h,result,scheduled}=await invokeBrain({...options,speech});
+    assert.equal(result.status,200);
+    assert.match(await result.text(),match);
+    assert.equal(h.embeddings(),0);
+    assert.deepEqual(h.calls,[]);
+    assert.deepEqual(scheduled,[]);
+  }
+  for(const mode of ["bad",null,"generation"]) {
+    const {result,h}=await invokeBrain({...options,mode,env:{...env,MARY_GUIDED_LOOKUP_HASH:"a".repeat(64)}});
+    assert.equal(result.status,503);
+    assert.deepEqual(h.calls,[]);
+  }
 });

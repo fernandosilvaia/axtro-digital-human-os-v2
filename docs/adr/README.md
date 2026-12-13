@@ -65,3 +65,4 @@ Accepted decisions for V2. The Constitution has precedence. A change to an accep
 
 * [ADR-055. Piloto privado da Mary na sala do portal](ADR-055-mary-tavus-pilot.md)
 * [ADR-056. Ritmo de conversa da Mary](ADR-056-mary-conversation.md)
+* [ADR-057. Piloto da Mary em vídeo com respostas locais](ADR-057-mary-guided-video.md)

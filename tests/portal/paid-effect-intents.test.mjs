@@ -367,3 +367,12 @@ test("pilot drain is limited to the authorized command and still requires an adm
     process.env = prev;
   }
 });
+
+test("guided video always requires a pilot grant and uses an isolated RPC",async()=>{
+  const {client,calls}=fakeRpc({portal_begin_mary_guided_service:{data:{outcome:"capped"}}});
+  const input={tenantId:COMMAND_A,agentId:COMMAND_B,provider:"tavus",guidedPilot:true,maxDurationSeconds:120,
+    relatedRef:"portal-presentation",idempotencyKey:effects.paidEffectIntentKey(COMMAND_B,"tavus:presentation")};
+  await assert.rejects(effects.beginProviderEffect(input,client),/invalid pilot reservation/);
+  await effects.beginProviderEffect({...input,pilotGrantId:COMMAND_A},client);
+  assert.deepEqual(calls.map(x=>x.name),["portal_begin_mary_guided_service"]);
+});

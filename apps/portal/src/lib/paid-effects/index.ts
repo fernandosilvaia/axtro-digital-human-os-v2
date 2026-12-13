@@ -52,6 +52,7 @@ export interface BeginProviderEffectInput {
   readonly maxDurationSeconds?: number | null;
   /** Internal pilot must use the one-time ledger RPC, never ordinary billing. */
   readonly pilotGrantId?: string;
+  readonly guidedPilot?: true;
 }
 
 export interface CompensateCommittedProviderEffectInput {
@@ -124,7 +125,8 @@ export async function beginProviderEffect(input: BeginProviderEffectInput, clien
     || input.relatedRef !== "portal-presentation" || input.maxDurationSeconds !== 120)) {
     throw new Error("invalid pilot reservation");
   }
-  const rpc = scoped ? "portal_begin_mary_pilot_service" : "portal_begin_provider_effect_service";
+  if (input.guidedPilot && !scoped) throw new Error("invalid pilot reservation");
+  const rpc = input.guidedPilot ? "portal_begin_mary_guided_service" : scoped ? "portal_begin_mary_pilot_service" : "portal_begin_provider_effect_service";
   const { data, error } = await supabase.rpc(rpc, {
     ...(scoped ? { p_grant_id: input.pilotGrantId } : {}),
     p_reservation_id: createUuidV7(),

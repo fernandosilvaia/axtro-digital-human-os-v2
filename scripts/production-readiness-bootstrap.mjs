@@ -3,7 +3,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
-export const PRODUCTION_BOOTSTRAP_VERSION = "m6-03-v1";
+export const PRODUCTION_BOOTSTRAP_VERSION = "m6-03-v2";
 export const FINANCIAL_WORKER_HEARTBEAT_VERSION = "m5-02-v1";
 export const MEETING_TERMINAL_NOTIFICATION_WORKER_HEARTBEAT_VERSION = "m6-01-v1";
 export const PUBLIC_DEMO_EDGE_POLICY_ATTESTATION =
@@ -380,6 +380,7 @@ function createRpc(configuration, fetchImplementation) {
     "portal_billing_usage_backlog_service",
     "portal_provider_effect_reconciliation_backlog_service",
     "portal_ai_usage_reconciliation_backlog_service",
+    "portal_mary_guided_incident_service",
     "portal_meeting_terminal_notification_backlog_service",
     "portal_record_worker_heartbeat_service",
   ]);
@@ -519,12 +520,33 @@ export async function runProductionReadinessBootstrap(dependencies = {}) {
     ["pending", "processing", "deadLetter", "providerInFlight", "unknown", "cleanupPending"],
     "PROVIDER_BACKLOG_NOT_CLEAN",
   );
-  parseBacklog(
+  const guided = env.MARY_GUIDED_LOOKUP_HASH !== undefined;
+  const ai = parseBacklog(
     await rpc("portal_ai_usage_reconciliation_backlog_service"),
     AI_BACKLOG_KEYS,
-    ["reserved", "providerInFlight", "unknown", "unknownMaxTokens", "unknownMaxCostUsd", "oldestProviderInFlightAgeSeconds", "oldestUnknownAgeSeconds"],
+    guided ? ["reserved", "providerInFlight", "oldestProviderInFlightAgeSeconds"]
+      : ["reserved", "providerInFlight", "unknown", "unknownMaxTokens", "unknownMaxCostUsd", "oldestProviderInFlightAgeSeconds", "oldestUnknownAgeSeconds"],
     "AI_BACKLOG_NOT_CLEAN",
   );
+  if (guided) {
+    // The lookup remains unresolved. Accept only a server-attested, isolated
+    // incident for the one guided room. No mutation or permission for AI spend.
+    const command = env.MARY_PILOT_COMMAND_ID;
+    const id = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    if (env.MARY_PILOT_ENABLED !== "true" || env.PORTAL_RUNTIME_BRIDGE_ENABLED !== "true"
+        || env.PORTAL_PUBLIC_URL !== "https://closer.axtroai.com"
+        || !id.test(env.MARY_PILOT_AGENT_ID) || !id.test(env.MARY_PILOT_TENANT_ID)
+        || !/^p[a-f0-9]{11}$/.test(env.MARY_PILOT_PERSONA_ID)
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(command)
+        || command === env.MARY_PILOT_RECONCILED_COMMAND_ID
+        || !/^[0-9a-f]{64}$/.test(env.MARY_GUIDED_LOOKUP_HASH)
+        || ai.unknown !== 1 || ai.unknownMaxTokens !== 1000 || ai.unknownMaxCostUsd !== 0.001
+        || await rpc("portal_mary_guided_incident_service", {
+          p_tenant_id:env.MARY_PILOT_TENANT_ID, p_agent_id:env.MARY_PILOT_AGENT_ID,
+          p_persona_id:env.MARY_PILOT_PERSONA_ID, p_lookup_hash:env.MARY_GUIDED_LOOKUP_HASH,
+          p_idempotency_key:"effect:" + createHash("sha256").update(command + "\u001ftavus:presentation").digest("hex").slice(0,40),
+        }) !== true) fail("AI_BACKLOG_NOT_CLEAN");
+  }
   const meetingNotificationBacklog = configuration.meetingTerminalNotificationsEnabled
     ? parseBacklog(
         await rpc("portal_meeting_terminal_notification_backlog_service"),
@@ -608,6 +630,7 @@ export async function runProductionReadinessBootstrap(dependencies = {}) {
 
   return Object.freeze({
     ok: true,
+    ...(guided ? { aiStatus: "guided_only_unresolved" } : {}),
     schemaVersion: schema.version,
     bootstrapVersion: PRODUCTION_BOOTSTRAP_VERSION,
     deploymentId: billingIdentity.deploymentId,
@@ -620,6 +643,7 @@ export async function runProductionReadinessBootstrap(dependencies = {}) {
 async function main() {
   try {
     const result = await runProductionReadinessBootstrap();
+    if (result.aiStatus) process.stdout.write("[production-bootstrap] guided_only_unresolved: paid AI remains blocked for pilot tenant\n");
     process.stdout.write(`[production-bootstrap] ready schema=v${result.schemaVersion} version=${result.bootstrapVersion} heartbeats=${result.heartbeats}\n`);
   } catch (error) {
     const code = error instanceof ProductionReadinessBootstrapError ? error.code : "UNEXPECTED_FAILURE";

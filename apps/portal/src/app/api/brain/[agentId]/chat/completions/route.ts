@@ -7,7 +7,7 @@ import { createOpenRouterTextGenerationPort, TextGenerationError } from "@axtro/
 import { applyVerticalOverride } from "@/lib/brain/vertical-override";
 import { contextWasTrimmed, parseCloserVertical, type BrainKnowledgeMatch, type ContextFitReport } from "@/lib/brain/chat-completion-core";
 import { buildCompletionStream } from "@/lib/brain/completion-stream";
-import { authenticateBrainRequest, brainLanguagesFromVideoConfig, BrainHttpError, handleBrainChatRequest, type BudgetVerdict, type ResolvedBrainAgent } from "@/lib/brain/handle-chat-request";
+import { authenticateBrainRequest, brainLanguagesFromVideoConfig, BrainHttpError, guidedPilotTurn, handleBrainChatRequest, type BudgetVerdict, type ResolvedBrainAgent } from "@/lib/brain/handle-chat-request";
 import {
   AI_USAGE_LIMITS,
   aiProviderRequestScope,
@@ -178,7 +178,7 @@ export async function POST(
   const { agentId } = await context.params;
   const turnStartedAtMs = Date.now();
   const apiKey = process.env.OPENROUTER_API_KEY ?? "";
-  if (apiKey.trim().length === 0) {
+  if (apiKey.trim().length === 0 && agentId !== process.env.MARY_PILOT_AGENT_ID) {
     return NextResponse.json({ error: "language_provider_not_configured" }, { status: 503 });
   }
 
@@ -200,6 +200,7 @@ export async function POST(
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
+  let pilotContext: {sessionId:string;idempotencyKey:string} | undefined;
   let pilotBinding: { sessionId: string; idempotencyKey: string } | undefined;
   if (authenticatedConfig.privateMaryPilot) {
     const command = process.env.MARY_PILOT_COMMAND_ID;
@@ -214,26 +215,12 @@ export async function POST(
       logEvent("brain_pilot_session_unavailable", { agent_id: agentId });
       return NextResponse.json({ error: "pilot_session_unavailable" }, { status: 503 });
     }
+    pilotContext = {sessionId:context.context.sessionId,idempotencyKey};
     if (command && matchesPilotVisualProof(
       request.headers.get("authorization"), request.headers.get("x-mary-visual-proof"),
       authenticatedConfig.tenantId, agentId, command, process.env.MARY_PILOT_VISUAL_SIGNING_KEY,
     )) pilotBinding = { sessionId: context.context.sessionId, idempotencyKey };
   }
-
-  let providerModel: string;
-  try {
-    providerModel = configuredOpenRouterGenerationModel(process.env);
-  } catch (error) {
-    trackError("brain_ai_rate_card_configuration_invalid", error, { agent_id: authenticatedConfig.agentId });
-    return NextResponse.json({ error: "language_provider_not_configured" }, { status: 503 });
-  }
-
-  // Somente depois do bearer ser validado confiamos numa identidade enviada
-  // pelo provider. Sem header estavel usamos um request-scope novo, evitando
-  // que duas conversas com mensagens identicas reciclem o mesmo commit.
-  const providerRequestScope = aiProviderRequestScope(
-    request.headers.get("idempotency-key") ?? request.headers.get("x-request-id"),
-  );
 
   // Autentica e limita ANTES de ler/deserializar corpo controlado pelo
   // chamador. Isso evita que um segredo ausente/inválido compre CPU e memória
@@ -251,6 +238,43 @@ export async function POST(
     return NextResponse.json({ error: "invalid_json_body" }, { status: 400 });
   }
   const rawMessages = (body as { messages?: unknown } | null)?.messages;
+  let guided = false;
+  if (pilotContext) {
+    try {
+      const mode = await createServiceRoleClient().rpc("portal_mary_turn_mode_service", {
+        p_tenant_id:authenticatedConfig.tenantId, p_agent_id:agentId, p_idempotency_key:pilotContext.idempotencyKey, p_session_id:pilotContext.sessionId,
+      });
+      if (mode.error !== null || (mode.data !== "guided" && mode.data !== "generation")
+          || (mode.data === "generation" && process.env.MARY_GUIDED_LOOKUP_HASH !== undefined))
+        throw new Error("pilot mode unavailable");
+      guided = mode.data === "guided";
+    } catch {
+      return NextResponse.json({ error:"pilot_session_unavailable" }, { status:503 });
+    }
+  }
+  if (guided) {
+    const reply = guidedPilotTurn(authenticatedConfig,rawMessages);
+    logEvent("brain_guided_pilot_reply", { agent_id:agentId, elapsed_ms:Date.now() - turnStartedAtMs });
+    return new Response(buildCompletionStream(reply, "axtro-digital-human-os-brain", []), {
+      status:200, headers: { "Content-Type":"text/event-stream", "Cache-Control":"no-store" },
+    });
+  }
+  if (!apiKey.trim()) return NextResponse.json({error:"language_provider_not_configured"},{status:503});
+  let providerModel: string;
+  try {
+    providerModel = configuredOpenRouterGenerationModel(process.env);
+  } catch (error) {
+    trackError("brain_ai_rate_card_configuration_invalid", error, { agent_id: authenticatedConfig.agentId });
+    return NextResponse.json({ error: "language_provider_not_configured" }, { status: 503 });
+  }
+
+  // Somente depois do bearer ser validado confiamos numa identidade enviada
+  // pelo provider. Sem header estavel usamos um request-scope novo, evitando
+  // que duas conversas com mensagens identicas reciclem o mesmo commit.
+  const providerRequestScope = aiProviderRequestScope(
+    request.headers.get("idempotency-key") ?? request.headers.get("x-request-id"),
+  );
+
   const rawTools = (body as { tools?: unknown } | null)?.tools;
   const canonicalMessages = Array.isArray(rawMessages)
     ? rawMessages.map((message) => {

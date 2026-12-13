@@ -183,3 +183,36 @@ export function maryConversationReply(history: readonly BrainTurn[], speech: str
   }
   return discoveryReply(q, previous, speech);
 }
+
+// No free-form input is interpolated into the response. The internal video
+// rehearsal can be run with no retrieval, generative model, tools or camera cues.
+export function guidedMaryReply(history: readonly BrainTurn[], speech: string): string {
+  const normal = maryConversationReply(history, speech, true, null);
+  if (normal) return normal;
+  const q = key(speech).replace(/\bi u l\b/g, "iul").replace(/\b(?:termo|term) (?:laif|life)\b/g, "term life");
+  const last = key(history.findLast(t => t.role === "assistant")?.content ?? "");
+  const prior = key(history.findLast(t => t.role === "user")?.content ?? "");
+  if (/\b(?:humana|robo|quem e voce|o que voce faz|o que voce e|inteligencia artificial)\b/.test(q))
+    return "Sou a Mary, assistente de inteligência artificial da Billion Insurance Group. Neste teste guiado, explico as diferenças entre Term Life e IUL.";
+  if (/\b(?:quanto custa|quanto vou pagar|qual o valor|qual o preco|cotacao|imposto|isento|aprovacao|elegivel|doenca|saude|qual devo|melhor para mim|recomenda)\b/.test(q))
+    return "Essa resposta depende do seu caso e de uma análise com um agente licenciado. Neste teste posso explicar o que comparar no prazo e nos custos. Quer um exemplo?";
+  if (/\b(?:os dois|ambos|comparar|compare|diferenca|diferencas|duas opcoes)\b/.test(q)
+      || (/\bterm\b/.test(q) && /\biul\b/.test(q)))
+    return maryProductReply("Compare Term Life e IUL")!;
+  const subject = /\biul\b/.test(q) ? "IUL" : /\b(?:term|temporario)\b/.test(q) ? "Term Life" : null;
+  if (subject) return maryProductReply("Explique " + subject + " " + q) ?? maryProductReply("Explique " + subject)!;
+  if (/\b(?:exemplo|na pratica|uma situacao)\b/.test(q) || (permission.test(q) && /\bexemplo\b/.test(last)))
+    return "Imagine que faltam quinze anos para quitar a casa. A família pode comparar uma proteção por esse prazo com uma que continue depois dele. O que ainda precisaria de proteção depois da quitação?";
+  if (/\b(?:renovar|renovacao|quando acaba|fim do prazo|converter|conversao|vence)\b/.test(q))
+    return maryProductReply("Explique a renovação do Term Life")!;
+  if (/\b(?:piso|teto|taxa de participacao|indice|juros|saldo|emprestimo|rendimento|ilustracao|se eu parar de pagar)\b/.test(q)
+      && /\biul\b/.test(last+" "+prior))
+    return maryProductReply("Explique IUL " + q) ?? maryProductReply("Explique os juros e o piso do IUL")!;
+  if (/\b(?:prazo|anos|hipoteca|financiamento|casa|filhos|familia|renda)\b/.test(q))
+    return "Para comparar os prazos, pense em quando essa despesa deve acabar. A proteção faria falta também depois dessa data?";
+  if (/^(?:oi|ola|bom dia|boa tarde|boa noite|tudo bem|oi mary|ola mary|me ouve|esta me ouvindo|sim|pode|vamos|pode comecar|quero saber mais)\b/.test(q))
+    return /\b(?:diferenca|comparar|qual voce)\b/.test(last) ? maryProductReply("Compare Term Life e IUL")!
+      : "Vamos começar pelo que importa para você. Quer entender o Term Life, o IUL ou comparar os dois?";
+  if (/\b(?:obrigad[ao]|valeu|era isso)\b/.test(q)) return "Por nada. Obrigada por conversar comigo!";
+  return "Essa pergunta foge do meu roteiro de teste. Posso comparar os dois seguros ou explicar o que acontece no fim do prazo. O que prefere?";
+}
