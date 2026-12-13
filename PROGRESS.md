@@ -1,16 +1,22 @@
 # Progresso de implementação
 
+## Ativação da Mary em 2026-12-13
+
+Retomada de `LIFE-08` com autorização explícita do titular para aplicar a 0083 em produção, ativar a Mary e deixar disponível uma chamada de até 120 segundos. Limite da verificação na entrada privada, sem iniciar a chamada.
+
+Aplicada a migração 0083 em produção. Confirmadas as restrições de acesso, a leitura da persona na Tavus, a configuração em português e a resolução do cérebro para seguro de vida. Criada uma permissão de uso único com validade até 20/12/2026 às 00h08 em Nova York. Ativados agente, cérebro e entrada privada. Railway confirmou a publicação 132e0bdd do código 04e452b. O Chrome confirmou saúde HTTP 200, redirecionamento ao login e HTTP 401 no cérebro sem credencial. Os 74 testes de vídeo e reserva passaram novamente. Após publicação, zero reservas, permissão sem uso e nenhuma isenção na conta. O titular fará o primeiro teste de mídia. A validação não incluiu uma sessão autenticada ou tráfego de vídeo pago. Atendimento a clientes continua fora do piloto.
+
 ## Publicação da Mary em 2026-12-12
 
 Início de `LIFE-08` após LIFE-07. Autorizado um teste na Axtro com duração máxima de 120 segundos. Encerrar na verificação da entrada privada, sem antecipar a chamada do titular.
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |
 |---|---|---|---|---|---|
-| `LIFE-08` | Life | blocked | Publicação privada com autorização única | `LIFE-07` | D-V2-207. Persona confirmada por leitura, vínculo em rascunho. 2519 testes Node, 84 Python, lint, tipos, build, PostgreSQL local até 0083 e 9 verificações passaram após ajuste do inventário. |
+| `LIFE-08` | Life | done | Publicação privada com autorização única | `LIFE-07` | D-V2-207. Portal publicado e autorização ativa em 13/12/2026. 2519 testes Node, 84 Python, lint, tipos, build, PostgreSQL local até 0083 e 9 verificações passaram após ajuste do inventário. |
 
 Publicado o código 04e452b no portal Axtro. A Railway concluiu a implantação e o Chrome confirmou HTTP 200 em /api/ready, login obrigatório no teste privado e perguntas na demonstração pública de Term Life e IUL. Em 390 px, encerrar e reiniciar funcionaram sem rolagem horizontal. A Tavus confirmou o perfil e o endereço do cérebro. O agente foi vinculado ao rascunho vazio de QA na conta interna, no limite de 20 agentes. Não foi criada uma isenção para a organização. Nenhuma reserva ou chamada foi iniciada. A demonstração usa respostas locais.
 
-O teste pago de dois minutos foi autorizado pelo titular. A conta não tem assinatura. Falta a decisão solicitada sobre aplicar a 0083 em produção para esta reserva única. Mantidos o agente em rascunho, o cérebro desligado e a entrada fechada. Após aprovação, validar a migração, conceder a permissão da intenção já configurada, ativar o agente e o cérebro, ligar a entrada e conferir saúde e acesso. A primeira conexão com áudio e vídeo permanece com o titular.
+O teste pago de dois minutos foi autorizado pelo titular. A conta não tem assinatura. Naquela data, a aplicação da 0083 em produção aguardava autorização, recebida em 13/12. Mantidos o agente em rascunho, o cérebro desligado e a entrada fechada. Após aprovação, validar a migração, conceder a permissão da intenção já configurada, ativar o agente e o cérebro, ligar a entrada e conferir saúde e acesso. A primeira conexão com áudio e vídeo permanece com o titular.
 
 ## Piloto privado na sala de vídeo da Aurora em 2026-12-12
 
