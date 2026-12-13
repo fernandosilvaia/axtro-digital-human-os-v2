@@ -1,9 +1,9 @@
 import {
   maryKey as key, maryPrivateData, maryPrivacyReply, maryObjection, referralOffer,
-  referralText, priceFollowUp, sustainableBudget, noIntroduction,
+  referralText, priceFollowUp, sustainableBudget, noIntroduction, wantsHuman, humanGuidance,
 } from "./mary-scripts.ts";
 import type { BrainTurn } from "./chat-completion-core.ts";
-import { explainLifeChoice, maryReviewReply } from "./life-insurance.ts";
+import { explainLifeChoice, lifeStopReply, maryReviewReply } from "./life-insurance.ts";
 import { maryProductReply } from "./mary-products.ts";
 import { maryPacingReply, type MaryCue } from "./mary-perception.ts";
 
@@ -113,6 +113,9 @@ export function maryConversationReply(history: readonly BrainTurn[], speech: str
   if (/\b(?:nao quero indicar|prefiro nao indicar|sem indicacoes|nao vou indicar|nao quero compartilhar)\b/.test(q))
     return noIntroduction;
   if (maryPrivateData(speech)) return maryPrivacyReply;
+  if (history.some(turn => turn.role === "assistant" && turn.content === humanGuidance))
+    return lifeStopReply("portuguese");
+  if (wantsHuman(speech)) return humanGuidance;
 
   const understood = yes.test(q) && !speech.includes("?");
   const authorized = permission.test(q) && !speech.includes("?");

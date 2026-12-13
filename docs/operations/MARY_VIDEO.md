@@ -163,3 +163,7 @@ No [treino da Mary](https://billioncrm.com/app/closer-video?treino=1), o vendedo
 O catálogo local do CRM usa o contrato Zod de maryPractice.ts e valida alternativas, referências ao PDF e uma resposta recomendada por etapa. Sem contrato de rede, esquema do kernel ou gravação de eventos. Os exemplos seguem o [guia de seguros do Texas](https://www.tdi.texas.gov/pubs/consumer/cb018.html) e as [explicações da NAIC sobre ilustrações](https://content.naic.org/insurance-topics/life-insurance-illustrations). Não substituem a análise das condições de cada apólice.
 
 Para medir se o treino ajuda, registrar em avaliação separada, com autorização, quantas vezes a primeira resposta distinguiu projeção de garantia, respeitou uma recusa e acolheu o pedido de uma pessoa. Comparar cenários equivalentes antes e depois do treino. Não usar conversão como substituto de compreensão.
+
+## LIFE-16. Pedido de atendimento por uma pessoa
+
+Ao testar a demonstração, pedir para falar com uma pessoa e mencionar preço na mesma frase. O roteiro em português explica o limite da assistente. O pedido não gera contato, revisão, mensagem ou cotação. Uma resposta comercial posterior com a orientação no histórico leva ao encerramento. Sem histórico preservado, o sistema não recupera essa preferência entre sessões. Comandos de encerramento independentes prevalecem mesmo misturados a uma pergunta. O tratamento se aplica ao portal e ao cérebro guiado. O PAL futuro do Meet usa outro fluxo e exige teste próprio.

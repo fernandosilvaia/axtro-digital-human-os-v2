@@ -154,7 +154,10 @@ const explicitAlternative = /\b(?:prefiro|prefiero|i prefer|please explain|expli
 export function lifeVideoPath(userTurns: readonly string[]): LifeVideoPath {
   let path: LifeVideoPath = "education";
   for (const turn of userTurns) {
-    const text = normalized(turn).replace(/[^a-z0-9']+/g, " ").trim();
+    const phrase = normalized(turn);
+    // Keep sentence boundaries for mixed utterances like "Pare. Quanto custa?".
+    if (/(?:^|[.!?,;:]\s*)(?:(?:mary|por favor) )?(?:pare|encerre|desligue|encerrar|parar|stop|basta)(?=[.!?,;:]|$)/.test(phrase)) return "stop";
+    const text = phrase.replace(/[^a-z0-9']+/g, " ").trim();
     if (stopSignals.some((pattern) => pattern.test(text))) return "stop";
     if (declineInsurance.test(text) && !explicitAlternative.test(text)) return "stop";
     if (declineBooking.test(text)) path = "education";

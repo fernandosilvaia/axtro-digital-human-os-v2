@@ -5,6 +5,17 @@ export function maryPrivateData(speech: string): boolean {
     || /(?:\d\D{0,3}){7}|\S@[^\s@]+\.\S+/u.test(speech);
 }
 export const maryPrivacyReply = "Para preservar a privacidade, não passe nomes nem telefones aqui. A própria pessoa pode procurar a equipe se quiser.";
+// A request for a person is not permission to submit a request or continue selling.
+export function wantsHuman(speech: string): boolean {
+  return speech.split(/[.!?,;:\n]+/u).some(part => {
+    const q = maryKey(part);
+    if (/\b(?:nao quero|nao preciso|nao desejo|prefiro nao|sem falar|nao me transfira|se eu|caso eu|e se)\b/.test(q)) return false;
+    if (/\b(?:pessoa|alguem) (?:da minha|da familia|que|com|do meu)\b/.test(q)) return false;
+    return /^(?:(?:mary|por favor|eu|agora|mas|so|entao|sim) )*(?:(?:(?:quero|queria|posso|prefiro|preciso|gostaria de|poderia|deixe me) )?(?:falar|conversar) com|(?:(?:voce )?(?:pode|consegue|poderia) )?(?:me )?(?:passa|passar|passe|transfere|transferir|transfira) (?:para|pra)|quero|preciso de|prefiro) (?:(?:um|uma|o|a) )?(?:pessoa|alguem|human[oa]|atendente|agente|corretora?|especialista|atendimento humano)\b/.test(q)
+      || /^(?:atendimento humano|atendente|humano)(?: por favor)?$/.test(q);
+  });
+}
+export const humanGuidance = "Entendi. Você prefere falar com uma pessoa. Para continuar, procure um agente licenciado da equipe. Não há transferência automática aqui.";
 export const referralOffer = "Que bom que ajudou. Se lembrar de até cinco pessoas que tenham essa dúvida, quer um texto para compartilhar com elas? Não precisa me dizer nomes.";
 export const referralText = "Uma sugestão seria “Lembrei de você numa conversa sobre proteção da família com a Mary, assistente de IA da Billion. Quer que eu te apresente à equipe?”";
 export const advertisedPrice = "O exemplo do anúncio pode usar condições diferentes. Um agente licenciado pode conferir a mesma cobertura e o mesmo prazo em uma cotação oficial.";

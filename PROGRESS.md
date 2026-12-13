@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## LIFE-16. Prioridade para pedidos de atendimento humano
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-16` | Life | in_progress | Responder antes da objeção de preço | `LIFE-15` | Caso reproduzido no roteiro de demonstração. |
+
+Início em 13/12/2026. Escopo limitado ao reconhecimento do pedido em português. Preservar recusa, privacidade e regras de revisão humana. Sem disparos.
+
 ## LIFE-15. Treino de conversa no CRM
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |
@@ -8,7 +16,7 @@
 
 Início em 13/12/2026. Escopo limitado a exercícios internos no CRM, sem mídia, dados de clientes, chamadas ou persistência. Parar após verificar o ensaio e o acesso.
 
-Implementação no CRM 4a9a29f58. Testes locais aprovados em 28 casos unitários, incluindo 243 caminhos de decisão e bloqueios por perfil. Playwright passou no Chromium em computador e emulação de celular com exercício isolado, sem acesso externo. Build local aprovado. Publicação em validação.
+Implementação no CRM 4a9a29f58. Testes locais aprovados em 28 casos unitários, incluindo 243 caminhos de decisão e bloqueios por perfil. Playwright passou no Chromium em computador e emulação de celular com exercício isolado, sem acesso externo. Build local aprovado. Versão publicada na Vercel. Confirmados no Chrome autenticado a escolha de cenário, a orientação corretiva de Clara e o link do slide.
 
 ## LIFE-14. Mary em reuniões agendadas no Google Meet
 

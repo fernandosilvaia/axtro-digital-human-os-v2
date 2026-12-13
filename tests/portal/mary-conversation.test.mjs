@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runAuthenticatedBrainTurn } from "../../apps/portal/src/lib/brain/handle-chat-request.ts";
+import { guidedPilotTurn, runAuthenticatedBrainTurn } from "../../apps/portal/src/lib/brain/handle-chat-request.ts";
 import { maryCoachingStage } from "../../apps/portal/src/lib/brain/mary-conversation.ts";
 import { referralOffer, referralText } from "../../apps/portal/src/lib/brain/mary-scripts.ts";
 import { maryCue, maryVisualWithdrawal } from "../../apps/portal/src/lib/brain/mary-perception.ts";
@@ -228,4 +228,57 @@ test("offline rehearsal shares reviewed scripts without storing input or promisi
   assert.equal(declined.ended,false);
   assert.match(maryTurn("Ajudou",maryTurn("Term Life",declined)).speech,/Podemos ver outra dúvida/);
   assert.notEqual(replay("IUL","Isso me ajudou muito","Quero a mensagem","Term Life","Ajudou").speech,referralOffer);
+});
+
+test("a request for a human outranks a price objection or product prompt without authorizing a transfer", async()=>{
+  for (const pilot of [true,false]) {
+    for (const line of ["Quero falar com uma pessoa, está caro","Quero falar com uma pessoa humana",
+      "Quero falar com uma pessoa da equipe, está caro","Quero falar com alguém, está caro",
+      "Consegue me passar para um agente?","Prefiro atendimento humano para o IUL","Posso conversar com uma corretora?"]) {
+      const h=run({pilot});
+      await h.say("Está caro");
+      const reply=await h.say(line);
+      assert.match(reply,/agente licenciado/,line);
+      assert.doesNotMatch(reply,/\?|anúncio|orçamento|transferi|enviei|vou passar|Pedir revisão/i);
+      assert.equal(h.budgets(),0);
+      const local=maryTurn(line,maryTurn("Está caro"));
+      assert.equal(local.speech,reply);
+      assert.deepEqual(local.choices,["Encerrar"]);
+      assert.equal(local.slide,null);
+      for (const next of ["Está caro", "Pesa no orçamento", "sim"]) {
+        assert.equal(await h.say(next),"Entendi. Vamos encerrar por aqui.");
+        assert.equal(maryTurn(next,local).ended,true);
+      }
+      assert.equal(h.budgets(),0);
+    }
+  }
+});
+
+test("asking for a human never overrides stopping, privacy or identity questions", async()=>{
+  assert.equal(maryTurn("Pare. Quero falar com uma pessoa").ended,true);
+  assert.equal(maryTurn("Não quero falar com uma pessoa").ended,true);
+  assert.equal(maryTurn("Você é uma pessoa humana?").topic,"identity");
+  assert.equal(maryTurn("Se eu parar de pagar o IUL?").topic,"costs");
+  const h=run();
+  assert.match(await h.say("Quero falar com uma pessoa, meu telefone é 5550100"),/privacidade/);
+  for (const message of ["Pare. Quero falar com uma pessoa","Pare. Quanto custa?","Mary, pare. Quanto custa?", "Quero falar com um agente. Pare.", "Está caro. Pare."]) {
+    const fresh=run();
+    for (const line of [message,"sim","Quero falar com uma pessoa, está caro"])
+      assert.equal(await fresh.say(line),"Entendi. Vamos encerrar por aqui.",line);
+    assert.equal(fresh.budgets(),0);
+  }
+  const direct=run();
+  assert.match(await direct.say("Não quero falar com uma IA. Quero falar com um agente, está caro."), /agente licenciado/);
+  for (const question of ["Você é um atendimento humano?", "Se eu falar com um agente isso muda o preço?", "Quero falar com uma pessoa da minha família"]) {
+    assert.doesNotMatch(maryTurn(question).speech,/transferência automática/);
+  }
+});
+
+test("guided pilot declines late selling prompts after a human request",()=>{
+  const pilot={...base,privateMaryPilot:true};
+  const request=user("Quero falar com uma pessoa da equipe, está caro");
+  const answer=guidedPilotTurn(pilot,[request]);
+  assert.match(answer,/agente licenciado/);
+  assert.equal(guidedPilotTurn(pilot,[request,assistant(answer),user("Quanto custa?")]),"Entendi. Vamos encerrar por aqui.");
+  assert.equal(guidedPilotTurn(pilot,[user("Quero falar com uma pessoa. Pare.")]),"Entendi. Vamos encerrar por aqui.");
 });

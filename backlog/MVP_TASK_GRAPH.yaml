@@ -33,6 +33,17 @@ milestones:
     name: Scheduled life insurance presentation
     exit_gate: LIFE-09
 tasks:
+  - id: LIFE-16
+    milestone: Life
+    title: Respect requests for a human in Portuguese
+    lane: release
+    dependencies: [LIFE-15]
+    objective: Give human assistance requests priority over price scripts in the rehearsal and brain.
+    primary_files: [apps/portal/src/lib/brain/, apps/portal/src/lib/presentation/mary-guide.ts, tests/portal/, docs/operations/MARY_VIDEO.md, docs/operations/DECISIONS_LOG.md, PROGRESS.md]
+    acceptance:
+      - Keep refusal and private data guards above routing
+      - Never claim handoff or resume price objection after a request for a person
+    tests: [mary, brain, isolation]
   - id: LIFE-15
     milestone: Life
     title: Mary practice with fictional clients in Billion CRM

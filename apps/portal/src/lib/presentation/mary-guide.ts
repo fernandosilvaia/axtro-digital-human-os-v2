@@ -1,7 +1,7 @@
 import { maryProductReply } from "../brain/mary-products.ts";
 import {
   maryObjection, maryPrivateData, maryPrivacyReply, noIntroduction, priceFollowUp,
-  priceQuestion, referralOffer, referralText,
+  priceQuestion, referralOffer, referralText, wantsHuman, humanGuidance,
 } from "../brain/mary-scripts.ts";
 // Ensaio local. Cada resposta e destino vem deste roteiro, nunca do texto do visitante.
 // Os tópicos correspondem à apresentação em português de life-deck.ts.
@@ -82,6 +82,7 @@ function localReply(input: string, previous?: MaryTurn): MaryTurn {
   if (previous?.topic === "introduction" && /^(?:pular indicacao|nao quero indicar|sem indicacoes)$/.test(text))
     return { ...turn("questions"), topic: "skip", speech: noIntroduction, choices: [labels.compare, labels.questions, labels.stop] };
   if (/^(?:nao|cancelar|terminar|fim|por hoje e so)$/.test(text) || end.test(text)) return turn("stop");
+  if (previous?.speech === humanGuidance) return turn("stop");
   if (refusal.test(text)) {
     // Uma alternativa explícita pode substituir só o tema recusado.
     const match = alternative.exec(text);
@@ -91,6 +92,7 @@ function localReply(input: string, previous?: MaryTurn): MaryTurn {
     return turn("stop");
   }
   if (maryPrivateData(input)) return { ...turn("clarify"), speech: maryPrivacyReply };
+  if (wantsHuman(input)) return { ...turn("next"), speech: humanGuidance, slide: null, choices: [labels.stop] };
   if (previous?.topic === "introduction" && /^(?:sim|sim por favor|pode|quero a mensagem)$/.test(text) && !input.includes("?"))
     return { ...turn("questions"), topic: "message", speech: referralText, choices: [labels.stop, labels.compare] };
   if (/^(?:isso |a conversa )?(?:me )?ajudou(?: muito)?(?: obrigad[oa])?$/.test(text) && !input.includes("?")) {
