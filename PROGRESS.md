@@ -4,9 +4,11 @@
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |
 |---|---|---|---|---|---|
-| `LIFE-12` | Life | in_progress | Vídeo Tavus com roteiro local | `LIFE-10` | [ADR-057](docs/adr/ADR-057-mary-guided-video.md). Ensaio local de banco e autoridade da sala. |
+| `LIFE-12` | Life | done | Vídeo Tavus com roteiro local | `LIFE-10` | [ADR-057](docs/adr/ADR-057-mary-guided-video.md). Ensaio local de banco e autoridade da sala. |
 
 Início em 13/12/2026 após nove verificações. Escopo limitado ao piloto interno Tavus de até 120 segundos com roteiro local. Preservar integralmente o bloqueio de geração e a reserva de IA sem resultado, as verificações da conta e a decisão do titular de iniciar a sala. Não liquidar a operação anterior. Encerrar com a confirmação da rota em produção ou o bloqueio observado.
+
+Fechamento em 13/12/2026. Portal c5c6e34 publicado na Railway com sucesso. Migração 0087 aplicada em produção e autorização original de reposição vinculada ao modo guiado sem baixa da reserva incerta. Verificados lint, tipos do projeto e portal, 2561 testes Node, 84 Python, build Next, nove verificações e PostgreSQL hosted-order incluindo sessão sintética da admissão até a resposta guiada. Após a publicação, saúde 200, sinal de entrada 204 e CRM com published=true. No Chrome a opção Continuar para a videochamada abriu o login privado dentro da [Billion](https://billioncrm.com/app/closer-video/mary). Abertura paga, permissões de câmera, áudio, interação ao vivo e encerramento real ficam para o titular. Sem geração externa, análise gestual ou venda neste piloto.
 
 ## LIFE-11. Preparação do piloto de vídeo em 13/12/2026
 

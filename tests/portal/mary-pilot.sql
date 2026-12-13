@@ -237,6 +237,15 @@ begin
           '019f0000-0000-7000-8000-00000000fc84',tenant,agent,null,'qa-guided-no-ai','brain_generation',20000,512,0.05);
         assert receipt->>'outcome'='blocked_unknown';
         assert (select state='unknown' from public.ai_usage_reservations where tenant_id=tenant and id='019f0000-0000-7000-8000-00000000fc81');
+        set local role service_role;
+        assert (public.portal_bind_tavus_webhook_capability_service('019f0000-0000-7000-8000-00000000fb23',repeat('c',64))->>'acquired')::boolean;
+        assert public.portal_consume_runtime_channel_grant_service(binding,repeat('7',64),'tavus')->>'outcome'='acquired';
+        assert (public.portal_commit_provider_effect_service('019f0000-0000-7000-8000-00000000fb23','tavus-guided','https://tavus.daily.co/guided',null)->>'committed')::boolean;
+        assert public.portal_mary_turn_mode_service(tenant,agent,cmd,'019f0000-0000-7000-8000-00000000fb02') is null;
+        assert public.portal_bind_runtime_provider_channel_service('019f0000-0000-7000-8000-00000000fc90',binding,
+          '019f0000-0000-7000-8000-00000000fb23','tavus','tavus-guided','https://tavus.daily.co/guided');
+        assert public.portal_mary_turn_mode_service(tenant,agent,cmd,'019f0000-0000-7000-8000-00000000fb02')='guided';
+        reset role;
         raise sqlstate 'T8701';
       exception when sqlstate 'T8701' then null;
       end;
