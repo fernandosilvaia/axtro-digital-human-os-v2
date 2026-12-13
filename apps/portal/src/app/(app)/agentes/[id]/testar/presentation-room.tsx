@@ -9,6 +9,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
+import { followLifePresentation } from "@/lib/presentation/billion-life";
 import type { Deck, DeckSlide, DeckSlideKind } from "@/lib/presentation/deck";
 import { startPresentationConversation, stopPresentationConversation, type VideoChannelConsent } from "@/lib/actions/video-conversation";
 
@@ -164,7 +165,8 @@ function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
   );
 }
 
-export function PresentationRoom({ tenantId, agentId, agentName, estimateLanguage = "portuguese" }: {
+export function PresentationRoom({ tenantId, agentId, agentName, pilotCommand, estimateLanguage = "portuguese" }: {
+  pilotCommand?: string | null | undefined;
   tenantId: string;
   agentId: string;
   agentName: string;
@@ -177,20 +179,42 @@ export function PresentationRoom({ tenantId, agentId, agentName, estimateLanguag
   const [consent, setConsent] = useState<VideoChannelConsent>(INITIAL_CONSENT);
   const slideIndexRef = useRef(0);
   const deckRef = useRef<Deck | null>(null);
+  const follow = useRef<ReturnType<typeof followLifePresentation> | null>(null);
+  const manual = useRef(false);
+  const [automatic, setAutomatic] = useState(true);
+  const latest = useRef(0);
+  const onSpeech = useCallback((event: unknown) => {
+    const id = follow.current?.(event);
+    if (!id) return;
+    const index = deckRef.current?.slides.findIndex(item => item.id === id) ?? -1;
+    if (index < 0) return;
+    latest.current = index;
+    if (!manual.current) {
+      slideIndexRef.current = index;
+      setSlideIndex(index);
+    }
+  }, []);
   const acceptResult = useCallback((result: Awaited<ReturnType<typeof startPresentationConversation>>) => {
     if (!result.deck) return false;
+    if (pilotCommand && (!result.conversationId || result.deck.slides[0]?.id !== "life-open")) return false;
+    follow.current = pilotCommand && result.conversationId ? followLifePresentation(result.conversationId) : null;
+    manual.current = false;
+    latest.current = 0;
+    setAutomatic(true);
     deckRef.current = result.deck;
     setDeck(result.deck);
     slideIndexRef.current = 0;
     setSlideIndex(0);
     setSimulated(result.simulated === true);
     return true;
-  }, []);
+  }, [pilotCommand]);
   const { phase, error, muted, stopping, providerStopConfirmed, storageReady, start, end: leave, reset, toggleMute, remoteVideoRef, remoteAudioRef, localVideoRef, coverageEstimate } = useCallLifecycle({
-    tenantId, agentId, mode: "presentation", consent, startAction: startPresentationConversation, stopAction: stopPresentationConversation, acceptResult,
+    tenantId, agentId, mode: "presentation", consent, pilotCommand, onSpeech, startAction: startPresentationConversation, stopAction: stopPresentationConversation, acceptResult,
   });
 
-  const goTo = useCallback((index: number) => {
+  const goTo = useCallback((index: number, resume = false) => {
+    manual.current = !resume;
+    setAutomatic(resume);
     const currentDeck = deckRef.current;
     if (!currentDeck) return index;
     const clamped = Math.max(0, Math.min(currentDeck.slides.length - 1, index));
@@ -218,9 +242,11 @@ export function PresentationRoom({ tenantId, agentId, agentName, estimateLanguag
     return (
       <section className="card" style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 240 }}>
-          <h3 style={{ fontSize: "0.95rem", marginBottom: 4 }}>Apresentação ao vivo 🎬</h3>
+          <h3 style={{ fontSize: "0.95rem", marginBottom: 4 }}>{pilotCommand !== undefined ? "Mary por vídeo · Piloto privado" : "Apresentação ao vivo 🎬"}</h3>
           <p style={{ color: "var(--text-muted)", fontSize: "0.84rem", margin: 0 }}>
-            {agentName} conduz a reunião com slides na tela, você navega os slides manualmente enquanto conversa com a assistente de IA.
+            {pilotCommand === undefined ? agentName + " conduz a reunião com slides na tela. Você navega pelos temas enquanto conversa com a assistente de IA."
+              : pilotCommand ? "Chamada real de até 2 minutos com uma assistente de IA. A Tavus fornece o avatar, o Daily transmite a mídia e o OpenRouter processa a conversa. Consome créditos. Use apenas dados fictícios. Nenhuma proposta será enviada."
+              : "A chamada privada ainda não está liberada. Confira conta, perfil de seguros, cérebro e autorização do piloto."}
           </p>
         </div>
         <fieldset style={{ width: "100%", border: 0, padding: 0, margin: 0, display: "grid", gap: 8 }}>
@@ -260,11 +286,11 @@ export function PresentationRoom({ tenantId, agentId, agentName, estimateLanguag
           type="button"
           className="btn btn-primary"
           onClick={start}
-          disabled={!storageReady || phase === "starting" || consentMissing}
+          disabled={pilotCommand === null || !storageReady || phase === "starting" || consentMissing}
           aria-describedby={consentMissing ? CONSENT_HINT_ID : undefined}
           style={{ padding: "11px 20px" }}
         >
-          {phase === "starting" ? "Montando a sala…" : "Iniciar apresentação"}
+          {phase === "starting" ? "Montando a sala…" : pilotCommand !== undefined ? "Iniciar videochamada com Mary" : "Iniciar apresentação"}
         </button>
         {consentMissing && (
           <p id={CONSENT_HINT_ID} style={{ margin: 0, width: "100%", color: "var(--text-muted)", fontSize: "0.78rem" }}>
@@ -281,7 +307,7 @@ export function PresentationRoom({ tenantId, agentId, agentName, estimateLanguag
         <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "0.88rem" }}>
           {providerStopConfirmed
             ? "O fornecedor de vídeo confirmou o pedido de encerramento da apresentação."
-            : "Apresentação finalizada nesta tela."} <button type="button" className="btn" onClick={() => { setConsent(INITIAL_CONSENT); reset(); setDeck(null); setSimulated(false); }} style={{ marginLeft: 8 }}>Nova apresentação</button>
+            : "Apresentação finalizada nesta tela."} {pilotCommand !== undefined ? "O piloto permite uma única chamada." : <button type="button" className="btn" onClick={() => { setConsent(INITIAL_CONSENT); reset(); setDeck(null); setSimulated(false); }} style={{ marginLeft: 8 }}>Nova apresentação</button>}
         </p>
       </section>
     );
@@ -294,7 +320,9 @@ export function PresentationRoom({ tenantId, agentId, agentName, estimateLanguag
     <section className="card" style={{ marginTop: 16, padding: 12 }}>
       {deck?.slides[0]?.id === "life-open" && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-          <strong style={{ alignSelf: "center" }}>IA · Controle manual</strong>
+          <strong style={{ alignSelf: "center" }}>{pilotCommand && automatic ? "IA · Acompanhando Mary" : "IA · Controle manual"}</strong>
+          {pilotCommand && !automatic && <button type="button" className="btn" disabled={stopping}
+            onClick={() => goTo(latest.current, true)}>Acompanhar Mary</button>}
           {deck.slides.map((item, index) => {
             const label = new Map([["life-open", "Início"], ["life-term", "Term Life"], ["life-iul", "IUL"],
               ["life-compare", "Comparar"], ["life-next", "Próximo passo"]]).get(item.id);

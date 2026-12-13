@@ -314,3 +314,20 @@ test("createTavusTool rejeita um payload de sucesso incompleto ou com nome diver
     (e) => e.code === "malformed_provider_response",
   );
 });
+
+test("private preflight checks the provider profile without trusting the portal mapping alone", async () => {
+  const expected = {personaId:"pfixture",replicaId:"rfixture",name:"Fixture",brainUrl:"https://example.org/api/brain/test",model:"fixture"};
+  const llm = {base_url:expected.brainUrl,model:"fixture",tools:[]};
+  const profile = {persona_id:"pfixture",persona_name:"Fixture",default_replica_id:"rfixture",pipeline_mode:"full",
+    tool_ids:[],document_ids:[],document_tags:null,skills:{},layers:{llm}};
+  for (const change of [{},{persona_name:"other"},{default_replica_id:"another"},{layers:{llm:{...llm,base_url:"https://other.invalid"}}},
+    {tool_ids:["business"]},{document_ids:["unrelated"]},{skills:undefined},{skills:{sales:true}},{layers:{llm,memory:{}}},{callback_url:"https://other.invalid"}]) {
+    const {calls,implementation} = fakeFetch(async()=> Response.json({...profile,...change}));
+    assert.equal(await provider.verifyPrivateTavusPresenter({apiKey:API_KEY,fetchImplementation:implementation},expected),Object.keys(change).length===0);
+    assert.equal(calls[0].url,"https://tavusapi.com/v2/personas/pfixture");
+    assert.equal(calls[0].init.method,"GET");
+    assert.equal(calls[0].init.redirect,"error");
+    assert.equal(calls[0].init.cache,"no-store");
+  }
+  assert.equal(await provider.verifyPrivateTavusPresenter({apiKey:API_KEY,fetchImplementation:async()=>{throw Error("offline");}},expected),false);
+});

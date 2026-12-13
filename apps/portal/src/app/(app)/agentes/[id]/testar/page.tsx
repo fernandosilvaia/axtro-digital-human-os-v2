@@ -15,6 +15,7 @@ import { ExternalMeeting } from "./external-meeting";
 import { MeetingSessions } from "./meeting-sessions";
 import { PresentationRoom } from "./presentation-room";
 import { MaryInvite } from "./mary-invite";
+import { maryPilot } from "@/lib/closers/mary-pilot";
 import { maryConfig } from "@/lib/closers/mary-policy";
 import { LifeRehearsal } from "./life-rehearsal";
 import { PreviewChat } from "./preview-chat";
@@ -61,6 +62,12 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
   const inviteReady = config !== null && config.agentId === agent.id && config.tenantId === tenantId
     && config.personaId === videoConfigStatus.personaId && videoConfigStatus.language === "portuguese"
     && agent.name === "Mary" && agent.status === "active" && life && brainStatus.enabled === true;
+  const pilot = maryPilot({
+    tenantId, agentId: agent.id, role: overview.role, name: agent.name, status: agent.status,
+    personaId: videoConfigStatus.personaId, replicaId: videoConfigStatus.replicaId,
+    language: videoConfigStatus.language, vertical: videoConfigStatus.closerVertical,
+  }, process.env);
+  const pilotCommand = pilot && brainStatus.enabled && brainStatus.configured ? pilot.command : null;
   const insurance = life || videoConfigStatus.closerVertical === "life_insurance_recruitment";
   const hasVideoProvider = providerConfigured && (!insurance ||
     (!simulatedDeck && Boolean(videoConfigStatus.personaId) && brainStatus.enabled === true));
@@ -90,6 +97,7 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
           Testar {agent.name} <StatusBadge status={agent.status} />
         </h1>
         <p style={{ color: "var(--text-muted)", margin: "4px 0 0", fontSize: "0.9rem" }}>
+          {pilot ? "Piloto interno da Billion Insurance Group. Não convide clientes." : <>
           {hasVideoProvider
             ? "A conversa em vídeo usa um serviço real e pode gerar custos e ações comerciais."
             : "A conversa em vídeo está indisponível neste ambiente."}{" "}
@@ -98,21 +106,25 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
             : hasVideoProvider
               ? "A apresentação também pode abrir uma chamada real."
               : "A apresentação também está indisponível."}{" "}
+          </>}
           A IA deve se identificar no início da conversa. A entrada em reuniões externas está indisponível.
         </p>
       </header>
-      {mary && overview.role === "tenant_admin" && <MaryInvite agentId={agent.id} ready={inviteReady} />}
-      {(life || simulatedDeck) && (
+      {pilot && <section id="video" className="test-group" aria-label="Chamada privada da Mary">
+        <PresentationRoom tenantId={tenantId} agentId={agent.id} agentName={agent.name} pilotCommand={pilotCommand} />
+      </section>}
+      {!pilot && mary && overview.role === "tenant_admin" && <MaryInvite agentId={agent.id} ready={inviteReady} />}
+      {!pilot && (life || simulatedDeck) && (
         <LifeRehearsal initialLanguage={estimateLanguage} agentName={life ? agent.name : "Mary"} tenantName={overview.tenant.legal_name} />
       )}
       <nav className="test-navigation" aria-label="Seções de teste">
         <a href="#video">Vídeo e apresentação</a><a href="#perfil">Persona e treinamento</a>
         <a href="#reunioes">Reuniões</a><a href="#texto">Conversa por texto</a>
       </nav>
-      <section className="test-group" id="video" aria-label="Testes em vídeo">
+      {!pilot && <section className="test-group" id="video" aria-label="Testes em vídeo">
         <PresentationRoom tenantId={tenantId} agentId={agent.id} agentName={agent.name} estimateLanguage={estimateLanguage} />
         <VideoCall tenantId={tenantId} agentId={agent.id} agentName={agent.name} estimateLanguage={estimateLanguage} />
-      </section>
+      </section>}
       <section className="test-group" id="perfil" aria-label="Perfil do agente">
       <VideoConfig
         agentId={agent.id}

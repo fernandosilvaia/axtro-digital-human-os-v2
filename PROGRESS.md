@@ -1,5 +1,15 @@
 # Progresso de implementação
 
+## Piloto privado na sala de vídeo da Aurora em 2026-12-12
+
+Início de `LIFE-07` em e4168b9 após LIFE-06. Preparar a apresentação autenticada com a réplica de catálogo da Aurora e cérebro próprio de seguros. Encerrar com testes de mídia, isolamento, falha e provisionamento a seco. A chamada com créditos e o cadastro na conta de destino dependem de definição do titular.
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-07` | Life | done | Piloto interno com a apresentação autenticada do portal, rosto de catálogo e acesso privado | `LIFE-06` | [ADR-055](docs/adr/ADR-055-mary-tavus-pilot.md), [guia](docs/operations/MARY_VIDEO.md), D-V2-206. Lint, tipos, 2517 testes Node, 84 Python e build do portal passaram. |
+
+A consulta de leitura confirmou a identificação da antiga Aurora, a réplica de catálogo e as distinções entre contas. O Chrome mostrou a página da Raissa e login. O dry-run de provisionamento e os replays de mídia usaram dados fictícios. A correção de tipos opcionais e a atualização do teste de prévia passaram na repetição. A API retorna um objeto vazio para habilidades sem configuração, coberto pelo teste. Sem ativação, publicação, nova persona, mudança hospedada ou uso de créditos. Pendem conta de destino, autorização de teste, provisionamento e verificação de mídia e custo em chamada real.
+
 ## Ensaio falado da Mary em 2026-12-12
 
 Início de `LIFE-06` em afc7dfe após LIFE-05. Verificar no Chrome a conversa por microfone sintético em português com apresentação, interrupção, saída e pedido simulado. Encerrar sem conexão com clientes ou gravação.

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DailyCall as DailyClient, DailyEventObjectAppMessage, DailyEventObjectParticipantLeft, DailyEventObjectTrack } from "@daily-co/daily-js";
-import type { PortalVideoStartEffect } from "@axtro/contracts-ts";
+import type { PrivateVideoAccess, PortalVideoStartEffect } from "@axtro/contracts-ts";
 import { isTrustedTavusConversationUrl } from "@axtro/provider-tavus";
 import type { VideoChannelConsent } from "@/lib/actions/video-conversation";
 import { coverageNeedToolOutput, estimateCoverageNeed, type CoverageNeedEstimate } from "@/lib/insurance/coverage-need";
@@ -10,7 +10,7 @@ import { classifyToolCallName } from "@/lib/runtime/tool-call-names";
 import { dispatchToolCall, type ToolCallMessage } from "./tool-call-dispatcher";
 
 type DailyCall = {
-  join(options: { url: string }): Promise<unknown>;
+  join(options: { url: string; token?: string }): Promise<unknown>;
   leave(): Promise<unknown>;
   destroy(): Promise<unknown>;
   participants: DailyClient["participants"];
@@ -23,6 +23,7 @@ type Phase = "idle" | "starting" | "live" | "ended" | "recovery";
 type Slot = "remoteVideo" | "remoteAudio" | "localVideo" | "localAudio";
 type StopResult = { stopped: boolean; error: string | null };
 type StartResult = {
+  privateAccess?: PrivateVideoAccess;
   url: string | null;
   conversationId: string | null;
   error: string | null;
@@ -127,7 +128,9 @@ export function callRecoveryKey(tenantId: string, agentId: string, mode: "video"
   return `axtro:call:${encodeURIComponent(tenantId)}:${encodeURIComponent(agentId)}:${mode}`;
 }
 
-export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mode, consent, startAction, stopAction, acceptResult }: {
+export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mode, consent, startAction, stopAction, acceptResult, pilotCommand, onSpeech }: {
+  pilotCommand?: string | null | undefined;
+  onSpeech?: (message: unknown) => void;
   tenantId: string;
   agentId: string;
   mode: "video" | "presentation";
@@ -333,7 +336,8 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
 
   const start = useCallback(() => {
     if (!storageReady || !storageRef.current || attemptRef.current || phase !== "idle") return;
-    const commandId = crypto.randomUUID();
+    if (pilotCommand !== undefined && (!pilotCommand || !COMMAND_UUID.test(pilotCommand))) return;
+    const commandId = pilotCommand ?? crypto.randomUUID();
     try {
       const pendingCommand = storageRef.current.getItem(key);
       if (pendingCommand !== null) {
@@ -383,7 +387,7 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
         // An explicit predispatch denial can be forgotten even after unmount.
         if (isProvenNotStarted(result)) forgetNotStartedCommand();
         if (!current(attempt)) return;
-        if (result.simulated && isProvenNotStarted(result) && acceptResult?.(result)) {
+        if (!pilotCommand && result.simulated && isProvenNotStarted(result) && acceptResult?.(result)) {
           attempt.simulated = true;
           setPhase("live");
           return;
@@ -394,7 +398,12 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
           setPhase("idle");
           return;
         }
-        if (result.simulated || closedEffect(result) !== "committed" || !result.url || !result.conversationId || !isTrustedTavusConversationUrl(result.url) || (acceptResult && !acceptResult(result))) {
+        const ticket = result.privateAccess;
+        const privateOK = ticket?.schema_version === "2.0.0" && ticket.conversationId === result.conversationId
+          && ticket.url === result.url && /^https:\/\/tavus[.]daily[.]co\/[A-Za-z0-9_-]+$/.test(ticket.url)
+          && typeof ticket.meetingToken === "string" && /^[A-Za-z0-9_.-]{16,8192}$/.test(ticket.meetingToken)
+          && !ticket.url.includes(ticket.meetingToken);
+        if ((pilotCommand ? !privateOK : ticket !== undefined) || result.simulated || closedEffect(result) !== "committed" || !result.url || !result.conversationId || !isTrustedTavusConversationUrl(result.url) || (acceptResult && !acceptResult(result))) {
           setError(result.error ?? "A sala não pôde ser aberta com segurança. A intenção foi preservada para encerramento ou reconciliação.");
           setPhase("recovery");
           return;
@@ -451,7 +460,8 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
           }
         }) as never);
         call.on("app-message", ((event: DailyEventObjectAppMessage<ToolCallMessage>) => {
-          if (!attempt.presenterSession || event.fromId !== attempt.presenterSession) return;
+          if (!currentCall(attempt, call) || !attempt.presenterSession || event.fromId !== attempt.presenterSession) return;
+          if (pilotCommand) { onSpeech?.(event.data); return; }
           const data = event.data;
           if (data?.message_type === "conversation" && data.event_type === "conversation.tool_call") handleTool(attempt, call, data);
         }) as never);
@@ -465,7 +475,7 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
           if (attempt.presenterSession && event.participant?.session_id === attempt.presenterSession) disconnect();
         }) as never);
         call.on("left-meeting", disconnect);
-        await withDeadline(call.join({ url: result.url }), JOIN_TIMEOUT_MS);
+        await withDeadline(call.join({ url: result.url, ...(ticket ? {token: ticket.meetingToken} : {}) }), JOIN_TIMEOUT_MS);
         if (currentCall(attempt, call)) setPhase("live");
         else dispose(attempt);
       } catch {
@@ -476,7 +486,7 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
         }
       }
     })();
-  }, [acceptResult, agentId, bind, clearCommand, consent, current, currentCall, dispose, handleTool, key, phase, startAction, storageReady]);
+  }, [acceptResult, pilotCommand, onSpeech, agentId, bind, clearCommand, consent, current, currentCall, dispose, handleTool, key, phase, startAction, storageReady]);
 
   const end = useCallback(async () => {
     const attempt = attemptRef.current;

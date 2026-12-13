@@ -31,8 +31,20 @@ milestones:
     exit_gate: QA-01
   Life:
     name: Scheduled life insurance presentation
-    exit_gate: LIFE-06
+    exit_gate: LIFE-07
 tasks:
+  - id: LIFE-07
+    milestone: Life
+    title: Mary private operator pilot on the authenticated presentation channel
+    lane: quality
+    dependencies: [LIFE-06]
+    objective: Reuse the portal presentation lifecycle for a bounded private Tavus video pilot with a dedicated agent.
+    primary_files: [apps/portal/src/app/(app)/agentes/, apps/portal/src/lib/actions/video-conversation.ts, apps/portal/src/lib/closers/, apps/portal/src/app/api/brain/, packages/provider-tavus/src/index.ts, tests/providers/tavus.test.mjs, scripts/provision-tavus-brain-persona.mjs, tests/operations/provision-tavus-brain-persona.test.mjs, tests/ui/portal-journey-status.test.mjs, tests/portal/, docs/adr/, docs/operations/, PROGRESS.md]
+    acceptance:
+      - Private operator pilot tied to one approved profile and command, never a public room
+      - Never reuse another persona, its credentials, tools or client data
+      - Test denial, retry, microphone and video lifecycle and verified instructor events
+    tests: [video replay, provisioning, portal, validation]
   - id: LIFE-06
     milestone: Life
     title: Local interactive voice rehearsal with Mary

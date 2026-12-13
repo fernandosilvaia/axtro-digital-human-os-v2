@@ -7,20 +7,21 @@ import ts from 'typescript';
 import { isTrustedTavusConversationUrl, TAVUS_CONVERSATION_ID_PATTERN } from '../../packages/provider-tavus/src/index.ts';
 import * as lifeDeck from '../../apps/portal/src/lib/presentation/life-deck.ts';
 import { providerLanguageCodes } from '../../apps/portal/src/lib/video-config.ts';
+import * as pilot from '../../apps/portal/src/lib/closers/mary-pilot.ts';
 const source = await readFile(new URL('../../apps/portal/src/lib/actions/video-conversation.ts', import.meta.url), 'utf8');
 function load(options = {}) {
   const calls = [];
   const requests = [];
   const admissions = [];
   const reservations = [];
-  const provider = {async createConversation(input) {requests.push(input); calls.push('dispatch'); if (options.providerFailure) throw Error('synthetic provider ambiguity'); return {conversationId:'remote-fixture',conversationUrl:'https://tavus.daily.co/fixture'};}, async endConversation() {calls.push('compensate'); if(options.compensationFailure) throw Error('synthetic compensation ambiguity');}};
+  const provider = {async createConversation(input) {requests.push(input); calls.push('dispatch'); if (options.providerFailure) throw Error('synthetic provider ambiguity'); return {conversationId:'remote-fixture',conversationUrl:'https://tavus.daily.co/fixture',meetingToken:options.ticket};}, async endConversation() {calls.push('compensate'); if(options.compensationFailure) throw Error('synthetic compensation ambiguity');}};
   const reservation = options.reservation ?? {outcome:'reserved',reservationId:'reservation-fixture',state:'reserved',customerDeliveryState:'held',providerUrl:null,providerRef:null};
   const mocks = new Map([
-    ['node:crypto', crypto],
-    ['@axtro/provider-tavus', {createTavusVideoConversationPort:()=>provider,VideoProviderError:class extends Error {},isTrustedTavusConversationUrl,TAVUS_CONVERSATION_ID_PATTERN}],
+    ['node:crypto', crypto], ['@/lib/closers/mary-pilot',pilot],
+    ['@axtro/provider-tavus', {verifyPrivateTavusPresenter:async()=>!options.wrongBrain,createTavusVideoConversationPort:()=>provider,VideoProviderError:class extends Error {},isTrustedTavusConversationUrl,TAVUS_CONVERSATION_ID_PATTERN}],
     ['@/lib/knowledge',{fakeProvidersEnabled:()=>options.fake === true}],
     ['@/lib/rate-limit',{isRateLimited:()=>false}],['@/lib/video-cap',{VIDEO_CAP_MESSAGE:'capped'}],
-    ['@/lib/portal-data',{async fetchTenantOverview(){return {provisioned:true,tenant:{id:'tenant-a',legal_name:'Synthetic'}};}, async fetchAgents(){return [{id:'agent-a',name: options.agentName ?? 'Synthetic Agent'}];}}],
+    ['@/lib/portal-data',{async fetchTenantOverview(){return {provisioned:true,role:options.role,tenant:{id:'tenant-a',legal_name:'Synthetic'}};}, async fetchAgents(){return [{id:'agent-a',status:options.status,name: options.agentName ?? 'Synthetic Agent'}];}}],
     ['@/lib/actions/agent-brain',{async fetchAgentBrainStatus(id) {
       assert.equal(id, 'agent-a');
       if (options.brainFailure) throw new Error("synthetic status failure");
@@ -56,8 +57,8 @@ function load(options = {}) {
     }],
   ]);
   const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  const exports={};new vm.Script(compiled).runInNewContext({exports,require(name){if(!mocks.has(name))throw Error(`unmocked ${name}`);return mocks.get(name);},process:{env:{TAVUS_API_KEY: options.missingKey?'':'synthetic-only',TAVUS_REPLICA_ID: options.defaultReplica ?? ''}},Error,Date});
-  return {calls,requests,admissions,reservations,run:mode=>exports[mode==='video'?'startVideoConversation':'startPresentationConversation']('agent-a','synthetic-command',{})};
+  const exports={};new vm.Script(compiled).runInNewContext({exports,require(name){if(!mocks.has(name))throw Error(`unmocked ${name}`);return mocks.get(name);},process:{env:{...options.env,TAVUS_API_KEY: options.missingKey?'':'synthetic-only',TAVUS_REPLICA_ID: options.defaultReplica ?? ''}},Error,Date});
+  return {calls,requests,admissions,reservations,run:mode=>exports[mode==='video'?'startVideoConversation':'startPresentationConversation']('agent-a',options.command ?? 'synthetic-command',{})};
 }
 for(const mode of ['video','presentation']) for(const [label,options,expected] of [
   ['predispatch denial',{missingKey:true},'not_started'],
@@ -327,4 +328,45 @@ test("missing configuration, persona or admission cannot start an insurance call
     assert.equal(result.deck, null);
     assert.deepEqual(h.calls, []);
   }
+});
+
+const command = "00000000-1234-4123-8123-0123456789ab";
+const privatePilot = {
+  env:{MARY_PILOT_ENABLED:"true",MARY_PILOT_COMMAND_ID:command, MARY_PILOT_TENANT_ID:"tenant-a",MARY_PILOT_AGENT_ID:"agent-a",
+    MARY_PILOT_PERSONA_ID:"pfixture",PORTAL_RUNTIME_BRIDGE_ENABLED:"true",OPENROUTER_API_KEY:"fake",PORTAL_PUBLIC_URL:"https://closer.axtroai.com"},
+  command, role:"tenant_admin",status:"active",agentName:"Mary", config:{closer_vertical:"life_insurance_qualification",replica_id:"r6ae5b6efc9d"},
+  reservation:{outcome:"reserved",state:"reserved",customerDeliveryState:"held",maxDurationSeconds:120,reservationId:"reservation-fixture"},
+  ticket:"private-synthetic-12345",
+};
+test("approved private presentation reserves a single two minute room and never replays a ticket", async()=>{
+  const h=load(privatePilot);
+  const result=await h.run("presentation");
+  assert.equal(result.privateAccess.meetingToken,privatePilot.ticket);
+  assert.equal(h.requests[0].privateRoom,true);
+  assert.match(h.requests[0].greeting,/Billion Insurance Group/);
+  assert.equal(h.requests[0].maxCallDurationSeconds,120);
+  assert.equal(h.reservations[0].maxDurationSeconds,120);
+  assert.ok(!JSON.stringify(h.reservations).includes(privatePilot.ticket));
+  const replay=load({...privatePilot,replayAdmission:true,reservation:{...privatePilot.reservation,state:"committed"}});
+  assert.equal((await replay.run("presentation")).url,null);
+  assert.deepEqual(replay.requests,[]);
+});
+test("pilot denies ordinary video, another tenant, another command, a changed persona and a disabled brain",async()=>{
+  for(const delta of [{wrongBrain:true},{role:"operator"},{command:"new"},{agentName:"Bia"},{status:"draft"},{brainFailure:true},
+    {config:{...privatePilot.config,persona_id:"pa2dcc2d9c3e"}},{config:{...privatePilot.config,language:"english"}},
+    {env:{...privatePilot.env,MARY_PILOT_TENANT_ID:"other"}},{env:{...privatePilot.env,MARY_PILOT_ENABLED:"false"}}]){
+    const h=load({...privatePilot,...delta});
+    assert.equal((await h.run("presentation")).effect.remoteEffect,"not_started");
+    assert.deepEqual(h.requests,[]);
+    assert.deepEqual(h.reservations,[]);
+  }
+  const h=load(privatePilot);
+  assert.equal((await h.run("video")).effect.remoteEffect,"not_started");
+  assert.deepEqual(h.requests,[]);
+});
+test("private presentation compensates unusable access before returning any link", async()=>{
+  const h=load({...privatePilot,ticket:undefined});
+  const result=await h.run("presentation");
+  assert.equal(result.url,null);
+  assert.deepEqual(h.calls,["reserve","dispatch","commit","compensate"]);
 });

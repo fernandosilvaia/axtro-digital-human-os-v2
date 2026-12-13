@@ -187,6 +187,8 @@ async function tavusRequest(
   try {
     response = await fetchImplementation(`${BASE}${path}`, {
       method,
+      redirect: "error",
+      cache: "no-store",
       signal: controller.signal,
       headers: method === "GET"
         ? { "x-api-key": apiKey }
@@ -230,6 +232,32 @@ async function tavusRequest(
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Read-only preflight. Never return the provider profile, credentials or tool definitions.
+export async function verifyPrivateTavusPresenter(
+  options: TavusAdapterOptions,
+  expected: Readonly<{ personaId: string; replicaId: string; brainUrl: string; model: string; name: string }>,
+): Promise<boolean> {
+  if (!ID_PATTERN.test(expected.personaId) || !ID_PATTERN.test(expected.replicaId)
+    || !expected.brainUrl.startsWith("https://") || options.apiKey.trim().length < 8) return false;
+  try {
+    const profile = await tavusRequest(options.apiKey.trim(), options.timeoutMs ?? 5000,
+      options.fetchImplementation ?? fetch, "GET", `/personas/${expected.personaId}`) as {
+      persona_id?: string; persona_name?: string; default_replica_id?: string; pipeline_mode?: string;
+      tool_ids?: unknown; document_ids?: unknown; document_tags?: unknown; skills?: unknown;
+      callback_url?: unknown; layers?: {memory?: unknown; llm?: {base_url?: string; model?: string; tools?: unknown}};
+    };
+    const emptyList = (value: unknown) => value === null || (Array.isArray(value) && value.length === 0);
+    const llm = profile?.layers?.llm;
+    return profile?.persona_id === expected.personaId && profile.persona_name === expected.name
+      && profile.default_replica_id === expected.replicaId && profile.pipeline_mode === "full"
+      && llm?.base_url === expected.brainUrl && llm.model === expected.model
+      && !profile.layers?.memory && !profile.callback_url
+      && [profile.tool_ids, profile.document_ids, profile.document_tags, llm.tools].every(emptyList)
+      && (emptyList(profile.skills) || (typeof profile.skills === "object" && profile.skills !== null
+        && Object.keys(profile.skills).length === 0));
+  } catch { return false; }
 }
 
 export function createTavusVideoConversationPort(options: TavusAdapterOptions): VideoConversationPort {

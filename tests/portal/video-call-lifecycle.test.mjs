@@ -4,6 +4,7 @@ import vm from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 
+import * as life from "../../apps/portal/src/lib/presentation/billion-life.ts";
 const directory = new URL("../../apps/portal/src/app/(app)/agentes/[id]/testar/", import.meta.url);
 const coverageNeed = await import("../../apps/portal/src/lib/insurance/coverage-need.ts");
 const tenantId = "019f0000-0000-7000-8000-000000000001";
@@ -50,7 +51,7 @@ function harness(mode, options = {}) {
     const call = {handlers, messages: [], recipients: [], leaves: 0, destroys: 0,
       on: (name, handler) => {if (options.onThrows) throw new Error("Synthetic event subscription failure"); handlers.set(name, handler);},
       emit: (name, event = {}) => handlers.get(name)?.(event),
-      join() { options.onJoin?.(call); return options.join?.promise ?? Promise.resolve(); },
+      join(credentials) { call.credentials = credentials; options.onJoin?.(call); return options.join?.promise ?? Promise.resolve(); },
       leave() { call.leaves++; return options.leave?.promise ?? Promise.resolve(); },
       destroy() {
         call.destroys++;
@@ -93,6 +94,7 @@ function harness(mode, options = {}) {
       if (name === "react") return Object.fromEntries(Object.keys(react).map((method) => [method, (...args) => bridge.react[method](...args)]));
       if (name === "react/jsx-runtime") return {jsx, jsxs: jsx, Fragment: "fragment"};
       if (name === "@axtro/provider-tavus") return {isTrustedTavusConversationUrl: (url) => url === "https://tavus.daily.co/synthetic"};
+      if (name === "@/lib/presentation/billion-life") return life;
       if (name === "@/lib/actions/video-conversation") return actions;
       if (name === "@/lib/runtime/tool-call-names") return {classifyToolCallName: (name) => name === "register_lead" ? "business_action" : name === "next_slide" ? "scene" : name === "estimate_coverage_need" ? "calculation" : "unknown"};
       if (name === "@/lib/insurance/coverage-need") return coverageNeed;
@@ -630,4 +632,39 @@ test("server page passes authenticated tenant identity and fails closed when ove
   assert.match(source, /const tenantId = overview\.tenant\.id/);
   assert.match(source, /<VideoCall tenantId=\{tenantId\}/);
   assert.match(source, /<PresentationRoom tenantId=\{tenantId\}/);
+});
+
+test("private pilot joins Daily with an in-memory ticket, follows only the presenter and ignores tools", async()=>{
+  const pilotCommand="00000000-1234-4123-8123-0123456789ab";
+  const ticket={schema_version:"2.0.0",url:"https://tavus.daily.co/synthetic",conversationId:"conversation-1",meetingToken:"private-synthetic-12345"};
+  const make = privateAccess => harness("presentation",{props:{pilotCommand},onJoin:present,start:()=>({
+    effect:effect(),url:ticket.url,conversationId:ticket.conversationId,error:null,privateAccess,deck:{slides:life.billionSlides}
+  })});
+  for(const access of [undefined,{...ticket,conversationId:"other"},{...ticket,meetingToken:"bad"}]){
+    const bad=make(access); await bad.start(); assert.equal(bad.calls.length,0);
+  }
+  const h=make(ticket); await h.start();
+  assert.equal(h.starts[0][1],pilotCommand);
+  const call=h.calls[0];
+  assert.equal(call.credentials.token,ticket.meetingToken);
+  assert.equal(call.credentials.url,ticket.url);
+  assert.ok(!JSON.stringify([...h.stored.values]).includes(ticket.meetingToken));
+  const utterance = (seq,speech,fromId=presenter.session_id) => {
+    call.emit("app-message",{fromId,data:{message_type:"conversation",event_type:"conversation.utterance",
+      conversation_id:ticket.conversationId,seq,properties:{role:"pal",speech}}}); h.render();
+  };
+  utterance(1,"IUL",visitor.session_id);
+  assert.ok(h.text().includes(life.billionSlides[0].title));
+  utterance(2,"O IUL é um seguro universal indexado.");
+  const iul=life.billionSlides.find(item=>item.id==="life-iul").title;
+  assert.ok(h.text().includes(iul));
+  h.click(/^Term Life$/);
+  utterance(3,"IUL");
+  assert.ok(!h.text().includes(iul));
+  h.click(/^Acompanhar Mary$/);
+  assert.ok(h.text().includes(iul));
+  call.emit("app-message",toolMessage()); await h.settle();
+  assert.deepEqual(h.dispatches,[]);
+  h.click(/^Encerrar/); await h.settle();
+  assert.equal(h.stops[0][1],pilotCommand);
 });

@@ -1,9 +1,10 @@
 "use server";
 
-import type { PortalVideoStartEffect } from "@axtro/contracts-ts";
+import { maryPilot } from "@/lib/closers/mary-pilot";
+import type { PrivateVideoAccess, PortalVideoStartEffect } from "@axtro/contracts-ts";
 import { createHash } from "node:crypto";
 
-import { createTavusVideoConversationPort, isTrustedTavusConversationUrl, TAVUS_CONVERSATION_ID_PATTERN, VideoProviderError } from "@axtro/provider-tavus";
+import { verifyPrivateTavusPresenter, createTavusVideoConversationPort, isTrustedTavusConversationUrl, TAVUS_CONVERSATION_ID_PATTERN, VideoProviderError } from "@axtro/provider-tavus";
 
 import { fetchAgentBrainStatus } from "@/lib/actions/agent-brain";
 import { fakeProvidersEnabled } from "@/lib/knowledge";
@@ -40,6 +41,7 @@ export interface StopVideoConversationResult {
 }
 
 export interface PresentationConversationResult {
+  readonly privateAccess?: PrivateVideoAccess;
   readonly effect: PortalVideoStartEffect;
   readonly url: string | null;
   readonly conversationId: string | null;
@@ -266,6 +268,11 @@ export async function startVideoConversation(agentId: string, commandId: string,
     return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, error: "Agente não encontrado nesta conta." };
   }
 
+  if (agent.id === process.env.MARY_PILOT_AGENT_ID) {
+    return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null,
+      error: "O piloto da Mary só está disponível na apresentação privada." };
+  }
+
   // Config de vídeo específica do agente (persona própria = voz/percepção próprias).
   const supabase = await createClient();
 
@@ -467,11 +474,20 @@ export async function startPresentationConversation(agentId: string, commandId: 
     return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: configResult.error };
   }
   const config = configResult.config;
+  const pilot = maryPilot({
+    tenantId: overview.tenant.id, role: overview.role, agentId, name: agent.name, status: agent.status,
+    personaId: config.persona_id, replicaId: config.replica_id, language: config.language, vertical: config.closer_vertical,
+  }, process.env);
+  if (pilot && (!pilot.command || pilot.command !== commandId || fakeMode || !config.configured)) {
+    return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null,
+      deck: null, error: "Piloto privado indisponível. Confira a autorização da Mary." };
+  }
+  const duration = pilot ? 120 : 900;
   const life = config.closer_vertical === "life_insurance_qualification";
   const defaultDeckLanguage = config.language === "english" ? "english" : "portuguese";
   const language = config.language === "spanish" ? "spanish" : defaultDeckLanguage;
   const spokenLanguageCodes = providerLanguageCodes(language, config.spoken_languages);
-  const names = { agentName: firstName(agent.name), tenantName: overview.tenant.legal_name };
+  const names = { agentName: firstName(agent.name), tenantName: pilot ? "Billion Insurance Group" : overview.tenant.legal_name };
   const deck = life
     ? buildLifeDeck({ ...names, language })
     : config.presentation_kind === "platform"
@@ -494,7 +510,14 @@ export async function startPresentationConversation(agentId: string, commandId: 
     return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: "Este agente ainda não tem persona de vídeo configurada. O modo apresentação exige uma." };
   }
 
-  const knowledgeDigest = await fetchKnowledgeDigest(supabase, agentId, "presentation", 2400);
+  if (pilot && !await verifyPrivateTavusPresenter({ apiKey }, {
+    personaId, replicaId: "r6ae5b6efc9d", name: "Mary | Billion Insurance Group | Piloto",
+    brainUrl: `https://closer.axtroai.com/api/brain/${agentId}`, model: "axtro-digital-human-os-brain",
+  })) {
+    return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null,
+      deck: null, error: "A Tavus não confirmou o rosto e o cérebro exclusivos da Mary. Nenhuma sala foi aberta." };
+  }
+  const knowledgeDigest = pilot ? null : await fetchKnowledgeDigest(supabase, agentId, "presentation", 2400);
   const conversationalContext = script
     ? insuranceContext(script.context, language, knowledgeDigest, "presentation")
     : [buildDeckContext(deck, defaultDeckLanguage), knowledgeDigest && buildKnowledgeContext(knowledgeDigest)]
@@ -503,7 +526,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
   // A referência opaca entra no fingerprint da admissão (0043). A chave paga
   // e o relatedRef permanecem estáveis mesmo se o roteiro ou a conta mudarem.
   const presentationRef = createHash("sha256").update(JSON.stringify({
-    version: "portal-presentation-v1",
+    version: pilot ? "mary-private-pilot-v1" : "portal-presentation-v1",
     tenantId: overview.tenant.id, agentId, personaId,
     vertical: config.closer_vertical ?? null,
     language, spokenLanguageCodes, deck,
@@ -530,12 +553,15 @@ export async function startPresentationConversation(agentId: string, commandId: 
     provider: "tavus" as const,
     idempotencyKey: paidEffectIntentKey(commandId, "tavus:presentation"),
     relatedRef: "portal-presentation",
-    maxDurationSeconds: 900,
+    maxDurationSeconds: duration,
   };
-  const reservation = await retryReleasedProviderEffect(reservationInput, await beginProviderEffect(reservationInput));
+  const initialReservation = await beginProviderEffect(reservationInput);
+  const reservation = pilot ? initialReservation : await retryReleasedProviderEffect(reservationInput, initialReservation);
   if (reservation.outcome === "capped") return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: VIDEO_CAP_MESSAGE };
   if (reservation.outcome === "blocked_unknown" || reservation.reservationId === null) return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "Uma tentativa anterior ainda está em reconciliação." };
   if (reservation.state === "committed") {
+    if (pilot) return { effect: { schema_version: "2.0.0", remoteEffect: "possible" },
+      url: null, conversationId: null, deck: null, error: "O piloto já foi utilizado. Confirme o encerramento da sessão." };
     // Uma admissão nova não comprova o roteiro original. O vínculo durável
     // (0044) também precisa confirmar a mesma sala. Nunca encerre no replay.
     if (runtimeAdmission.outcome !== "replayed" || !isTrustedTavusConversationUrl(reservation.providerUrl)
@@ -555,6 +581,10 @@ export async function startPresentationConversation(agentId: string, commandId: 
   }
   if (reservation.state !== "reserved" || reservation.customerDeliveryState !== "held") {
     return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "A reserva desta apresentação não está disponível." };
+  }
+  if (pilot && (reservation.outcome !== "reserved" || reservation.maxDurationSeconds !== duration)) {
+    return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null,
+      deck: null, error: "A reserva do piloto não permite outra abertura." };
   }
   if (isRateLimited(videoConversationDedupKey(overview.tenant.id, commandId, "presentation"), VIDEO_CONVERSATION_DEDUP_WINDOW_MS, 1)) {
     return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "Uma apresentação já está sendo aberta para este agente. Aguarde alguns segundos antes de tentar de novo." };
@@ -579,13 +609,26 @@ export async function startPresentationConversation(agentId: string, commandId: 
       ...(script ? { greeting: script.greeting } : {}),
       language,
       ...(spokenLanguageCodes === undefined ? {} : { languages: spokenLanguageCodes }),
-      maxCallDurationSeconds: 900,
+      ...(pilot ? { privateRoom: true, languages: ["pt"], greeting:
+        "Oi, sou a Mary, assistente de IA da Billion Insurance Group. Neste teste, você prefere entender o Term Life ou o IUL?" } : {}),
+      maxCallDurationSeconds: duration,
       callbackUrl,
     });
+    const { meetingToken, conversationId, conversationUrl } = conversation;
+    const privateAccess: PrivateVideoAccess | undefined = pilot
+      && typeof meetingToken === "string" && /^[A-Za-z0-9_.-]{16,8192}$/.test(meetingToken)
+      && /^https:\/\/tavus[.]daily[.]co\/[A-Za-z0-9_-]+$/.test(conversationUrl)
+      && !conversationUrl.includes(meetingToken) && TAVUS_CONVERSATION_ID_PATTERN.test(conversationId)
+      ? { schema_version: "2.0.0", meetingToken, url: conversationUrl, conversationId } : undefined;
     await commitProviderEffectOrCompensate(
-      reservation.reservationId, "tavus", conversation.conversationId,
-      () => port.endConversation(conversation.conversationId), conversation.conversationUrl,
+      reservation.reservationId, "tavus", conversationId,
+      () => port.endConversation(conversationId), pilot ? privateAccess?.url ?? null : conversationUrl,
     );
+    if (pilot && !privateAccess) {
+      await compensateVideoConversation(port, reservation.reservationId, conversationId, "runtime_binding_failed");
+      return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null,
+        deck: null, error: "A Tavus não confirmou o acesso privado." };
+    }
     const bindingFailure = await bindPortalProviderChannel({
       grant: runtimeGrant,
       reservationId: reservation.reservationId,
@@ -606,7 +649,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
     }
     // Delivery/billing is activated only by the authenticated Tavus callback
     // after a non-empty human turn is durably present in the transcript.
-    return { effect: { schema_version: "2.0.0", remoteEffect: "committed" }, url: conversation.conversationUrl, conversationId: conversation.conversationId, deck, error: null };
+    return { effect: { schema_version: "2.0.0", remoteEffect: "committed" }, url: conversation.conversationUrl, conversationId: conversation.conversationId, deck, error: null, ...(privateAccess ? {privateAccess} : {}) };
   } catch (error) {
     await fenceProviderFailure(reservation.reservationId, error).catch((fenceError) => trackError("presentation_effect_fence_failed", fenceError, { agent_id: agentId }));
     if (error instanceof VideoProviderError && error.code === "provider_rejected") {

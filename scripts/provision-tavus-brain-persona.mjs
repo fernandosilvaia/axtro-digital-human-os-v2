@@ -11,6 +11,7 @@
 // an account-level change on the real Tavus account.
 //
 // Modes (exactly one):
+//   Add --mary-pilot to --dry-run or --create with --agent-id only.
 //   --list-replicas          GET /v2/replicas (read only, no cost). Prints id,
 //                            name, model and thumbnail so a human picks the face.
 //   --dry-run                Builds and prints the persona payload with every
@@ -32,6 +33,7 @@
 //   ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID   optional custom voice
 
 import process from "node:process";
+import { pathToFileURL } from "node:url";
 
 const BASE = "https://tavusapi.com/v2";
 const REQUIRED_CONFIRM_VALUE = "create-brain-persona";
@@ -68,6 +70,7 @@ class UsageError extends Error {}
 export function parseArgs(argv) {
   const args = { mode: null, name: "", replicaId: "", agentId: "", portalUrl: "", language: "english" };
   for (const raw of argv) {
+    if (raw === "--mary-pilot") { args.maryPilot = true; continue; }
     if (raw === "--list-replicas" || raw === "--dry-run" || raw === "--create") {
       if (args.mode !== null) throw new UsageError("Choose exactly one mode.");
       args.mode = raw.slice(2);
@@ -79,6 +82,15 @@ export function parseArgs(argv) {
     args[key] = match[2].trim();
   }
   if (args.mode === null) throw new UsageError("Choose a mode: --list-replicas, --dry-run or --create.");
+  if (args.maryPilot) {
+    if (args.mode === "list-replicas" || argv.some(item => /^--(replica-id|portal-url|name|language)=/.test(item))) {
+      throw new UsageError("Mary pilot requires only mode and agent-id.");
+    }
+    Object.assign(args, {
+      name: "Mary | Billion Insurance Group | Piloto", replicaId: "r6ae5b6efc9d",
+      portalUrl: "https://closer.axtroai.com", language: "portuguese",
+    });
+  }
   if (args.mode === "list-replicas") return args;
   if (args.name.length === 0 || args.name.length > 120) throw new UsageError("--name must be 1..120 chars.");
   if (!ID_PATTERN.test(args.replicaId)) throw new UsageError("--replica-id must be a plain Tavus replica id.");
@@ -98,7 +110,8 @@ export function parseArgs(argv) {
 }
 
 export function buildPersonaPayload(args, secrets) {
-  const voice = secrets.elevenLabsApiKey && secrets.elevenLabsVoiceId
+  // The stock face is shared. Never inherit another presenter's voice credentials.
+  const voice = !args.maryPilot && secrets.elevenLabsApiKey && secrets.elevenLabsVoiceId
     ? {
       tts: {
         tts_engine: "elevenlabs",
@@ -113,13 +126,15 @@ export function buildPersonaPayload(args, secrets) {
     persona_name: args.name,
     pipeline_mode: "full",
     default_replica_id: args.replicaId,
-    system_prompt: SYSTEM_PROMPT_FLOOR,
+    system_prompt: args.maryPilot
+      ? "Você é Mary, assistente de IA da Billion Insurance Group em um teste interno. Fale em português do Brasil. Explique Term Life e IUL conforme o cérebro conectado. Não colete dados, recomende apólices, execute ações ou faça ofertas."
+      : SYSTEM_PROMPT_FLOOR,
     layers: {
       llm: {
         model: "axtro-digital-human-os-brain",
         base_url: `${args.portalUrl}/api/brain/${args.agentId}`,
         api_key: secrets.brainApiKey,
-        speculative_inference: true,
+        speculative_inference: !args.maryPilot,
       },
       stt: {
         stt_engine: "tavus-advanced",
@@ -151,6 +166,7 @@ async function tavus(apiKey, method, path, body) {
     method,
     headers: method === "GET" ? { "x-api-key": apiKey } : { "x-api-key": apiKey, "Content-Type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    redirect: "error",
     signal: AbortSignal.timeout(20_000),
   });
   const text = await response.text();
@@ -185,14 +201,25 @@ async function main() {
     throw new UsageError(`TAVUS_BRAIN_PERSONA_PROVISION_CONFIRM must be exactly "${REQUIRED_CONFIRM_VALUE}". Read docs/operations/PRISCILA_LAUNCH.md first.`);
   }
   const apiKey = requireEnv("TAVUS_API_KEY");
+  if (args.maryPilot) {
+    const stock = await tavus(apiKey, "GET", "/replicas?limit=100&replica_type=system");
+    if (!stock?.data?.some(item => item.replica_id === args.replicaId && item.status === "completed")) {
+      throw new UsageError("Mary stock face is not ready.");
+    }
+    const current = await tavus(apiKey, "GET", "/personas?limit=100");
+    if (!Array.isArray(current?.data) || current.data.length >= 100 || current.data.some(item =>
+      /^mary\b/i.test(item.persona_name) || item.layers?.llm?.base_url === payload.layers.llm.base_url)) {
+      throw new UsageError("Review existing personas and brain bindings before creating Mary.");
+    }
+  }
   const created = await tavus(apiKey, "POST", "/personas", payload);
-  const personaId = created?.persona_id;
+  const personaId = created?.persona_id ?? created?.pal_id;
   if (typeof personaId !== "string" || !ID_PATTERN.test(personaId)) throw new Error("Tavus response has no persona_id");
   console.log(`persona created: ${personaId}`);
   console.log("Next: governed binding of persona and replica to the agent (docs/operations/PRISCILA_LAUNCH.md, step 6).");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
     console.error(error instanceof UsageError ? `usage: ${error.message}` : `error: ${error.message}`);
     process.exit(1);

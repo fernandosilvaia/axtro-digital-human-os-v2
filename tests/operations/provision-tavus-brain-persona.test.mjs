@@ -56,3 +56,18 @@ test("creation requires an exact confirmation value, never a boolean flag", () =
   assert.match(source, /REQUIRED_CONFIRM_VALUE = "create-brain-persona"/);
   assert.doesNotMatch(source, /—/);
 });
+
+test("Mary pilot uses the verified catalog face, independent brain, and no inherited credentials or tools", () => {
+  const argv = ["--dry-run","--mary-pilot",`--agent-id=${AGENT_ID}`];
+  const args = script.parseArgs(argv);
+  const payload = script.buildPersonaPayload(args,{brainApiKey:"private-fixture",elevenLabsApiKey:"unrelated",elevenLabsVoiceId:"unrelated"});
+  assert.equal(payload.default_replica_id,"r6ae5b6efc9d");
+  assert.equal(payload.layers.llm.base_url,"https://closer.axtroai.com/api/brain/"+AGENT_ID);
+  assert.equal(payload.layers.tts,undefined);
+  assert.equal(payload.layers.llm.tools,undefined);
+  assert.equal(payload.layers.llm.speculative_inference,false);
+  assert.doesNotMatch(JSON.stringify(script.redact(payload)),/unrelated|private-fixture/);
+  for(const override of ["--portal-url=https://other.invalid","--replica-id=wrong","--language=english","--name=Bia"]) {
+    assert.throws(()=>script.parseArgs([...argv,override]));
+  }
+});
