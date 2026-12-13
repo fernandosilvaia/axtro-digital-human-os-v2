@@ -1,3 +1,8 @@
+import { maryProductReply } from "../brain/mary-products.ts";
+import {
+  maryObjection, maryPrivateData, maryPrivacyReply, noIntroduction, priceFollowUp,
+  priceQuestion, referralOffer, referralText,
+} from "../brain/mary-scripts.ts";
 // Ensaio local. Cada resposta e destino vem deste roteiro, nunca do texto do visitante.
 // Os tópicos correspondem à apresentação em português de life-deck.ts.
 export type MaryTurn = {
@@ -6,6 +11,7 @@ export type MaryTurn = {
   readonly choices: readonly string[];
   readonly ended: boolean;
   readonly slide: string | null;
+  readonly offeredIntroduction?: true;
 };
 
 const labels = {
@@ -64,9 +70,17 @@ const alternative = /^(?:eu )?nao (?:quero|tenho interesse) (?:falar (?:sobre |d
 
 // Perguntas livres só selecionam explicações já revisadas. Sem armazenamento ou ações.
 export function maryTurn(input: string, previous?: MaryTurn): MaryTurn {
+  const next = localReply(input, previous);
+  if (!next.ended && (previous?.offeredIntroduction || next.topic === "introduction")) return { ...next, offeredIntroduction: true };
+  return next;
+}
+
+function localReply(input: string, previous?: MaryTurn): MaryTurn {
   if (previous?.ended || input.length > 2048) return turn("stop");
   const text = normalize(input);
   if (!text) return turn(previous || input.trim() ? "clarify" : "open");
+  if (previous?.topic === "introduction" && /^(?:pular indicacao|nao quero indicar|sem indicacoes)$/.test(text))
+    return { ...turn("questions"), topic: "skip", speech: noIntroduction, choices: [labels.compare, labels.questions, labels.stop] };
   if (/^(?:nao|cancelar|terminar|fim|por hoje e so)$/.test(text) || end.test(text)) return turn("stop");
   if (refusal.test(text)) {
     // Uma alternativa explícita pode substituir só o tema recusado.
@@ -76,8 +90,27 @@ export function maryTurn(input: string, previous?: MaryTurn): MaryTurn {
     }
     return turn("stop");
   }
+  if (maryPrivateData(input)) return { ...turn("clarify"), speech: maryPrivacyReply };
+  if (previous?.topic === "introduction" && /^(?:sim|sim por favor|pode|quero a mensagem)$/.test(text) && !input.includes("?"))
+    return { ...turn("questions"), topic: "message", speech: referralText, choices: [labels.stop, labels.compare] };
+  if (/^(?:isso |a conversa )?(?:me )?ajudou(?: muito)?(?: obrigad[oa])?$/.test(text) && !input.includes("?")) {
+    if (previous && !previous.offeredIntroduction && ["iul","term","compare","costs","review","product"].includes(previous.topic))
+      return { ...turn("questions"), topic: "introduction", speech: referralOffer, choices: ["Quero a mensagem", "Pular indicação", labels.stop] };
+    return { ...turn("questions"), topic: "thanks", slide: null, speech: "Que bom que ajudou. Podemos ver outra dúvida ou encerrar por aqui.", choices: [labels.compare, labels.questions, labels.stop] };
+  }
   const selected = choices.get(text);
   if (selected) return turn(selected);
+  const price = priceFollowUp(previous?.speech ?? "", input);
+  if (price) return { ...turn("budget"), topic: "price", speech: price, choices: [labels.compare, labels.questions, labels.stop] };
+  if (/\b(?:caro|cara|golpe|nao confio|seguro no brasil|seguro de saude|plano de saude|nao cabe)\b/.test(text)) {
+    const reply = maryObjection(input);
+    if (reply === priceQuestion) return { ...turn("budget"), speech: reply, choices: ["Vi no anúncio", "Pesa no orçamento", labels.stop] };
+    if (reply) return { ...turn("discovery"), speech: reply };
+  }
+  if (/\b(?:whole life|annuity|anuidade|veteran[oa]s?|va|despesas finais|final expense|beneficios? em vida|living benefits?|hipoteca|mortgage protection|emprestimo|cap|taxa de participacao)\b/.test(text)) {
+    const reply = maryProductReply(input);
+    if (reply) return { ...turn("compare"), topic: "product", slide: null, speech: reply, choices: [labels.compare, labels.questions, labels.stop] };
+  }
   if (/\b(?:quem e voce|voce e|humana|robo|ia|seu nome)\b/.test(text)) return turn("identity");
   if (/\b(?:pensar melhor|decidir depois|(?:conversar|falar) com (?:meu|minha)|(?:vou|preciso|quero) pensar)\b/.test(text)) return turn("think");
   if (/\b(?:cotacao|preco|quanto (?:custa|vou pagar|pago|fica)|pra mim|para mim|melhor|recomenda\w*|contratar|aprova\w*|saude|doenca|imposto\w*|comprar)\b/.test(text)) return turn("quote");

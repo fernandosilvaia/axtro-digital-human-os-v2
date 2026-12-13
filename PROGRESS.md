@@ -1,5 +1,15 @@
 # Progresso de implementação
 
+## LIFE-10. Conversa consultiva da Mary em 13/12/2026
+
+Início com as nove verificações de base aprovadas. Escopo independente de LIFE-09. Adaptar os guias de descoberta e objeções, perguntas de compreensão, orientações por produto, indicação voluntária e sinais visuais com consentimento vigente. Validar com cenários simulados, sem abrir chamadas nem alterar a liberação do piloto.
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-10` | Life | done | Conversa consultiva da Mary | `LIFE-08` | D-V2-213. Roteiros, consentimento e ensaio validados localmente. [Fontes, ensaio e limites](docs/operations/MARY_CONVERSA.md). |
+
+Conclusão local. Passaram lint, tipos, build do portal, 2.541 testes Node e 84 Python. A revisão detectou exposição de contato em turnos posteriores, retirada fragmentada, autorização ambígua e convite prematuro. Corrigidos e cobertos por regressões. A demonstração pública mantém seu isolamento. A migração 0086 passou nas duas ordens atuais de PostgreSQL e no teste de compatibilidade legado. Chrome validou a apresentação, objeções, indicação voluntária, recusa sem repetição, encerramento e reinício. Sem alteração de produção ou persona remota, sem chamada, sem avanço de LIFE-09.
+
 ## LIFE-09. Conciliação de uso da Mary em 13/12/2026
 
 Validação inicial concluída com nove verificações. O suporte recebeu a solicitação. A resposta afirma ausência de lançamento até o horário consultado, sem identificar a requisição nem certificar custo zero. Essa resposta não permite liquidar a reserva. Acesso autenticado à Billion confirmou a simulação e a indisponibilidade da sala. Escopo local desta etapa limitado à proteção da conciliação da consulta de embedding do piloto e seus testes. Preservar a rota fechada e a autorização de vídeo.

@@ -64,3 +64,4 @@ Accepted decisions for V2. The Constitution has precedence. A change to an accep
 - [ADR-054](ADR-054-mary-review.md) registra a solicitação direta de revisão na sala privada.
 
 * [ADR-055. Piloto privado da Mary na sala do portal](ADR-055-mary-tavus-pilot.md)
+* [ADR-056. Ritmo de conversa da Mary](ADR-056-mary-conversation.md)

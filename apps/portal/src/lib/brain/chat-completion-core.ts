@@ -21,6 +21,7 @@ import { AI_USAGE_LIMITS } from "../ai-budget/reservations.ts";
 import { enforceBillionLeadsGuard } from "./billion-guard.ts";
 import { buildBillionLeadsCore } from "./billion-leads.ts";
 import { buildLifeInsuranceCore, buildLifeInsuranceIdentity, lifeStopReply, lifeVideoPath, maryCoaching, unverifiedLifeAction } from "./life-insurance.ts";
+import { maryStagePrompt, unsafeMaryProgression, type MaryStage } from "./mary-conversation.ts";
 import { TOOL_RESULT_PREFIX } from "./tavus-request.ts";
 import { shapeSpokenReply } from "./spoken-shape.ts";
 import { brainToolDefinitions, hasBusinessTools, hasCalculatorTool, type BrainToolName } from "./brain-tools.ts";
@@ -130,6 +131,7 @@ export interface BrainChatRequest {
   readonly perceptionContext?: string | null;
   /** Contexto recebido do provider: dado externo rotulado e limitado, nunca instrução ou autoridade. */
   readonly providerContext?: string | null;
+  readonly maryStage?: MaryStage;
   readonly history: readonly BrainTurn[];
   readonly userMessage: string;
   readonly maxOutputTokens?: number;
@@ -613,8 +615,10 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
         ...(request.language === undefined ? {} : { language: request.language }),
       }),
       educationalSession: lifePath !== "prospecting",
+      consultativeSession: mary && !!request.maryStage,
       domainCore: buildLifeInsuranceCore(lifeInsuranceMode, request.language ?? "portuguese", lifePath)
-        + (mary ? "\n\n" + maryCoaching(request.language ?? "portuguese") : ""),
+        + (mary ? "\n\n" + maryCoaching(request.language ?? "portuguese") : "")
+        + (mary && request.maryStage ? "\n\n" + maryStagePrompt(request.maryStage) : ""),
     };
 
   // Tools só existem no vídeo e só as que a persona anexou e a lista fechada
@@ -657,8 +661,8 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
     toolBudgetMessages,
     userMessage,
     knowledgeMatches: request.knowledgeMatches,
-    perceptionContext: request.perceptionContext,
-    providerContext: request.providerContext,
+    perceptionContext: mary ? null : request.perceptionContext,
+    providerContext: mary ? null : request.providerContext,
     history,
   });
   // O prompt de chat diz que há fontes quando há conhecimento. Se o bloco não
@@ -733,6 +737,10 @@ export async function runBrainChatCompletion(request: BrainChatRequest, deps: Br
   const spokenLanguage = request.spokenLanguage ?? (request.language === "english" ? "english" : "portuguese");
   const guarded = enforceLifeInsuranceCompliance(shaped, spokenLanguage);
   let spoken = guarded.reply;
+  if (mary && request.maryStage && unsafeMaryProgression(spoken)) {
+    spoken = "Vamos com calma. Qual ponto você gostaria de esclarecer?";
+    speechFlags.push("li_mary_progression");
+  }
   if (isVideo && lifeInsuranceMode === "qualification" && unverifiedLifeAction(spoken, lifePath)) {
     spoken = { portuguese: "Não tenho confirmação dessa ação.", english: "I have no confirmation of that action.", spanish: "No tengo confirmación de esa acción." }[spokenLanguage];
     speechFlags.push("li_unverified_action");

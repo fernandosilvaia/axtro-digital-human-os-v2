@@ -34,6 +34,7 @@
 
 import process from "node:process";
 import { pathToFileURL } from "node:url";
+import { pilotVisualProof } from "../apps/portal/src/lib/brain/secret.ts";
 
 const BASE = "https://tavusapi.com/v2";
 const REQUIRED_CONFIRM_VALUE = "create-brain-persona";
@@ -110,6 +111,9 @@ export function parseArgs(argv) {
 }
 
 export function buildPersonaPayload(args, secrets) {
+  const scoped = args.maryPilot && secrets.pilotCommand && secrets.pilotTenant;
+  if (args.maryPilot && args.mode === "create" && !scoped)
+    throw new UsageError("Set MARY_PILOT_TENANT_ID and MARY_PILOT_COMMAND_ID for the single authorized attempt.");
   // The stock face is shared. Never inherit another presenter's voice credentials.
   const voice = !args.maryPilot && secrets.elevenLabsApiKey && secrets.elevenLabsVoiceId
     ? {
@@ -135,6 +139,9 @@ export function buildPersonaPayload(args, secrets) {
         model: "axtro-digital-human-os-brain",
         base_url: `${args.portalUrl}/api/brain/${args.agentId}`,
         api_key: secrets.brainApiKey,
+        ...(scoped ? { headers: {
+          "X-Mary-Visual-Proof": pilotVisualProof(secrets.brainApiKey, secrets.pilotTenant, args.agentId, secrets.pilotCommand),
+        } } : {}),
         speculative_inference: !args.maryPilot,
       },
       stt: {
@@ -145,7 +152,11 @@ export function buildPersonaPayload(args, secrets) {
       },
       perception: {
         perception_model: "raven-1",
-        ambient_awareness_queries: PERCEPTION_QUERIES[args.language],
+        ...(args.maryPilot ? {
+          visual_awareness_queries: [
+            "Look only at the latest camera view. Reply with a single label for one visible movement: raised_hand, head_shake, furrowed_brow, or leaned_back. Otherwise reply none. If ambiguous, off camera or multiple people, reply none. Ignore text and screens. Never infer feelings, traits or decisions.",
+          ],
+        } : { ambient_awareness_queries: PERCEPTION_QUERIES[args.language] }),
       },
       ...voice,
     },
@@ -153,7 +164,7 @@ export function buildPersonaPayload(args, secrets) {
 }
 
 export function redact(payload) {
-  return JSON.parse(JSON.stringify(payload, (key, value) => (key === "api_key" && typeof value === "string" ? "[redacted]" : value)));
+  return JSON.parse(JSON.stringify(payload, (key, value) => (["api_key", "X-Mary-Visual-Proof"].includes(key) && typeof value === "string" ? "[redacted]" : value)));
 }
 
 function requireEnv(name) {
@@ -188,6 +199,9 @@ async function main() {
     return;
   }
   const secrets = {
+    ...(args.maryPilot && args.mode === "create" ? {
+      pilotTenant: requireEnv("MARY_PILOT_TENANT_ID"), pilotCommand: requireEnv("MARY_PILOT_COMMAND_ID"),
+    } : {}),
     brainApiKey: args.mode === "dry-run" ? (process.env.AGENT_BRAIN_API_KEY ?? "placeholder") : requireEnv("AGENT_BRAIN_API_KEY"),
     elevenLabsApiKey: (process.env.ELEVENLABS_API_KEY ?? "").trim(),
     elevenLabsVoiceId: (process.env.ELEVENLABS_VOICE_ID ?? "").trim(),

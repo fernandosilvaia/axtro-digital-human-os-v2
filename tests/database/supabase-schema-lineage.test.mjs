@@ -14,10 +14,10 @@ test("Supabase lineage is contiguous through v85 and immutable historical blobs 
     .filter((name) => /^\d{4}_.+\.sql$/.test(name))
     .sort();
 
-  assert.equal(migrations.length, 85);
+  assert.equal(migrations.length, 86);
   assert.deepEqual(
     migrations.map((name) => Number(name.slice(0, 4))),
-    Array.from({ length: 85 }, (_, index) => index + 1),
+    Array.from({ length: 86 }, (_, index) => index + 1),
   );
   assert.equal(migrations[48], "0049_portal_text_preview_admission.sql");
   assert.equal(migrations[49], "0050_meeting_terminal_notification_claim.sql");
@@ -58,6 +58,7 @@ test("Supabase lineage is contiguous through v85 and immutable historical blobs 
   assert.equal(migrations[82], "0083_mary_pilot.sql");
   assert.equal(migrations[83], "0084_mary_pilot_recovery.sql");
   assert.equal(migrations[84], "0085_mary_usage_reviews.sql");
+  assert.equal(migrations[85], "0086_mary_visual_consent.sql");
 });
 
 test("v60 resolves a proposal's slotIndex to slot_id through a read-only, service_role-only, anti-oracle lookup", async () => {

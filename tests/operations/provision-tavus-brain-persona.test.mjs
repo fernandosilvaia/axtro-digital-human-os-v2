@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { matchesPilotVisualProof } from "../../apps/portal/src/lib/brain/secret.ts";
 
 const script = await import("../../scripts/provision-tavus-brain-persona.mjs");
 
@@ -68,6 +69,18 @@ test("Mary pilot uses the verified catalog face, independent brain, and no inher
   assert.equal(payload.layers.tts,undefined);
   assert.equal(payload.layers.llm.tools,undefined);
   assert.equal(payload.layers.llm.speculative_inference,false);
+  const perception = payload.layers.perception;
+  assert.equal(perception.perception_model, "raven-1");
+  assert.equal(perception.ambient_awareness_queries, undefined);
+  assert.match(perception.visual_awareness_queries[0], /raised_hand, head_shake, furrowed_brow, or leaned_back/);
+  assert.match(perception.visual_awareness_queries[0], /Never infer/);
+  const brainApiKey = "a".repeat(64);
+  assert.throws(()=>script.buildPersonaPayload({...args,mode:"create"},{brainApiKey}),/MARY_PILOT_COMMAND_ID/);
+  const bound=script.buildPersonaPayload({...args,mode:"create"},{brainApiKey,pilotTenant:"fixture",pilotCommand:"attempt"});
+  const proof=bound.layers.llm.headers["X-Mary-Visual-Proof"];
+  assert.equal(matchesPilotVisualProof("Bearer "+brainApiKey,proof,"fixture",AGENT_ID,"attempt"),true);
+  assert.equal(matchesPilotVisualProof("Bearer "+brainApiKey,proof,"fixture",AGENT_ID,"other"),false);
+  assert.equal(JSON.stringify(script.redact(bound)).includes(proof),false);
   assert.doesNotMatch(JSON.stringify(script.redact(payload)),/unrelated|private-fixture/);
   for(const override of ["--portal-url=https://other.invalid","--replica-id=wrong","--language=english","--name=Bia"]) {
     assert.throws(()=>script.parseArgs([...argv,override]));

@@ -6,7 +6,7 @@
  * só armazena e compara o hash; o segredo bruto é devolvido ao operador uma
  * única vez, na rotação, e nunca persistido.
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 const SECRET_BYTES = 32;
 const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/;
@@ -24,4 +24,21 @@ export function hashBrainSecret(rawSecret: string): string {
 
 export function isValidBrainSecretHash(value: string): boolean {
   return typeof value === "string" && SHA256_HEX_PATTERN.test(value);
+}
+
+// A private pilot command admits exactly one room. Rotate this extra LLM
+// header with the command, so delayed deliveries cannot cross pilot attempts.
+export function pilotVisualProof(secret: string, tenant: string, agent: string, command: string): string {
+  if (!SHA256_HEX_PATTERN.test(secret) || !tenant || !agent || !command) throw new Error("Invalid visual binding");
+  return createHmac("sha256", secret)
+    .update(JSON.stringify(["mary-visual-v1", tenant, agent, command]))
+    .digest("hex");
+}
+
+export function matchesPilotVisualProof(
+  authorization: string | null, proof: string | null, tenant: string, agent: string, command: string,
+): boolean {
+  const secret = authorization?.match(/^Bearer\s+([a-f0-9]{64})$/)?.[1];
+  if (!secret || !proof || !SHA256_HEX_PATTERN.test(proof)) return false;
+  return timingSafeEqual(Buffer.from(proof, "hex"), Buffer.from(pilotVisualProof(secret, tenant, agent, command), "hex"));
 }

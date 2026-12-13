@@ -8,6 +8,7 @@ begin
   assert app.data_governance_catalog_complete();
   foreach r in array array['anon','authenticated','service_role'] loop
     assert not has_table_privilege(r,'app.mary_pilot_permits','select,insert,update,delete,truncate');
+    assert has_function_privilege(r,'public.portal_mary_visual_consent_service(app.uuid_v7,app.uuid_v7,text,app.uuid_v7,boolean,app.uuid_v7,app.uuid_v7)','execute')=(r='service_role');
     assert has_function_privilege(r,'public.portal_begin_mary_pilot_service(app.uuid_v7,app.uuid_v7,app.uuid_v7,app.uuid_v7,text,text,text,text,text,text,integer,app.uuid_v7)','execute')=(r='service_role');
   end loop;
 end $$;
@@ -74,6 +75,77 @@ begin
   assert (select count(*)=1 from public.provider_effect_reservations where tenant_id=tenant and agent_id=agent);
   assert (select consumed_at is not null from app.mary_pilot_permits where tenant_id=tenant and agent_id=agent);
   assert (public.portal_bind_tavus_webhook_capability_service(reservation,repeat('a',64))->>'acquired')::boolean;
+  -- 0086. Isolate a successful simulated dispatch from the historical rejected fixture.
+  declare
+    pilot_session constant uuid:='019f0000-0000-7000-8000-00000000fb02';
+    withdrawal1 constant uuid:='019f0000-0000-7000-8000-00000000fc91';
+    withdrawal2 constant uuid:='019f0000-0000-7000-8000-00000000fc92';
+  begin
+    set local role service_role;
+    assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+    assert public.portal_consume_runtime_channel_grant_service(binding,repeat('7',64),'tavus')->>'outcome'='acquired';
+    assert (public.portal_commit_provider_effect_service(reservation,'tavus-synthetic','https://tavus.daily.co/synthetic',null)->>'committed')::boolean;
+    assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+    assert public.portal_bind_runtime_provider_channel_service('019f0000-0000-7000-8000-00000000fc90',
+      binding,reservation,'tavus','tavus-synthetic','https://tavus.daily.co/synthetic');
+    assert not public.portal_mary_visual_consent_service('019f0000-0000-7000-8000-00000000fa12',agent,effect,pilot_session,true,withdrawal1,withdrawal2);
+    assert current_setting('app.tenant_id')=tenant::text;
+    assert not public.portal_mary_visual_consent_service(tenant,tenant,effect,pilot_session,false);
+    assert not public.portal_mary_visual_consent_service(tenant,agent,effect||'0',pilot_session,false);
+    assert not public.portal_mary_visual_consent_service(tenant,agent,effect,binding,false);
+    assert public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+    reset role;
+    begin
+      update public.provider_effect_reservations set provider_dispatched_at=now()-interval '121 seconds',
+        tavus_webhook_capability_expires_at=now()+interval '899 seconds'
+        where tenant_id=tenant and id=reservation;
+      assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+      raise sqlstate 'T8601';
+    exception when sqlstate 'T8601' then null;
+    end;
+    begin
+      insert into public.consent_evidence(tenant_id,id,session_id,subject_ref,consent_type,purpose,status,
+        method,jurisdiction,disclosure_version,evidence_hash,captured_at,expires_at)
+      select tenant_id,withdrawal1,session_id,subject_ref,consent_type,purpose,'expired',method,jurisdiction,
+        disclosure_version,evidence_hash,captured_at,now() from public.consent_evidence
+        where tenant_id=tenant and session_id=pilot_session and consent_type='visual_analysis';
+      assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+      raise sqlstate 'T8601';
+    exception when sqlstate 'T8601' then null;
+    end;
+    begin
+      update app.mary_pilot_permits set expires_at=now()-interval '1 second' where tenant_id=tenant;
+      assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+      raise sqlstate 'T8601';
+    exception when sqlstate 'T8601' then null;
+    end;
+    begin
+      update public.sessions set active_presenter_id=null where tenant_id=tenant and id=pilot_session;
+      assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+      raise sqlstate 'T8601';
+    exception when sqlstate 'T8601' then null;
+    end;
+    begin
+      update public.sessions set status='completed' where tenant_id=tenant and id=pilot_session;
+      assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+      assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,true,withdrawal1,withdrawal2);
+      assert (select count(*)=2 from public.consent_evidence where tenant_id=tenant and session_id=pilot_session and status='revoked');
+      raise sqlstate 'T8601';
+    exception when sqlstate 'T8601' then null;
+    end;
+    set local role service_role;
+    assert public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+    for i in 1..2 loop
+      assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,true,withdrawal1,withdrawal2);
+      assert not public.portal_mary_visual_consent_service(tenant,agent,effect,pilot_session,false);
+    end loop;
+    reset role;
+    assert (select count(*)=2 and count(distinct consent_type)=2 and bool_and(revoked_at is not null and consent_type in ('visual_analysis','behavioral_analysis'))
+      from public.consent_evidence where tenant_id=tenant and session_id=pilot_session and status='revoked');
+    assert (select count(*)=5 from public.consent_evidence where tenant_id=tenant and session_id=pilot_session and status='granted');
+    raise sqlstate 'T8602';
+  exception when sqlstate 'T8602' then null;
+  end;
   assert public.portal_mark_provider_effect_unknown_service(reservation,'provider_rejected');
   update app.mary_pilot_permits set replaces_id=reservation,intent_key='effect:'||repeat('b',40),
     consumed_at=null where tenant_id=tenant and agent_id=agent;

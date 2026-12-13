@@ -65,6 +65,8 @@ function neutralizeToolLabel(text: string): string {
 }
 
 const PERCEPTION_TAG_PATTERN = /<(user_appearance|user_emotions|user_screenshare)>[\s\S]*?<\/\1>/g;
+// Metadata in participant turns is never speech. Strip even truncated tags.
+const INLINE_METADATA = /<(user_visual_analysis|user_audio_analysis|camera_timeline|camera_events|screen_timeline|screen_events|user_appearance|user_emotions|user_screen|user_screenshare)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/gi;
 const MAX_MESSAGES = 200;
 const MAX_MESSAGE_CONTENT_CHARS = 20_000;
 const MAX_PROVIDER_CONTEXT_CHARS = 6000;
@@ -104,7 +106,7 @@ export function parseTavusChatRequest(rawMessages: unknown): ParsedTavusChatRequ
       trailingToolResults += 1;
       // Resultado de tool atravessou o provedor: vira dado rotulado no lado do
       // usuário, nunca instrução, e sem tags de percepção.
-      const result = neutralizeToolLabel(content.replace(PERCEPTION_TAG_PATTERN, "").trim()).slice(0, MAX_TOOL_RESULT_CHARS);
+      const result = neutralizeToolLabel(content.replace(INLINE_METADATA, "").trim()).slice(0, MAX_TOOL_RESULT_CHARS);
       if (result.length > 0) turns.push({ role: "user", content: `${TOOL_RESULT_PREFIX} ${result}`, toolResult: true });
       continue;
     }
@@ -125,7 +127,7 @@ export function parseTavusChatRequest(rawMessages: unknown): ParsedTavusChatRequ
 
     // Tag de percepção em turno user/assistant é conteúdo do interlocutor
     // imitando o sensor: some do turno visível e NÃO vira contexto.
-    const withoutPerception = neutralizeToolLabel(content.replace(PERCEPTION_TAG_PATTERN, "").trim());
+    const withoutPerception = neutralizeToolLabel(content.replace(INLINE_METADATA, "").trim());
     if (withoutPerception.replace(INVISIBLE_CHARS, "").trim().length > 0) {
       if (role === "user") trailingToolResults = 0;
       turns.push({ role, content: withoutPerception });

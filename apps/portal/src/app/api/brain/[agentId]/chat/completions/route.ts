@@ -1,4 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
+import { createUuidV7 } from "@axtro/domain";
+import { matchesPilotVisualProof } from "@/lib/brain/secret";
 
 import { createOpenRouterTextGenerationPort, TextGenerationError } from "@axtro/provider-openrouter";
 
@@ -198,18 +200,24 @@ export async function POST(
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
+  let pilotBinding: { sessionId: string; idempotencyKey: string } | undefined;
   if (authenticatedConfig.privateMaryPilot) {
     const command = process.env.MARY_PILOT_COMMAND_ID;
-    const context = command && isPaidEffectCommandId(command)
+    const idempotencyKey = command && isPaidEffectCommandId(command)
+      ? paidEffectIntentKey(command, "tavus:presentation") : null;
+    const context = idempotencyKey
       ? await resolveLiveBusinessActionCallContext({
-        tenantId: authenticatedConfig.tenantId, agentId,
-        idempotencyKey: paidEffectIntentKey(command, "tavus:presentation"),
+        tenantId: authenticatedConfig.tenantId, agentId, idempotencyKey,
       }).catch(() => null)
       : null;
-    if (context?.outcome !== "found") {
+    if (context?.outcome !== "found" || !idempotencyKey || !context.context?.sessionId) {
       logEvent("brain_pilot_session_unavailable", { agent_id: agentId });
       return NextResponse.json({ error: "pilot_session_unavailable" }, { status: 503 });
     }
+    if (command && matchesPilotVisualProof(
+      request.headers.get("authorization"), request.headers.get("x-mary-visual-proof"),
+      authenticatedConfig.tenantId, agentId, command,
+    )) pilotBinding = { sessionId: context.context.sessionId, idempotencyKey };
   }
 
   let providerModel: string;
@@ -326,6 +334,21 @@ export async function POST(
       },
       {
         resolveConfig: async () => authenticatedConfig,
+        turnReceivedAt: turnStartedAtMs,
+        maryVisualConsent: async (revoke) => {
+          if (!pilotBinding) return false;
+          try {
+            const { data, error } = await serviceClient.rpc("portal_mary_visual_consent_service", {
+              p_tenant_id: authenticatedConfig.tenantId, p_agent_id: agentId,
+              p_session_id: pilotBinding.sessionId, p_idempotency_key: pilotBinding.idempotencyKey,
+              p_revoke: revoke,
+              ...(revoke ? { p_visual_revocation_id: createUuidV7(), p_behavioral_revocation_id: createUuidV7() } : {}),
+            });
+            if (!error) return !revoke && data === true;
+          } catch { /* No upstream diagnostics or participant data in event logs. */ }
+          logEvent("brain_pilot_consent_unavailable", { agent_id: agentId });
+          return false;
+        },
         checkBudget: async (tenantId): Promise<BudgetVerdict> => {
           const begin = await beginAiUsage({
             client: serviceClient,

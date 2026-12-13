@@ -87,7 +87,11 @@ export function MaryDemo() {
         }}>{voiceOn ? "Desligar voz" : "Ouvir Mary"}</button>}
       </div>
       <div aria-live="polite" aria-atomic="true">
-        <h1 ref={title} tabIndex={-1}>{turn.ended ? "Até a próxima." : slide?.title ?? "Vamos esclarecer sua dúvida?"}</h1>
+        <h1 ref={title} tabIndex={-1}>{turn.ended ? "Até a próxima."
+          : turn.topic === "introduction" ? "Quer compartilhar?"
+          : turn.topic === "message" ? "Uma mensagem para você adaptar"
+          : turn.topic === "skip" || turn.topic === "thanks" ? "Podemos continuar"
+          : slide?.title ?? "Vamos esclarecer sua dúvida?"}</h1>
         <p className={styles.speech}>{turn.speech}</p>
       </div>
       {notice && <p className={styles.note} role="status">{notice}</p>}
@@ -95,7 +99,7 @@ export function MaryDemo() {
         <button className={styles.primary} type="button" onClick={() => { setTurn(maryTurn("")); title.current?.focus(); }}>Recomeçar demonstração</button>
       ) : (
         <>
-          {turn.slide === "life-next" && topics.length > 0 && <aside className={styles.recap}>
+          {turn.slide === "life-next" && !["message", "introduction", "skip"].includes(turn.topic) && topics.length > 0 && <aside className={styles.recap}>
             <strong>Para levar ao agente licenciado</strong>
             <ul>{topics.map(item => <li key={item.id}>{item.note}</li>)}</ul>
           </aside>}

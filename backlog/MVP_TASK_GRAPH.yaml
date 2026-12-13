@@ -1,5 +1,5 @@
 version: 2
-as_of: 2026-12-12
+as_of: 2026-12-13
 execution_rule: A task may start only when all dependencies are green and its owned files are not being edited by another worktree.
 milestones:
   M0:
@@ -33,6 +33,18 @@ milestones:
     name: Scheduled life insurance presentation
     exit_gate: LIFE-09
 tasks:
+  - id: LIFE-10
+    milestone: Life
+    title: Consent-aware consultative coaching for Mary
+    lane: brain
+    dependencies: [LIFE-08]
+    objective: Adapt reviewed scripts and adjust pacing without treating gestures as agreement.
+    primary_files: [apps/portal/src/app/, apps/portal/src/lib/brain/, apps/portal/src/lib/presentation/, database/supabase-only/, tests/database/, scripts/validate_database_contract.py, scripts/supabase-portal-integration.mjs, scripts/provision-tavus-brain-persona.mjs, tests/operations/provision-tavus-brain-persona.test.mjs, tests/portal/, docs/adr/, docs/operations/, PROGRESS.md]
+    acceptance:
+      - Ask one contextual question, clarify products, stop on request and keep referrals optional
+      - Require explicit verbal confirmation before a next step, never infer intent from video
+      - Isolate fresh optional behavioral signals by session and consent, fail closed
+    tests: [products, conversation scenarios, perception, scope isolation, regressions]
   - id: LIFE-09
     milestone: Life
     title: Supervised recovery of one rejected private pilot

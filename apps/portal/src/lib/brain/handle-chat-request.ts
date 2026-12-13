@@ -24,6 +24,9 @@ import { offeredBrainToolNames } from "./brain-tools.ts";
 import { promptLanguageFor, type BrainLanguage, type SpokenLanguage } from "./metodo-silva.ts";
 import { lifePathForParticipant, runBrainChatCompletion, type BrainKnowledgeMatch, type CloserVertical, type ContextFitReport } from "./chat-completion-core.ts";
 import { explainLifeChoice, lifeStopReply, maryReviewReply } from "./life-insurance.ts";
+import { maryCoachingStage, maryConversationReply, type MaryStage } from "./mary-conversation.ts";
+import { maryPrivateData, maryPrivacyReply } from "./mary-scripts.ts";
+import { maryCue, withdrewInHistory } from "./mary-perception.ts";
 import { hashBrainSecret } from "./secret.ts";
 import { parseTavusChatRequest, TavusRequestParseError, TOOL_RESULT_PREFIX } from "./tavus-request.ts";
 
@@ -55,6 +58,8 @@ export function brainLanguagesFromVideoConfig(value: unknown): Pick<ResolvedBrai
 export type BudgetVerdict = "allowed" | "exhausted" | "unavailable";
 
 export interface BrainRequestDeps {
+  readonly turnReceivedAt?: number;
+  readonly maryVisualConsent?: (revoke: boolean) => Promise<boolean>;
   readonly resolveConfig: (secretHash: string) => Promise<ResolvedBrainAgent | null>;
   /** Teto diário de tokens do tenant. Falha-fechada: "unavailable" também degrada sem gerar. */
   readonly checkBudget: (tenantId: string) => Promise<BudgetVerdict>;
@@ -179,6 +184,19 @@ export async function runAuthenticatedBrainTurn(
     throw error;
   }
 
+  const mary = agent.closerVertical === "life_insurance_qualification" && agent.agentName === "Mary"
+    && (agent.billionAppointment || agent.privateMaryPilot);
+  const language = agent.spokenLanguage ?? agent.language ?? "portuguese";
+  const participant = (content: string) => !content.trimStart().startsWith(TOOL_RESULT_PREFIX);
+  const history = mary ? parsed.history.filter(t => t.role !== "user" || participant(t.content)) : parsed.history;
+  const segment = history.slice(history.findLastIndex(t => t.role === "assistant") + 1);
+  const withdrawn = mary && !parsed.lastTurnIsToolResult
+    && withdrewInHistory([...segment, { role: "user", content: parsed.userMessage }]);
+  const revoked = mary && (withdrawn || withdrewInHistory(history));
+  // A spoken withdrawal also applies when the participant ends this call.
+  if (revoked && agent.privateMaryPilot) {
+    await deps.maryVisualConsent?.(true).catch(() => false);
+  }
   // checkBudget também reserva verba. O encerramento precisa funcionar até
   // com o ledger indisponível e não pode disparar busca, geração ou ferramentas.
   if ((agent.closerVertical === "life_insurance_qualification" || agent.closerVertical === "life_insurance_recruitment")
@@ -191,14 +209,24 @@ export async function runAuthenticatedBrainTurn(
     };
   }
 
-  if (agent.closerVertical === "life_insurance_qualification" && agent.agentName === "Mary"
-    && (agent.billionAppointment || agent.privateMaryPilot) && !parsed.lastTurnIsToolResult) {
-    const earlier = parsed.history.filter(t => t.role === "user" && !t.content.trimStart().startsWith(TOOL_RESULT_PREFIX));
-    const language = agent.spokenLanguage ?? agent.language ?? "portuguese";
-    const review = maryReviewReply(parsed.userMessage, language);
-    const reply = (agent.privateMaryPilot && review
-      ? "Este é um teste interno. A cotação e a contratação precisam de um agente licenciado. Nenhum pedido foi enviado."
-      : review) ?? explainLifeChoice(parsed.userMessage, earlier.map(t => t.content), language);
+  let maryStage: MaryStage | undefined;
+  if (mary) {
+    if (parsed.lastTurnIsToolResult) return { reply: fallbackReply(agent), degraded: true, degradedReason: "malformed_request", guardrailFlags: [], toolCalls: [] };
+    if (withdrawn) return {
+      reply: "Vou me orientar só pela sua fala. Para interromper o vídeo, desligue a câmera ou saia da sala.",
+      degraded: false, guardrailFlags: [], toolCalls: [],
+    };
+    if (maryPrivateData(parsed.userMessage)) return { reply: maryPrivacyReply, degraded: false, guardrailFlags: [], toolCalls: [] };
+    const earlier = history.filter(t => t.role === "user").map(t => t.content);
+    if (language === "portuguese") maryStage = maryCoachingStage([...earlier, parsed.userMessage]);
+    const received = deps.turnReceivedAt;
+    const visualAllowed = agent.privateMaryPilot && received !== undefined && parsed.perceptionContext
+      && Date.now() - received < 3000 && parsed.perceptionContext.includes("<user_appearance>")
+      && !revoked && (await deps.maryVisualConsent?.(false).catch(() => false)) === true;
+    const cue = visualAllowed && received !== undefined ? maryCue(request.rawMessages, received, Date.now()) : null;
+    const reply = language === "portuguese"
+      ? maryConversationReply(history, parsed.userMessage, !!agent.privateMaryPilot, cue)
+      : maryReviewReply(parsed.userMessage, language) ?? explainLifeChoice(parsed.userMessage, earlier, language);
     if (reply) return { reply, degraded: false, guardrailFlags: [], toolCalls: [] };
   }
 
@@ -243,7 +271,8 @@ export async function runAuthenticatedBrainTurn(
         knowledgeMatches,
         perceptionContext: parsed.perceptionContext,
         providerContext: parsed.providerContext,
-        history: parsed.history,
+        history: mary ? history.map(t => maryPrivateData(t.content) ? { role: t.role, content: "[dados omitidos]" } : t) : history,
+        ...(maryStage ? { maryStage } : {}),
         userMessage: parsed.userMessage,
         availableTools: agent.privateMaryPilot ? [] : offeredBrainToolNames(request.rawTools),
         toolHops: parsed.trailingToolResults,
