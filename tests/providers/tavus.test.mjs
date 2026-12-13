@@ -331,3 +331,21 @@ test("private preflight checks the provider profile without trusting the portal 
   }
   assert.equal(await provider.verifyPrivateTavusPresenter({apiKey:API_KEY,fetchImplementation:async()=>{throw Error("offline");}},expected),false);
 });
+
+test("private request uses the verified face and classifies rejection without exposing provider content", async()=>{
+  for (const [status,body,reason] of [[400,{message:"Maximum concurrent conversations"},"concurrency"],
+    [400,{message:"Insufficient credits"},"billing"],[400,{error:"unsupported language"},"language"],
+    [422,{error:"invalid field pal_id"},"configuration"],[401,{},"access"],[429,{},"rate_limit"],
+    [400,{message:"x".repeat(5000)},"other"],[400,{},"other"]]) {
+    const {calls,implementation}=fakeFetch(()=>new Response(JSON.stringify({...body,private:"must-not-leak"}),{status}));
+    const port=provider.createTavusVideoConversationPort({apiKey:API_KEY,fetchImplementation:implementation});
+    await assert.rejects(port.createConversation(request({privateRoom:true,personaId:"pfixture",languages:["pt"],maxCallDurationSeconds:120})),
+      err=>err.code==="provider_rejected" && err.httpStatus===status && err.reason===reason && !JSON.stringify(err).includes("must-not-leak"));
+    const payload=JSON.parse(calls[0].init.body);
+    assert.equal(calls.length,1);
+    assert.equal(payload.require_auth,true);
+    assert.equal(payload.face_id,"r6ae5b6efc9d");
+    assert.equal(payload.pal_id,"pfixture");
+    assert.equal(payload.properties.max_call_duration,120);
+  }
+});

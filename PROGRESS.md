@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## Recuperação da chamada da Mary em 2026-12-13
+
+Início de `LIFE-09` após LIFE-08. A primeira tentativa recebeu recusa, sem sala correspondente no histórico consultado da Tavus. Autorizadas a correção em produção e uma nova tentativa de 120 segundos iniciada pelo titular. Encerrar com conferência de uso, entrada e isolamento, sem abrir a sala.
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-09` | Life | in_progress | Entrada de teste na Billion e recuperação da recusa | `LIFE-08` | D-V2-208. A 0084 passou localmente e foi aplicada após autorização. Confirmadas a ausência da sala anterior, a revogação do acesso e a substituição de uso único. 2522 testes Node, 84 Python, tipos e build aprovados. |
+
 ## Ativação da Mary em 2026-12-13
 
 Retomada de `LIFE-08` com autorização explícita do titular para aplicar a 0083 em produção, ativar a Mary e deixar disponível uma chamada de até 120 segundos. Limite da verificação na entrada privada, sem iniciar a chamada.

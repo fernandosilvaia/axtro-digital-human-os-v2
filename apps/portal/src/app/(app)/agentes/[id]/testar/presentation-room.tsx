@@ -165,8 +165,9 @@ function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
   );
 }
 
-export function PresentationRoom({ tenantId, agentId, agentName, pilotCommand, estimateLanguage = "portuguese" }: {
+export function PresentationRoom({ tenantId, agentId, agentName, pilotCommand, reconciledCommand, estimateLanguage = "portuguese" }: {
   pilotCommand?: string | null | undefined;
+  reconciledCommand?: string | undefined;
   tenantId: string;
   agentId: string;
   agentName: string;
@@ -209,7 +210,7 @@ export function PresentationRoom({ tenantId, agentId, agentName, pilotCommand, e
     return true;
   }, [pilotCommand]);
   const { phase, error, muted, stopping, providerStopConfirmed, storageReady, start, end: leave, reset, toggleMute, remoteVideoRef, remoteAudioRef, localVideoRef, coverageEstimate } = useCallLifecycle({
-    tenantId, agentId, mode: "presentation", consent, pilotCommand, onSpeech, startAction: startPresentationConversation, stopAction: stopPresentationConversation, acceptResult,
+    tenantId, agentId, mode: "presentation", consent, pilotCommand, reconciledCommand, onSpeech, startAction: startPresentationConversation, stopAction: stopPresentationConversation, acceptResult,
   });
 
   const goTo = useCallback((index: number, resume = false) => {
@@ -229,7 +230,9 @@ export function PresentationRoom({ tenantId, agentId, agentName, pilotCommand, e
         ? "O fornecedor de vídeo confirmou o pedido de encerramento. Falta concluir a limpeza nesta aba."
         : stopping
           ? "Você saiu da tela da apresentação. Aguardando a confirmação do fornecedor. Se demorar, procure o suporte."
-          : "O encerramento da apresentação ainda não foi confirmado. Tente novamente antes de iniciar outra apresentação."}</p>
+          : pilotCommand !== undefined
+            ? "A abertura ou o encerramento ainda não foi confirmado. Não inicie outra chamada até a equipe verificar a tentativa."
+            : "O encerramento da apresentação ainda não foi confirmado. Tente novamente antes de iniciar outra apresentação."}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <button type="button" className="btn" onClick={leave} disabled={stopping}>
         {providerStopConfirmed ? "Tentar limpar registro local" : stopping ? "Confirmando encerramento…" : "Tentar encerrar apresentação pendente"}

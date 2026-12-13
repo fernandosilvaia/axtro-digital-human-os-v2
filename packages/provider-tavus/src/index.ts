@@ -59,15 +59,50 @@ export type VideoProviderErrorCode =
   | "provider_unavailable"
   | "malformed_provider_response";
 
+type RejectionReason = "access" | "billing" | "concurrency" | "rate_limit" | "language" | "configuration" | "other";
+
+// Error bodies can echo callback credentials and prompts. Only emit a closed category.
+async function rejectionReason(response: Response): Promise<RejectionReason> {
+  if (response.status === 401 || response.status === 403) return "access";
+  if (response.status === 402) return "billing";
+  if (response.status === 429) return "rate_limit";
+  if (response.status !== 400 && response.status !== 422) return "other";
+  try {
+    const reader = response.body?.getReader();
+    if (!reader) return "other";
+    const decoder = new TextDecoder();
+    let json = "";
+    try {
+      while (json.length <= 4096) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value.length > 4096) return "other";
+        json += decoder.decode(value, { stream: true });
+      }
+    } finally { void reader.cancel().catch(() => undefined); }
+    if (json.length > 4096) return "other";
+    const { message, error } = JSON.parse(json);
+    const hint = typeof message === "string" ? message : typeof error === "string" ? error : "";
+    if (/concurrent|concurrency/i.test(hint)) return "concurrency";
+    if (/credits?|billing|balance|subscription|payment/i.test(hint)) return "billing";
+    if (/language|stt_engine|tts_engine/i.test(hint)) return "language";
+    if (/bad request|pal_id|face_id|persona_id|invalid field|validation/i.test(hint)) return "configuration";
+  } catch { /* Unreadable bodies are never logged. */ }
+  return "other";
+}
+
 export class VideoProviderError extends Error {
   readonly code: VideoProviderErrorCode;
   /** Provider HTTP status when a response was received; absent for local/network failures. */
   readonly httpStatus: number | null;
-  constructor(code: VideoProviderErrorCode, message: string, httpStatus: number | null = null) {
+  readonly reason: RejectionReason | null;
+  constructor(code: VideoProviderErrorCode, message: string, httpStatus: number | null = null, reason: RejectionReason | null = null) {
+
     super(message);
     this.name = "VideoProviderError";
     this.code = code;
     this.httpStatus = httpStatus;
+    this.reason = reason;
   }
 }
 
@@ -212,7 +247,9 @@ async function tavusRequest(
       if (response.status === 404 && requestOptions.notFoundIsSuccess === true) return null;
       if (response.status === 409 && requestOptions.conflictIsNull === true) return null;
       const code: VideoProviderErrorCode = response.status >= 500 ? "provider_unavailable" : "provider_rejected";
-      throw new VideoProviderError(code, `Tavus respondeu HTTP ${response.status}`, response.status);
+      const reason = code === "provider_rejected" && method === "POST" && path === "/conversations"
+        ? await rejectionReason(response) : null;
+      throw new VideoProviderError(code, `Tavus respondeu HTTP ${response.status}`, response.status, reason);
     }
     // 204/corpo vazio é sucesso (caso real do POST /conversations/{id}/end),
     // exigir JSON aqui transformava operação bem-sucedida em erro.
@@ -281,6 +318,9 @@ export function createTavusVideoConversationPort(options: TavusAdapterOptions): 
       if (request.privateRoom === true && !usePersona) {
         throw new VideoProviderError("invalid_request", "Private appointments require a configured PAL");
       }
+      if (request.privateRoom && request.replicaId !== undefined && !ID_PATTERN.test(request.replicaId)) {
+        throw new VideoProviderError("invalid_request", "Invalid private presenter face");
+      }
       if (usePersona) {
         if (!ID_PATTERN.test(request.personaId!)) {
           throw new VideoProviderError("invalid_request", "personaId must be a plain Tavus persona id");
@@ -314,7 +354,8 @@ export function createTavusVideoConversationPort(options: TavusAdapterOptions): 
       const payload = await call("/conversations", {
         // The private appointments flow uses the current PAL contract. Preserve existing public room payloads.
         ...(request.privateRoom === true
-          ? { require_auth: true, max_participants: 2, pal_id: request.personaId }
+          ? { require_auth: true, max_participants: 2, pal_id: request.personaId,
+              ...(request.replicaId ? { face_id: request.replicaId } : {}) }
           : usePersona ? { persona_id: request.personaId } : { replica_id: request.replicaId }),
         conversation_name: request.conversationName,
         ...(request.conversationalContext ? { conversational_context: request.conversationalContext } : {}),

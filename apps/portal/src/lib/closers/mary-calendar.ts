@@ -24,3 +24,9 @@ export function calendarReturn(value: unknown, now = Date.now()) {
 export function calendarAdmin(overview: { provisioned: boolean; role?: string; tenant?: { id: string } }, expected?: string) {
   return !!expected && overview.provisioned === true && overview.role === "tenant_admin" && overview.tenant?.id === expected;
 }
+
+export const MARY_TEST_PATH = "/billion/mary/teste";
+
+export function maryLoginReturn(test: unknown, slot: unknown) {
+  return test === "1" && slot === null ? MARY_TEST_PATH : calendarReturn(slot);
+}

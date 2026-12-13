@@ -668,3 +668,16 @@ test("private pilot joins Daily with an in-memory ticket, follows only the prese
   h.click(/^Encerrar/); await h.settle();
   assert.equal(h.stops[0][1],pilotCommand);
 });
+
+test("Mary retires only the exact previously reconciled attempt before new consent", () => {
+  const pilotCommand="00000000-1234-4123-8123-0123456789ab";
+  const prior="00000000-1234-4123-8123-0123456789ac";
+  const key = recoveryKey(tenantId,"presentation");
+  for (const [cached,reconciledCommand,clear] of [[prior,prior,true],[pilotCommand,prior,false],[prior,undefined,false],[pilotCommand,pilotCommand,false]]) {
+    const stored=storage(new Map([[key,cached]]));
+    const h=harness("presentation",{storage:stored,props:{pilotCommand,reconciledCommand}});
+    assert.equal(stored.getItem(key),clear?null:cached);
+    assert.equal(h.starts.length,0);
+    h.unmount();
+  }
+});

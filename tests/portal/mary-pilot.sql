@@ -73,5 +73,25 @@ begin
   assert not exists(select 1 from public.portal_billing_exemptions where exempt_tenant=tenant);
   assert (select count(*)=1 from public.provider_effect_reservations where tenant_id=tenant and agent_id=agent);
   assert (select consumed_at is not null from app.mary_pilot_permits where tenant_id=tenant and agent_id=agent);
+  assert (public.portal_bind_tavus_webhook_capability_service(reservation,repeat('a',64))->>'acquired')::boolean;
+  assert public.portal_mark_provider_effect_unknown_service(reservation,'provider_rejected');
+  update app.mary_pilot_permits set replaces_id=reservation,intent_key='effect:'||repeat('b',40),
+    consumed_at=null where tenant_id=tenant and agent_id=agent;
+  for i in 1..4 loop
+    if i=2 then
+      assert public.portal_reconcile_provider_effect_service('019f0000-0000-7000-8000-00000000fb22',reservation,
+        'reconciliation_absent','tavus:synthetic:verified-absence');
+    end if;
+    if i=4 then
+      update app.mary_pilot_permits set replaces_id=reservation,intent_key='effect:'||repeat('c',40),
+        consumed_at=null where tenant_id=tenant and agent_id=agent;
+    end if;
+    receipt:=public.portal_begin_mary_pilot_service('019f0000-0000-7000-8000-00000000fb23',
+      '019f0000-0000-7000-8000-00000000fb24',tenant,agent,'effect:'||repeat(case when i=4 then 'c' else 'b' end,40),
+      'tavus','tavus_conversation','tavus_video_daily','portal-presentation','axtro_conversation_overage',120,binding);
+    assert receipt->>'outcome'=(case when i=2 then 'reserved' else 'capped' end), receipt::text;
+  end loop;
+  assert not exists(select 1 from public.portal_billing_exemptions where exempt_tenant=tenant);
+  assert (select count(*)=2 from public.provider_effect_reservations where tenant_id=tenant and agent_id=agent);
 end $$;
 rollback;

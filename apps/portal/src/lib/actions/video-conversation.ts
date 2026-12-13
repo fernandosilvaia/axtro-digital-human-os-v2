@@ -614,7 +614,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
       ...(script ? { greeting: script.greeting } : {}),
       language,
       ...(spokenLanguageCodes === undefined ? {} : { languages: spokenLanguageCodes }),
-      ...(pilot ? { privateRoom: true, languages: ["pt"], greeting:
+      ...(pilot ? { privateRoom: true, replicaId: "r6ae5b6efc9d", languages: ["pt"], greeting:
         "Oi, sou a Mary, assistente de IA da Billion Insurance Group. Neste teste, você prefere entender o Term Life ou o IUL?" } : {}),
       maxCallDurationSeconds: duration,
       callbackUrl,
@@ -658,7 +658,18 @@ export async function startPresentationConversation(agentId: string, commandId: 
   } catch (error) {
     await fenceProviderFailure(reservation.reservationId, error).catch((fenceError) => trackError("presentation_effect_fence_failed", fenceError, { agent_id: agentId }));
     if (error instanceof VideoProviderError && error.code === "provider_rejected") {
-      return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "O provider de vídeo recusou a chamada (limite de conversas simultâneas ou créditos). Tente novamente em instantes." };
+      const reason = error.reason ?? "other";
+      const explanation = {
+        access: "A Tavus recusou o acesso da conta.", billing: "A Tavus sinalizou uma restrição de cobrança ou saldo.",
+        concurrency: "A Tavus informou que atingiu o limite de salas simultâneas.",
+        rate_limit: "A Tavus limitou o número de pedidos.", language: "A Tavus recusou a configuração de idioma ou voz.",
+        configuration: "A Tavus recusou a configuração da sala.", other: "A Tavus recusou a abertura sem indicar um motivo reconhecido.",
+      }[reason];
+      trackError("presentation_provider_rejected", new Error("Tavus rejected presentation"), {
+        agent_id: agentId, reservation_id: reservation.reservationId, http_status: error.httpStatus, reason,
+      });
+      return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null,
+        deck: null, error: explanation + " Aguarde a verificação da equipe antes de tentar de novo." };
     }
     return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "Não foi possível iniciar a apresentação agora." };
   }

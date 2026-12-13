@@ -25,3 +25,12 @@ test("Calendar is scoped to the provisioned Billion administrator", () => {
     assert.equal(calendarAdmin({...admin,...change},"billion"),false);
   }
 });
+
+test("Mary test returns only to the private page and never redirects to user input",async()=>{
+  const {maryLoginReturn} = await import("../../apps/portal/src/lib/closers/mary-calendar.ts");
+  assert.equal(maryLoginReturn("1",null),"/billion/mary/teste");
+  for(const value of ["//evil.invalid", "https://evil.invalid", "1?next=evil", ["1"], null]) {
+    assert.equal(maryLoginReturn(value,null),"/dashboard");
+  }
+  assert.equal(maryLoginReturn("1","bad"),"/dashboard");
+});

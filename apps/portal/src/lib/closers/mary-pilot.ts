@@ -18,5 +18,7 @@ export function maryPilot(input: PilotInput, env: NodeJS.ProcessEnv) {
     && !!env.OPENROUTER_API_KEY?.trim() && !!env.TAVUS_API_KEY?.trim()
     && env.PORTAL_PUBLIC_URL === "https://closer.axtroai.com"
     && command && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(command);
-  return { command: ready ? command : null };
+  const previous = env.MARY_PILOT_RECONCILED_COMMAND_ID;
+  const reconciled = ready && previous !== command && previous && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(previous);
+  return { command: ready ? command : null, reconciledCommand: reconciled ? previous : undefined };
 }

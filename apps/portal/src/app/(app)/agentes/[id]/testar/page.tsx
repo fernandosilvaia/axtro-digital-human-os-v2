@@ -111,7 +111,7 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
         </p>
       </header>
       {pilot && <section id="video" className="test-group" aria-label="Chamada privada da Mary">
-        <PresentationRoom tenantId={tenantId} agentId={agent.id} agentName={agent.name} pilotCommand={pilotCommand} />
+        <PresentationRoom tenantId={tenantId} agentId={agent.id} agentName={agent.name} pilotCommand={pilotCommand} reconciledCommand={pilot.reconciledCommand} />
       </section>}
       {!pilot && mary && overview.role === "tenant_admin" && <MaryInvite agentId={agent.id} ready={inviteReady} />}
       {!pilot && (life || simulatedDeck) && (

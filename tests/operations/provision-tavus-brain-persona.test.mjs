@@ -62,6 +62,8 @@ test("Mary pilot uses the verified catalog face, independent brain, and no inher
   const args = script.parseArgs(argv);
   const payload = script.buildPersonaPayload(args,{brainApiKey:"private-fixture",elevenLabsApiKey:"unrelated",elevenLabsVoiceId:"unrelated"});
   assert.equal(payload.default_replica_id,"r6ae5b6efc9d");
+  assert.equal(payload.layers.stt.stt_engine, "tavus-auto");
+  assert.deepEqual(payload.languages, ["pt"]);
   assert.equal(payload.layers.llm.base_url,"https://closer.axtroai.com/api/brain/"+AGENT_ID);
   assert.equal(payload.layers.tts,undefined);
   assert.equal(payload.layers.llm.tools,undefined);

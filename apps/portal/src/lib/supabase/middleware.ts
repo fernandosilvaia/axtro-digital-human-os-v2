@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { MARY_CALENDAR_PATH, readMarySlot } from "../closers/mary-calendar.ts";
+import { MARY_CALENDAR_PATH, MARY_TEST_PATH, readMarySlot } from "../closers/mary-calendar.ts";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
@@ -38,7 +38,10 @@ export async function updateSession(request: NextRequest) {
 
   if (!user && !isAuthRoute) {
     const redirectUrl = request.nextUrl.clone();
-    if (request.nextUrl.pathname === MARY_CALENDAR_PATH) {
+    redirectUrl.searchParams.delete("mary_test");
+    if (request.nextUrl.pathname === MARY_TEST_PATH) {
+      redirectUrl.search = "?mary_test=1";
+    } else if (request.nextUrl.pathname === MARY_CALENDAR_PATH) {
       const pairs = Array.from(request.nextUrl.searchParams.entries());
       const slot = pairs.length === 2 ? readMarySlot(Object.fromEntries(pairs)) : null;
       redirectUrl.search = "";

@@ -124,6 +124,7 @@ export function buildPersonaPayload(args, secrets) {
     : {};
   return {
     persona_name: args.name,
+    ...(args.maryPilot ? { languages: ["pt"] } : {}),
     pipeline_mode: "full",
     default_replica_id: args.replicaId,
     system_prompt: args.maryPilot
@@ -137,7 +138,7 @@ export function buildPersonaPayload(args, secrets) {
         speculative_inference: !args.maryPilot,
       },
       stt: {
-        stt_engine: "tavus-advanced",
+        stt_engine: args.maryPilot ? "tavus-auto" : "tavus-advanced",
         participant_pause_sensitivity: "high",
         participant_interrupt_sensitivity: "high",
         smart_turn_detection: true,

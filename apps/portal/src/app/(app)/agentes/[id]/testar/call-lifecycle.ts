@@ -128,8 +128,9 @@ export function callRecoveryKey(tenantId: string, agentId: string, mode: "video"
   return `axtro:call:${encodeURIComponent(tenantId)}:${encodeURIComponent(agentId)}:${mode}`;
 }
 
-export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mode, consent, startAction, stopAction, acceptResult, pilotCommand, onSpeech }: {
+export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mode, consent, startAction, stopAction, acceptResult, pilotCommand, reconciledCommand, onSpeech }: {
   pilotCommand?: string | null | undefined;
+  reconciledCommand?: string | undefined;
   onSpeech?: (message: unknown) => void;
   tenantId: string;
   agentId: string;
@@ -230,6 +231,12 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
       if (!tenantId || !agentId) throw new Error(STORAGE_ERROR);
       const storage = window.sessionStorage;
       storageRef.current = storage;
+      // Only retire the exact prior intent that the operator reconciled as absent.
+      if (mode === "presentation" && pilotCommand && COMMAND_UUID.test(pilotCommand)
+        && reconciledCommand && COMMAND_UUID.test(reconciledCommand) && reconciledCommand !== pilotCommand
+        && storage.getItem(key) === reconciledCommand) {
+        storage.removeItem(key);
+      }
       const commandId = storage.getItem(key);
       if (acceptedStops.get(key) !== commandId) acceptedStops.delete(key);
       if (commandId !== null) {
@@ -276,7 +283,7 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
       attemptRef.current = null;
       storageRef.current = null;
     };
-  }, [agentId, current, dispose, finishAcceptedStop, key, tenantId]);
+  }, [agentId, current, dispose, finishAcceptedStop, key, mode, pilotCommand, reconciledCommand, tenantId]);
 
   const sendToolResult = useCallback((attempt: Attempt, call: DailyCall, toolCallId: string, output: string, status: string) => {
     if (!currentCall(attempt, call) || !attempt.conversationId || !attempt.presenterSession) return;

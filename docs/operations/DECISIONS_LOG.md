@@ -233,3 +233,5 @@
 | D-V2-206 | 2026-12-12 | LIFE-07 reaproveita a sala de apresentação autenticada da antiga Aurora, hoje Raissa, com a réplica Anna e persona de seguros separada. | Evitar compartilhar instruções, voz personalizada, ferramentas e histórico. Piloto privado de até 120 s com uma intenção por autorização. | ADR-055. Testes locais e leitura da API. Sem modificar contas ou iniciar chamada. |
 
 | D-V2-207 | 2026-12-12 | LIFE-08 restringe a autorização interna ao comando de apresentação da Mary, por até 120 segundos. | Uma isenção permanente alteraria a conta inteira. A reserva usa o limite do provedor e o encerramento continua exigindo confirmação administrativa. | Alta antes do consumo. Manter recibos após a chamada. |
+
+| D-V2-208 | 2026-12-13 | LIFE-09 admite uma substituição manual por recusa com ausência reconciliada, mediante nova autorização. A página da Billion exige administrador Axtro. | Evita encerrar sala inexistente, trocar de conta e repetir chamadas pagas. | Bloquear entrada e manter os registros. |

@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { calendarReturn } from "@/lib/closers/mary-calendar";
+import { maryLoginReturn } from "@/lib/closers/mary-calendar";
 import { passwordResetOrigin, rateLimitClientIp } from "@/lib/auth-request-origin";
 import { isRateLimited } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -99,7 +99,7 @@ export async function signIn(_prevState: AuthActionState, formData: FormData): P
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: authErrorMessage(error, "signin") };
 
-  redirect(calendarReturn(formData.get("mary_slot")));
+  redirect(maryLoginReturn(formData.get("mary_test"), formData.get("mary_slot")));
 }
 
 export async function signUp(_prevState: AuthActionState, formData: FormData): Promise<AuthActionState> {

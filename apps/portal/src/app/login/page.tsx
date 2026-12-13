@@ -15,9 +15,9 @@ export const metadata: Metadata = createPageMetadata({
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ confirm?: string; mary_slot?: string }>;
+  searchParams: Promise<{ confirm?: string; mary_slot?: string; mary_test?: string }>;
 }) {
-  const { confirm, mary_slot } = await searchParams;
+  const { confirm, mary_slot, mary_test } = await searchParams;
 
   return (
     <div className="auth-shell">
@@ -30,7 +30,7 @@ export default async function LoginPage({
             Conta criada. Confirme seu e-mail antes de entrar: enviamos um link de verificação.
           </p>
         )}
-        <LoginForm marySlot={calendarTime(mary_slot)} />
+        <LoginForm maryTest={mary_test === "1" && mary_slot === undefined} marySlot={calendarTime(mary_slot)} />
         <p className="auth-switch">
           <a href="/recuperar-senha">Esqueceu a senha?</a>
         </p>
