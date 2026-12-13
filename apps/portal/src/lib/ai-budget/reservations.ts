@@ -220,11 +220,8 @@ export async function recordAiUsageProviderFailure(
   reservation: AiUsageReservation,
   error: unknown,
 ): Promise<void> {
-  // O adapter OpenRouter agrega qualquer HTTP <500 em `provider_rejected`
-  // (inclusive 408/409/425/429). Depois do fence isso não prova ausência de
-  // cobrança; sem receipt/status HTTP estruturado, toda falha pós-dispatch
-  // permanece unknown até reconciliação. Só `not_dispatched`, antes do
-  // fence, pode liberar no request path.
+  // O status HTTP ajuda a diagnosticar a recusa. Somente um recibo do
+  // provedor pode resolver uma cobrança incerta depois do despacho.
   await markAiUsageUnknown(client, reservation, aiFailureCode(error));
 }
 
@@ -247,6 +244,13 @@ function requireTrueReceipt(receipt: RpcResult, transition: string): void {
 }
 
 function aiFailureCode(error: unknown): string {
-  if (error instanceof TextGenerationError) return error.code;
+  if (error instanceof TextGenerationError) {
+    const status = error.httpStatus;
+    if ((error.code === "provider_rejected" || error.code === "provider_unavailable")
+      && typeof status === "number" && Number.isInteger(status) && status >= 400 && status <= 599) {
+      return `${error.code}_http_${status}`;
+    }
+    return error.code;
+  }
   return "ambiguous_provider_failure";
 }

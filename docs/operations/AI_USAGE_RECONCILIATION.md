@@ -93,3 +93,9 @@ degradação segura, não incidente a ser resolvido com liberação manual ad ho
 O POST retorna sempre `404 not_found`, independentemente de configuração,
 autenticação ou conteúdo. Qualquer procedimento de reconciliação humana deve
 aguardar a fronteira M5-02 descrita acima.
+
+## Diagnóstico de recusas HTTP
+
+As novas recusas HTTP de geração e busca registram apenas o código numérico, por exemplo `provider_rejected_http_401` ou `provider_unavailable_http_503`. Não persistir o corpo, o cabeçalho de autorização ou o texto do usuário. A classificação antiga `provider_rejected` não contém o status original e não admite preenchimento retroativo por inferência.
+
+A verificação de credencial e o extrato administrativo têm permissões distintas. Um teste atual de autenticação e o saldo da conta não comprovam o custo de uma chamada histórica. Para reconciliar, obter evidência individualizada do provedor para a conta, horário UTC e operação em questão, com referência verificável. Não converter um teto de reserva em fatura nem interpretar a ausência em uma listagem parcial como custo zero. Seguir as exigências de aprovação independente descritas acima.

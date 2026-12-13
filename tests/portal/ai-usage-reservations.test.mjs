@@ -224,3 +224,14 @@ test("generation model must match the reviewed rate-card allowlist", () => {
     /active AI usage rate card/,
   );
 });
+
+test("a provider HTTP status is diagnostic only and cannot settle usage or expose the response", async () => {
+  const reservation = {id:"r",operation:"knowledge_query_embedding"};
+  for (const [status,expected] of [[401,"provider_rejected_http_401"],[429,"provider_rejected_http_429"],
+    ["401 private","provider_rejected"],[NaN,"provider_rejected"],[200,"provider_rejected"]]) {
+    const fake = client(() => ({data:true,error:null}));
+    const error = new TextGenerationError("provider_rejected","sensitive detail",undefined,status);
+    await reservations.recordAiUsageProviderFailure(fake,reservation,error);
+    assert.deepEqual(fake.calls,[{name:"portal_mark_ai_usage_unknown_service",args:{p_id:"r",p_failure_code:expected}}]);
+  }
+});

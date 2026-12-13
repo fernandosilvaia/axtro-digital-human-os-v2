@@ -103,10 +103,15 @@ export class TextGenerationError extends Error {
    */
   readonly billedUsage?: TextGenerationUsage;
 
-  constructor(code: TextGenerationErrorCode, message: string, billedUsage?: TextGenerationUsage) {
+  readonly httpStatus?: number;
+
+  constructor(code: TextGenerationErrorCode, message: string, billedUsage?: TextGenerationUsage, httpStatus?: number) {
     super(message);
     this.name = "TextGenerationError";
     this.code = code;
+    if (httpStatus !== undefined && Number.isInteger(httpStatus) && httpStatus >= 400 && httpStatus <= 599) {
+      this.httpStatus = httpStatus;
+    }
     if (billedUsage !== undefined) this.billedUsage = billedUsage;
   }
 }
@@ -289,7 +294,7 @@ export function createOpenRouterTextGenerationPort(options: OpenRouterAdapterOpt
           // Cancel unread bodies without awaiting hostile/pending cancellation; finally aborts this request.
           void response.body?.cancel().catch(() => {});
           const code: TextGenerationErrorCode = response.status >= 500 ? "provider_unavailable" : "provider_rejected";
-          throw new TextGenerationError(code, `OpenRouter respondeu HTTP ${response.status}`);
+          throw new TextGenerationError(code, `OpenRouter respondeu HTTP ${response.status}`, undefined, response.status);
         }
         let payload: unknown;
         try {
@@ -384,7 +389,7 @@ export function createOpenRouterEmbeddingPort(options: OpenRouterAdapterOptions)
           // Cancel unread bodies without awaiting hostile/pending cancellation; finally aborts this request.
           void response.body?.cancel().catch(() => {});
           const code: TextGenerationErrorCode = response.status >= 500 ? "provider_unavailable" : "provider_rejected";
-          throw new TextGenerationError(code, `OpenRouter respondeu HTTP ${response.status}`);
+          throw new TextGenerationError(code, `OpenRouter respondeu HTTP ${response.status}`, undefined, response.status);
         }
         let payload: unknown;
         try {

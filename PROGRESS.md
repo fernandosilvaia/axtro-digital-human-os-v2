@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## Retomada da publicação de LIFE-09 em 2026-12-13
+
+Escopo autorizado pelo titular para corrigir o acesso ao OpenRouter, investigar a pendência com evidência e publicar a entrada do piloto no CRM. Preservar a única tentativa para o clique do titular. Verificar os dois ambientes e não iniciar uma sala.
+
+A credencial de produção foi sincronizada diretamente do cofre do Closer com o serviço correto. A conferência da chave e do saldo retornou HTTP 200. Configuração salva sem disparar outra implantação. Permanece a versão anterior em tráfego. O extrato administrativo recusou a credencial de serviço com HTTP 403. Ausente evidência individualizada de cobrança ou de ausência de cobrança. A operação de 05h31min03s UTC continua em reconciliação. Não houve nova reserva de vídeo nem baixa financeira. Nova classificação de erros registrada em D-V2-210. Suíte do portal aprovada com 2528 testes Node, 84 Python, lint, tipos, build e nove verificações. No CRM, acompanhamento no PR 1429. O piloto continua restrito ao clique autorizado.
+
 ## Recuperação da chamada da Mary em 2026-12-13
 
 Início de `LIFE-09` após LIFE-08. A primeira tentativa recebeu recusa, sem sala correspondente no histórico consultado da Tavus. Autorizadas a correção em produção e uma nova tentativa de 120 segundos iniciada pelo titular. Encerrar com conferência de uso, entrada e isolamento, sem abrir a sala.

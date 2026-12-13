@@ -623,3 +623,20 @@ test("key preflight makes one read, never follows redirects or sends prompts and
   assert.equal(await provider.verifyOpenRouterKey({apiKey:"invalid key",fetchImplementation:async()=>{attempts++;}},0.05),false);
   assert.equal(attempts,0);
 });
+
+test("generation and embedding refusals keep the numeric status but discard provider text",async()=>{
+  const {calls,implementation}=fakeFetch(()=>new Response("sensitive diagnostic",{status:401}));
+  const options={apiKey:API_KEY,fetchImplementation:implementation};
+  for(const attempt of [
+    ()=>provider.createOpenRouterTextGenerationPort(options).generate(request()),
+    ()=>provider.createOpenRouterEmbeddingPort(options).embed({model:"openai/text-embedding-3-small",inputs:["hello"]}),
+  ]) {
+    await assert.rejects(attempt,error=>{
+      assert.equal(error.httpStatus,401);
+      assert.equal(error.code,"provider_rejected");
+      assert.doesNotMatch(JSON.stringify(error)+error.message,/sensitive diagnostic/);
+      return true;
+    });
+  }
+  assert.equal(calls.length,2);
+});
