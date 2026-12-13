@@ -1,5 +1,15 @@
 # Progresso de implementação
 
+## LIFE-15. Treino de conversa no CRM
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-15` | Life | done | Ensaio com clientes fictícios | `LIFE-14` | Nove verificações iniciais aprovadas. |
+
+Início em 13/12/2026. Escopo limitado a exercícios internos no CRM, sem mídia, dados de clientes, chamadas ou persistência. Parar após verificar o ensaio e o acesso.
+
+Implementação no CRM 4a9a29f58. Testes locais aprovados em 28 casos unitários, incluindo 243 caminhos de decisão e bloqueios por perfil. Playwright passou no Chromium em computador e emulação de celular com exercício isolado, sem acesso externo. Build local aprovado. Publicação em validação.
+
 ## LIFE-14. Mary em reuniões agendadas no Google Meet
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |
