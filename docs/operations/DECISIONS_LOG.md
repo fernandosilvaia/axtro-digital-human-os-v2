@@ -231,3 +231,5 @@
 | D-V2-205 | 2026-12-12 | LIFE-06 oferece ensaio ilustrado com whisper.cpp local e voz Luciana no macOS. | Testar escuta, explicações e interesse sem enviar áudio ou vincular clientes. A voz sintetiza somente frases do roteiro e o avatar acompanha a amplitude. | Desligar o processo encerra o acesso. Sem dependência adicional de produção, sem alteração do provedor hospedado. |
 
 | D-V2-206 | 2026-12-12 | LIFE-07 reaproveita a sala de apresentação autenticada da antiga Aurora, hoje Raissa, com a réplica Anna e persona de seguros separada. | Evitar compartilhar instruções, voz personalizada, ferramentas e histórico. Piloto privado de até 120 s com uma intenção por autorização. | ADR-055. Testes locais e leitura da API. Sem modificar contas ou iniciar chamada. |
+
+| D-V2-207 | 2026-12-12 | LIFE-08 restringe a autorização interna ao comando de apresentação da Mary, por até 120 segundos. | Uma isenção permanente alteraria a conta inteira. A reserva usa o limite do provedor e o encerramento continua exigindo confirmação administrativa. | Alta antes do consumo. Manter recibos após a chamada. |

@@ -50,6 +50,8 @@ export interface BeginProviderEffectInput {
   readonly relatedRef?: string | null;
   /** Server-owned hard maximum used by Tavus; Recall must omit it. */
   readonly maxDurationSeconds?: number | null;
+  /** Internal pilot must use the one-time ledger RPC, never ordinary billing. */
+  readonly pilotGrantId?: string;
 }
 
 export interface CompensateCommittedProviderEffectInput {
@@ -117,7 +119,14 @@ export function providerCorrelationLabel(prefix: string, reservationId: string, 
 export async function beginProviderEffect(input: BeginProviderEffectInput, client?: SupabaseClient): Promise<ProviderEffectReservation> {
   const supabase = client ?? createServiceRoleClient();
   const tuple = effectTuple(input.provider);
-  const { data, error } = await supabase.rpc("portal_begin_provider_effect_service", {
+  const scoped = input.pilotGrantId !== undefined;
+  if (scoped && (!UUID_V7_PATTERN.test(input.pilotGrantId ?? "") || input.provider !== "tavus"
+    || input.relatedRef !== "portal-presentation" || input.maxDurationSeconds !== 120)) {
+    throw new Error("invalid pilot reservation");
+  }
+  const rpc = scoped ? "portal_begin_mary_pilot_service" : "portal_begin_provider_effect_service";
+  const { data, error } = await supabase.rpc(rpc, {
+    ...(scoped ? { p_grant_id: input.pilotGrantId } : {}),
     p_reservation_id: createUuidV7(),
     p_cost_event_id: createUuidV7(),
     p_tenant_id: input.tenantId,
@@ -183,7 +192,12 @@ export async function terminateProviderEffectForOperator(
     readonly leaseToken?: string;
   } = {},
 ): Promise<ProviderEffectTerminationResult> {
-  if ((process.env.PORTAL_PROVIDER_TERMINATION_ENABLED ?? "false").trim() !== "true") {
+  // Keep stop available during drain, even if new pilot admissions are disabled.
+  const pilotStop = input.provider === "tavus" && input.discriminator === "tavus:presentation"
+    && !!input.tenantId && input.tenantId === process.env.MARY_PILOT_TENANT_ID
+    && !!input.agentId && input.agentId === process.env.MARY_PILOT_AGENT_ID
+    && !!input.commandId && input.commandId === process.env.MARY_PILOT_COMMAND_ID;
+  if ((process.env.PORTAL_PROVIDER_TERMINATION_ENABLED ?? "false").trim() !== "true" && !pilotStop) {
     return Object.freeze({ schema_version: "2.0.0", outcome: "disabled" });
   }
   if (!isPaidEffectCommandId(input.commandId)) return Object.freeze({ schema_version: "2.0.0", outcome: "not_stoppable" });

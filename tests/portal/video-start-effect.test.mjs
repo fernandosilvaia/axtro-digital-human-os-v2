@@ -44,7 +44,7 @@ function load(options = {}) {
       async admitPortalChannel(input) {
         admissions.push(input);
         if (options.admissionDenied) return {outcome:'rejected',code:'bridge_disabled'};
-        return {outcome: options.replayAdmission ? 'replayed' : 'admitted',grant:{}};
+        return {outcome: options.replayAdmission ? 'replayed' : 'admitted',grant:{grantId:'fixture-grant'}};
       },
       async assertPortalProviderDispatchActive(){return options.dispatchDenied ? {outcome:'rejected',code:'bridge_disabled'} : {outcome:'consumed'};},
       async bindPortalProviderChannel(){return options.bindingFailure ? {outcome:'rejected',code:'bridge_disabled'} : {outcome:'bound'};}
@@ -346,6 +346,7 @@ test("approved private presentation reserves a single two minute room and never 
   assert.match(h.requests[0].greeting,/Billion Insurance Group/);
   assert.equal(h.requests[0].maxCallDurationSeconds,120);
   assert.equal(h.reservations[0].maxDurationSeconds,120);
+  assert.equal(h.reservations[0].pilotGrantId,'fixture-grant');
   assert.ok(!JSON.stringify(h.reservations).includes(privatePilot.ticket));
   const replay=load({...privatePilot,replayAdmission:true,reservation:{...privatePilot.reservation,state:"committed"}});
   assert.equal((await replay.run("presentation")).url,null);

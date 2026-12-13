@@ -332,3 +332,38 @@ test("billing activation requires an explicit activated receipt", async () => {
   });
   await assert.rejects(() => effects.activateProviderEffectBilling(COMMAND_A, missing.client), /activation receipt missing/);
 });
+
+test("Mary only uses the pilot reservation RPC with a bounded presentation grant", async () => {
+  const { client, calls } = fakeRpc({ portal_begin_mary_pilot_service: { data: { outcome: "capped" } } });
+  const input = { tenantId: COMMAND_A, agentId: COMMAND_B, provider: "tavus", pilotGrantId: COMMAND_A,
+    maxDurationSeconds: 120, relatedRef: "portal-presentation", idempotencyKey: effects.paidEffectIntentKey(COMMAND_B, "tavus:presentation") };
+  for (const changed of [{ pilotGrantId: "" }, { maxDurationSeconds: 121 }, { provider: "recall" }, { relatedRef: "portal-video" }]) {
+    await assert.rejects(effects.beginProviderEffect({ ...input, ...changed }, client), /invalid pilot reservation/);
+  }
+  assert.equal((await effects.beginProviderEffect(input, client)).outcome, "capped");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].name, "portal_begin_mary_pilot_service");
+  assert.equal(calls[0].args.p_grant_id, COMMAND_A);
+});
+
+test("pilot drain is limited to the authorized command and still requires an admin receipt", async () => {
+  const commandId = "00000000-1234-4123-8123-0123456789ab";
+  const prev = process.env;
+  process.env = { ...prev, MARY_PILOT_ENABLED: "false", MARY_PILOT_TENANT_ID: COMMAND_A,
+    MARY_PILOT_AGENT_ID: COMMAND_B, MARY_PILOT_COMMAND_ID: commandId, PORTAL_PROVIDER_TERMINATION_ENABLED: "false" };
+  try {
+    const input = { agentId: COMMAND_B, tenantId: COMMAND_A, commandId, provider: "tavus",
+      discriminator: "tavus:presentation", terminate: () => assert.fail("no stop without lease") };
+    const { client, calls } = fakeRpc({ portal_begin_provider_effect_termination_service: { data: { outcome: "not_stoppable" } } });
+    const deps = { userClient: { auth: { getUser: async () => ({ data: { user: { id: commandId, app_metadata: { actor_id: COMMAND_A } } } }) } }, serviceClient: client };
+    for (const changed of [{ tenantId: COMMAND_B }, { agentId: COMMAND_A }, { provider: "recall" },
+      { discriminator: "tavus:video" }, { commandId: COMMAND_A }]) {
+      assert.equal((await effects.terminateProviderEffectForOperator({ ...input, ...changed }, deps)).outcome, "disabled");
+    }
+    assert.equal((await effects.terminateProviderEffectForOperator(input, deps)).outcome, "not_stoppable");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].args.p_idempotency_key, effects.paidEffectIntentKey(commandId, "tavus:presentation"));
+  } finally {
+    process.env = prev;
+  }
+});

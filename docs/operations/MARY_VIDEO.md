@@ -107,3 +107,9 @@ node experiments/mary-call/chrome.mjs /tmp/mary-pt.wav
 ```
 
 O teste valida o processamento e a reprodução pelo navegador, sem medir a qualidade percebida por uma pessoa ou provar uma sessão com o provedor remoto.
+
+## Publicação privada LIFE-08
+
+Em uma conta interna sem assinatura, o piloto exige a função de serviço da 0083 e uma única linha em `app.mary_pilot_permits` concedida pelo operador. A 0083 depende da 0080 e da governança de dados. As tabelas de agendamentos 0081 e 0082 não participam deste fluxo. Verificar a conta ativa, o administrador, o nome, a réplica, a persona, a vertical, o cérebro e a ausência de reservas do agente. A chave precisa corresponder a `paidEffectIntentKey(commandId, "tavus:presentation")`. A permissão expira em até sete dias e é consumida na primeira reserva, mesmo se uma falha posterior impedir a conexão. Não conceder isenção permanente. Não criar outra autorização sem nova decisão do titular.
+
+Conservar a identidade configurada ao desligar a entrada. A ação de encerrar exige a mesma conta, o agente, a intenção e um recibo administrativo válido. Verificar que a função recebe a admissão da sessão e que a conta não recebeu uma isenção persistente. O teste isolado está em `tests/portal/mary-pilot.sql`.

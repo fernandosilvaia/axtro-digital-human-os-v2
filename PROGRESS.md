@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## Publicação da Mary em 2026-12-12
+
+Início de `LIFE-08` após LIFE-07. Autorizado um teste na Axtro com duração máxima de 120 segundos. Encerrar na verificação da entrada privada, sem antecipar a chamada do titular.
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-08` | Life | in_progress | Publicação privada com autorização única | `LIFE-07` | D-V2-207. Persona confirmada por leitura, vínculo em rascunho. 2519 testes Node, 84 Python, lint, tipos, build, PostgreSQL local até 0083 e 9 verificações passaram após ajuste do inventário. |
+
 ## Piloto privado na sala de vídeo da Aurora em 2026-12-12
 
 Início de `LIFE-07` em e4168b9 após LIFE-06. Preparar a apresentação autenticada com a réplica de catálogo da Aurora e cérebro próprio de seguros. Encerrar com testes de mídia, isolamento, falha e provisionamento a seco. A chamada com créditos e o cadastro na conta de destino dependem de definição do titular.

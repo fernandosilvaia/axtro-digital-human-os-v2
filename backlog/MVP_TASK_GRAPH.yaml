@@ -31,8 +31,20 @@ milestones:
     exit_gate: QA-01
   Life:
     name: Scheduled life insurance presentation
-    exit_gate: LIFE-07
+    exit_gate: LIFE-08
 tasks:
+  - id: LIFE-08
+    milestone: Life
+    title: Publish a single Axtro operator pilot for Mary
+    lane: release
+    dependencies: [LIFE-07]
+    objective: Provision and verify a private two-minute test without opening a customer channel.
+    primary_files: [apps/portal/src/lib/, database/supabase-only/0083_mary_pilot.sql, scripts/validate_database_contract.py, scripts/supabase-portal-integration.mjs, tests/database/supabase-schema-lineage.test.mjs, tests/portal/, docs/adr/ADR-055-mary-tavus-pilot.md, docs/operations/, PROGRESS.md]
+    acceptance:
+      - Dedicated verified persona and server-side single use command
+      - Validate the deployed entry point without spending the operator call
+    tests: [pilot reservation, portal, database, readiness]
+
   - id: LIFE-07
     milestone: Life
     title: Mary private operator pilot on the authenticated presentation channel

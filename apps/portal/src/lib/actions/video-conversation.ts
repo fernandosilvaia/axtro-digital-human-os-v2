@@ -554,8 +554,13 @@ export async function startPresentationConversation(agentId: string, commandId: 
     idempotencyKey: paidEffectIntentKey(commandId, "tavus:presentation"),
     relatedRef: "portal-presentation",
     maxDurationSeconds: duration,
+    ...(pilot ? { pilotGrantId: runtimeGrant.grantId || "invalid" } : {}),
   };
   const initialReservation = await beginProviderEffect(reservationInput);
+  if (pilot && initialReservation.outcome === "capped") {
+    return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null,
+      deck: null, error: "A autorização de uso único da Mary está indisponível ou já foi usada. Nenhuma nova sala foi aberta." };
+  }
   const reservation = pilot ? initialReservation : await retryReleasedProviderEffect(reservationInput, initialReservation);
   if (reservation.outcome === "capped") return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: VIDEO_CAP_MESSAGE };
   if (reservation.outcome === "blocked_unknown" || reservation.reservationId === null) return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "Uma tentativa anterior ainda está em reconciliação." };
