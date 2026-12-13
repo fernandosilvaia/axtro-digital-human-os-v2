@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## LIFE-13. Identidade da Billion e diagnóstico da tentativa
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-13` | Life | in_progress | Sala incorporada e orientação após recusa | `LIFE-12` | Captura do operador, classificação HTTP 402 e inventário do provedor. |
+
+13/12/2026. Limitar à sala da Billion e à tentativa de teste. Preservar encerramento pendente, avisos e limites. Não rearmar, autorizar pagamento ou ativar reunião externa.
+
 ## LIFE-12. Ensaio guiado em vídeo real dentro da Billion
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |

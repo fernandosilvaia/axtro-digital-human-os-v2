@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { readFileSync } from "node:fs";
@@ -117,16 +118,18 @@ test("room uses the existing sign-in limit, fixed redirect, local sign-out and n
 });
 
 test("room checks the signed-in tenant before configuration and never starts media when rendered",async()=>{
-  for(const state of ["missing","anonymous","foreign","member","error","ok","disabled","guided","used","readFail"]) {
-    if (["guided","used","readFail"].includes(state)) env.MARY_GUIDED_LOOKUP_HASH="b".repeat(64);
+  for(const state of ["missing","anonymous","foreign","member","error","ok","disabled","guided","used","readFail","absent","mismatch"]) {
+    if (["guided","used","readFail","absent","mismatch"].includes(state)) env.MARY_GUIDED_LOOKUP_HASH="b".repeat(64);
     else delete env.MARY_GUIDED_LOOKUP_HASH;
+    env.MARY_ABSENT_402_INTENT_HASH=createHash("sha256").update(state==="mismatch"?"other:agent:key":"allowed:agent:key").digest("hex");
+    if(state==="used") delete env.MARY_ABSENT_402_INTENT_HASH;
     const calls=[];
     const jsx=(type,props)=>({type,props});
     const {default:page}=load("app/billion/mary/sala/page.tsx",{
-      "@/lib/paid-effects":{paidEffectIntentKey:()=>"key"},
+      "node:crypto":{createHash}, "@/lib/paid-effects":{paidEffectIntentKey:()=>"key"},
       "@/lib/supabase/service":{createServiceRoleClient:()=>({rpc:()=>({abortSignal:async()=>{
         if(state==="readFail") throw Error("failed");
-        return {data:state==="used"?"guided":null,error:null};
+        return {data:["used","absent","mismatch"].includes(state)?"guided":null,error:null};
       }})})},
       "react/jsx-runtime":{jsx,jsxs:jsx},
       "next/headers":{headers:async()=>new Headers(state==="missing"?{}:{[marker]:"1"})},
@@ -148,9 +151,11 @@ test("room checks the signed-in tenant before configuration and never starts med
     const tree=JSON.stringify(await page());
     const authorized=state==="ok" || state==="disabled" || !!env.MARY_GUIDED_LOOKUP_HASH;
     assert.equal(tree.includes("existing-room"),authorized);
+    assert.equal(tree.includes('"absentCommand":"fixture"'),state==="absent");
+    assert.match(tree,/billion-room/);
     assert.equal(tree.includes('"type":"login"'),state==="anonymous");
     assert.equal(tree.includes('"pilotCommand":"fixture"'),state==="ok" || state==="guided");
-    if(["disabled","used","readFail"].includes(state)) assert.ok(tree.includes('"pilotCommand":null'));
+    if(["disabled","used","readFail","absent","mismatch"].includes(state)) assert.ok(tree.includes('"pilotCommand":null'));
     assert.deepEqual(calls,authorized?["agents","brain","video"]:[]);
     assert.doesNotMatch(tree,/href|meetingToken|https?:\/\//);
   }

@@ -128,9 +128,10 @@ export function callRecoveryKey(tenantId: string, agentId: string, mode: "video"
   return `axtro:call:${encodeURIComponent(tenantId)}:${encodeURIComponent(agentId)}:${mode}`;
 }
 
-export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mode, consent, startAction, stopAction, acceptResult, pilotCommand, reconciledCommand, onSpeech }: {
+export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mode, consent, startAction, stopAction, acceptResult, pilotCommand, reconciledCommand, absentCommand, onSpeech }: {
   pilotCommand?: string | null | undefined;
   reconciledCommand?: string | undefined;
+  absentCommand?: string | undefined;
   onSpeech?: (message: unknown) => void;
   tenantId: string;
   agentId: string;
@@ -237,6 +238,10 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
         && storage.getItem(key) === reconciledCommand) {
         storage.removeItem(key);
       }
+      if (mode === "presentation" && pilotCommand === null && absentCommand
+        && COMMAND_UUID.test(absentCommand) && storage.getItem(key) === absentCommand) {
+        storage.removeItem(key);
+      }
       const commandId = storage.getItem(key);
       if (acceptedStops.get(key) !== commandId) acceptedStops.delete(key);
       if (commandId !== null) {
@@ -283,7 +288,7 @@ export function useCallLifecycle<T extends StartResult>({ tenantId, agentId, mod
       attemptRef.current = null;
       storageRef.current = null;
     };
-  }, [agentId, current, dispose, finishAcceptedStop, key, mode, pilotCommand, reconciledCommand, tenantId]);
+  }, [agentId, current, dispose, finishAcceptedStop, key, mode, pilotCommand, reconciledCommand, absentCommand, tenantId]);
 
   const sendToolResult = useCallback((attempt: Attempt, call: DailyCall, toolCallId: string, output: string, status: string) => {
     if (!currentCall(attempt, call) || !attempt.conversationId || !attempt.presenterSession) return;

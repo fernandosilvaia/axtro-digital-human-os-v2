@@ -80,7 +80,7 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
             width: index === current ? 16 : 6,
             height: 6,
             borderRadius: 3,
-            background: index === current ? "#c4bdff" : "rgba(196,189,255,0.28)",
+            background: index === current ? "var(--slide-dot, #c4bdff)" : "var(--slide-track, rgba(196,189,255,0.28))",
             transition: "width 220ms var(--ease, ease), background 220ms ease",
           }}
         />
@@ -101,19 +101,19 @@ function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
               padding: "16px 14px",
               borderRadius: 12,
               background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(143,123,255,0.22)",
+              border: "1px solid rgba(var(--slide-rgb, 143,123,255),0.22)",
             }}
           >
             <span
               style={{
                 display: "inline-flex", alignItems: "center", justifyContent: "center",
                 width: 24, height: 24, borderRadius: "50%", fontSize: "0.72rem", fontWeight: 600,
-                background: "rgba(143,123,255,0.18)", color: "#c4bdff", marginBottom: 10,
+                background: "rgba(var(--slide-rgb, 143,123,255),0.18)", color: "var(--slide-dot, #c4bdff)", marginBottom: 10,
               }}
             >
               {index + 1}
             </span>
-            <p style={{ margin: 0, fontSize: "0.92rem", lineHeight: 1.4, color: "rgba(233,230,255,0.92)" }}>{bullet}</p>
+            <p style={{ margin: 0, fontSize: "0.92rem", lineHeight: 1.4, color: "var(--slide-copy, rgba(233,230,255,0.92))" }}>{bullet}</p>
           </div>
         ))}
       </div>
@@ -124,9 +124,9 @@ function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 18 }}>
         {slide.bullets.map((bullet) => (
-          <div key={bullet} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 999, background: "rgba(95,212,168,0.1)", border: "1px solid rgba(95,212,168,0.28)" }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5fd4a8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6L9 17l-5-5" /></svg>
-            <span style={{ fontSize: "0.9rem", color: "rgba(233,230,255,0.92)" }}>{bullet}</span>
+          <div key={bullet} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 999, background: "rgba(var(--slide-rgb, 95,212,168),0.1)", border: "1px solid rgba(var(--slide-rgb, 95,212,168),0.28)" }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--slide-dot, #5fd4a8)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6L9 17l-5-5" /></svg>
+            <span style={{ fontSize: "0.9rem", color: "var(--slide-copy, rgba(233,230,255,0.92))" }}>{bullet}</span>
           </div>
         ))}
       </div>
@@ -136,7 +136,7 @@ function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
   if (slide.kind === "investment" && !slide.bullets?.length) {
     return (
       <div style={{ marginTop: 24, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
-        <div style={{ width: 52, height: 52, borderRadius: "50%", background: "rgba(255,195,107,0.12)", border: "1px solid rgba(255,195,107,0.32)", display: "flex", alignItems: "center", justifyContent: "center", color: "#ffc36b" }}>
+        <div style={{ width: 52, height: 52, borderRadius: "50%", background: "rgba(var(--slide-rgb, 255,195,107),0.12)", border: "1px solid rgba(var(--slide-rgb, 255,195,107),0.32)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--slide-dot, #ffc36b)" }}>
           <SlideIcon kind="investment" size={26} />
         </div>
       </div>
@@ -147,7 +147,7 @@ function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
   return (
     <ul style={{ margin: "18px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 10 }}>
       {slide.bullets.map((bullet, index) => (
-        <li key={bullet} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: "1.0rem", color: "rgba(233,230,255,0.92)" }}>
+        <li key={bullet} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: "1.0rem", color: "var(--slide-copy, rgba(233,230,255,0.92))" }}>
           <span
             aria-hidden
             style={{
@@ -165,10 +165,11 @@ function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
   );
 }
 
-export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCommand, reconciledCommand, estimateLanguage = "portuguese" }: {
+export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCommand, reconciledCommand, absentCommand, estimateLanguage = "portuguese" }: {
   guided?: boolean;
   pilotCommand?: string | null | undefined;
   reconciledCommand?: string | undefined;
+  absentCommand?: string | undefined;
   tenantId: string;
   agentId: string;
   agentName: string;
@@ -211,7 +212,7 @@ export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCo
     return true;
   }, [pilotCommand]);
   const { phase, error, muted, stopping, providerStopConfirmed, storageReady, start, end: leave, reset, toggleMute, remoteVideoRef, remoteAudioRef, localVideoRef, coverageEstimate } = useCallLifecycle({
-    tenantId, agentId, mode: "presentation", consent, pilotCommand, reconciledCommand, onSpeech, startAction: startPresentationConversation, stopAction: stopPresentationConversation, acceptResult,
+    tenantId, agentId, mode: "presentation", consent, pilotCommand, reconciledCommand, absentCommand, onSpeech, startAction: startPresentationConversation, stopAction: stopPresentationConversation, acceptResult,
   });
 
   const goTo = useCallback((index: number, resume = false) => {
@@ -241,11 +242,25 @@ export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCo
     </section>;
   }
 
+  if (phase === "idle" && pilotCommand === null) {
+    return <section className="card billion-result" role="status">
+      {absentCommand ? <>
+        <h2>A videochamada não foi iniciada</h2>
+        <p>A Tavus recusou a abertura por uma restrição de cobrança (402). A verificação confirmou que nenhuma sala foi criada para esta tentativa.</p>
+        <p>Não há chamada para encerrar. A equipe precisa conferir o plano e o saldo da Tavus antes de liberar outro teste.</p>
+      </> : <>
+        <h2>Videochamada indisponível</h2>
+        <p>Não há uma nova autorização disponível. Se a chamada estiver aberta em outra aba, encerre por lá.</p>
+      </>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </section>;
+  }
+
   if (phase === "idle" || phase === "starting") {
     const consentMissing = !allConsentConfirmed(consent);
     return (
       <section className="card" style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-        <div style={{ flex: 1, minWidth: 240 }}>
+        <div style={{ flex: 1, minWidth: "min(240px, 100%)" }}>
           <h3 style={{ fontSize: "0.95rem", marginBottom: 4 }}>{pilotCommand !== undefined ? "Mary por vídeo · Piloto privado" : "Apresentação ao vivo 🎬"}</h3>
           <p style={{ color: "var(--text-muted)", fontSize: "0.84rem", margin: 0 }}>
             {pilotCommand === undefined ? agentName + " conduz a reunião com slides na tela. Você navega pelos temas enquanto conversa com a assistente de IA."
@@ -319,7 +334,7 @@ export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCo
   }
 
   const slide = deck?.slides[slideIndex];
-  const accent = slide ? SLIDE_ACCENT[slide.kind] : "#8f7bff";
+  const accent = pilotCommand !== undefined ? "#9ec5ff" : slide ? SLIDE_ACCENT[slide.kind] : "#8f7bff";
 
   return (
     <section className="card" style={{ marginTop: 16, padding: 12 }}>
@@ -351,8 +366,8 @@ export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCo
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
-            background: "linear-gradient(160deg, #0d0e1c 0%, #161230 52%, #201a45 100%)",
-            border: "1px solid rgba(129,120,255,0.25)",
+            background: pilotCommand !== undefined ? "#102b58" : "linear-gradient(160deg, #0d0e1c 0%, #161230 52%, #201a45 100%)",
+            border: "1px solid rgba(var(--slide-rgb, 129,120,255),0.25)",
           }}
         >
           <div
@@ -377,16 +392,16 @@ export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCo
                 >
                   <SlideIcon kind={slide.kind} size={slide.kind === "cover" ? 26 : 18} />
                 </span>
-                <p style={{ margin: 0, fontSize: "0.72rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(196,189,255,0.7)" }}>
+                <p style={{ margin: 0, fontSize: "0.72rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--slide-copy, rgba(196,189,255,0.7))" }}>
                   {deck?.title} · {slideIndex + 1}/{deck?.slides.length}
                 </p>
               </div>
-              <h2 style={{ margin: 0, fontSize: slide.kind === "cover" ? "2.15rem" : "1.55rem", lineHeight: 1.15, color: "#f4f2ff", letterSpacing: "-0.01em" }}>{slide.title}</h2>
-              {slide.subtitle && <p style={{ margin: "12px 0 0", fontSize: "1.02rem", color: "rgba(226,222,255,0.85)" }}>{slide.subtitle}</p>}
+              <h2 style={{ margin: 0, fontSize: slide.kind === "cover" ? "2.15rem" : "1.55rem", lineHeight: 1.15, color: "var(--slide-copy, #f4f2ff)", letterSpacing: "-0.01em" }}>{slide.title}</h2>
+              {slide.subtitle && <p style={{ margin: "12px 0 0", fontSize: "1.02rem", color: "var(--slide-copy, rgba(226,222,255,0.85))" }}>{slide.subtitle}</p>}
               <SlideBody slide={slide} accent={accent} />
               {slide.note && (
-                <p style={{ margin: "18px 0 0", fontSize: "0.78rem", color: "rgba(196,189,255,0.55)", display: "flex", alignItems: "center", gap: 6 }}>
-                  <span aria-hidden style={{ width: 5, height: 5, borderRadius: "50%", background: "rgba(196,189,255,0.55)", flexShrink: 0 }} />
+                <p style={{ margin: "18px 0 0", fontSize: "0.78rem", color: "var(--slide-copy, rgba(196,189,255,0.55))", display: "flex", alignItems: "center", gap: 6 }}>
+                  <span aria-hidden style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--slide-copy, rgba(196,189,255,0.55))", flexShrink: 0 }} />
                   {slide.note}
                 </p>
               )}
@@ -397,15 +412,15 @@ export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCo
               )}
             </div>
           ) : (
-            <p style={{ color: "rgba(226,222,255,0.7)" }}>Preparando os slides…</p>
+            <p style={{ color: "var(--slide-copy, rgba(226,222,255,0.7))" }}>Preparando os slides…</p>
           )}
         </div>
 
-        <div style={{ flex: "0 1 280px", display: "flex", flexDirection: "column", gap: 10, minWidth: 240 }}>
+        <div style={{ flex: "0 1 280px", display: "flex", flexDirection: "column", gap: 10, minWidth: "min(240px, 100%)" }}>
           {simulated ? (
             <div
               role="note"
-              style={{ width: "100%", aspectRatio: "3 / 4", borderRadius: 12, background: "#0c0c1c", border: "1px dashed rgba(129,120,255,0.35)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18, textAlign: "center", color: "var(--text-muted)", fontSize: "0.82rem" }}
+              style={{ width: "100%", aspectRatio: "3 / 4", borderRadius: 12, background: "#0c0c1c", border: "1px dashed rgba(var(--slide-rgb, 129,120,255),0.35)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18, textAlign: "center", color: "var(--text-muted)", fontSize: "0.82rem" }}
             >
               Modo demonstração: sem fornecedor de vídeo. Navegue o deck manualmente para revisar a apresentação de {agentName}.
             </div>
@@ -441,7 +456,7 @@ export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCo
                 {muted ? "Ativar microfone" : "Silenciar"}
               </button>
             )}
-            <button type="button" className="btn" onClick={leave} disabled={stopping} style={{ flex: 1, borderColor: "rgba(255,120,120,0.4)", color: "#ff9d9d" }}>
+            <button type="button" className="btn" onClick={leave} disabled={stopping} style={pilotCommand !== undefined ? { flex: 1 } : { flex: 1, borderColor: "rgba(255,120,120,0.4)", color: "#ff9d9d" }}>
               {stopping ? "Confirmando encerramento…" : "Encerrar"}
             </button>
           </div>

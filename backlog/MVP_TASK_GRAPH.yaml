@@ -33,6 +33,17 @@ milestones:
     name: Scheduled life insurance presentation
     exit_gate: LIFE-09
 tasks:
+  - id: LIFE-13
+    milestone: Life
+    title: Billion room styling and confirmed rejection experience
+    lane: release
+    dependencies: [LIFE-12]
+    objective: Use the Billion identity and avoid offering a new call or remote cleanup for a verified absent pilot room.
+    primary_files: [apps/portal/src/app/billion/mary/sala/, apps/portal/src/app/(app)/agentes/, apps/portal/src/lib/actions/video-conversation.ts, tests/portal/, docs/operations/MARY_VIDEO.md, docs/operations/DECISIONS_LOG.md, PROGRESS.md]
+    acceptance:
+      - Isolate theme, retain disclosure and recovery for uncertain states
+      - Verify the existing permit, release evidence and external meeting gate without creating a call
+    tests: [room, recovery, isolation, release]
   - id: LIFE-12
     milestone: Life
     title: Guided private Tavus video with no external language model

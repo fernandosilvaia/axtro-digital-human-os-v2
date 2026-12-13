@@ -687,7 +687,9 @@ export async function startPresentationConversation(agentId: string, commandId: 
     if (error instanceof VideoProviderError && error.code === "provider_rejected") {
       const reason = error.reason ?? "other";
       const explanation = {
-        access: "A Tavus recusou o acesso da conta.", billing: "A Tavus sinalizou uma restrição de cobrança ou saldo.",
+        access: "A Tavus recusou o acesso da conta.", billing: error.httpStatus === 402
+          ? "A Tavus recusou a abertura por uma restrição de cobrança (402). Confira o plano e o saldo da conta."
+          : "A Tavus sinalizou uma restrição de cobrança ou saldo.",
         concurrency: "A Tavus informou que atingiu o limite de salas simultâneas.",
         rate_limit: "A Tavus limitou o número de pedidos.", language: "A Tavus recusou a configuração de idioma ou voz.",
         configuration: "A Tavus recusou a configuração da sala.", other: "A Tavus recusou a abertura sem indicar um motivo reconhecido.",

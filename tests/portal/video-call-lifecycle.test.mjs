@@ -681,3 +681,22 @@ test("Mary retires only the exact previously reconciled attempt before new conse
     h.unmount();
   }
 });
+
+test("Mary clears only the verified absent, disabled pilot attempt and never starts media", () => {
+  const cached="00000000-1234-4123-8123-0123456789ab";
+  const other="00000000-1234-4123-8123-0123456789ac";
+  const key = recoveryKey(tenantId,"presentation");
+  for (const [pilotCommand,absentCommand,clear] of [[null,cached,true],[null,other,false],[null,undefined,false],[cached,cached,false],[undefined,cached,false]]) {
+    const stored=storage(new Map([[key,cached]]));
+    const h=harness("presentation",{storage:stored,props:{pilotCommand,absentCommand}});
+    assert.equal(stored.getItem(key),clear?null:cached);
+    assert.equal(h.starts.length,0);
+    assert.equal(h.stops.length,0);
+    assert.equal(h.button(/^Iniciar/),undefined);
+    if(clear) {
+      assert.match(h.text(),/402/);
+      assert.equal(h.button(/^Tentar encerrar/),undefined);
+    } else assert.ok(h.button(/^Tentar encerrar/));
+    h.unmount();
+  }
+});

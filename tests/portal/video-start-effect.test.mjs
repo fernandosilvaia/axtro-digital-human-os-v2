@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import ts from 'typescript';
-import { isTrustedTavusConversationUrl, TAVUS_CONVERSATION_ID_PATTERN } from '../../packages/provider-tavus/src/index.ts';
+import { VideoProviderError, isTrustedTavusConversationUrl, TAVUS_CONVERSATION_ID_PATTERN } from '../../packages/provider-tavus/src/index.ts';
 import * as lifeDeck from '../../apps/portal/src/lib/presentation/life-deck.ts';
 import { providerLanguageCodes } from '../../apps/portal/src/lib/video-config.ts';
 import * as pilot from '../../apps/portal/src/lib/closers/mary-pilot.ts';
@@ -15,7 +15,7 @@ function load(options = {}) {
   const requests = [];
   const admissions = [];
   const reservations = [];
-  const provider = {async createConversation(input) {requests.push(input); calls.push('dispatch'); if (options.providerFailure) throw Error('synthetic provider ambiguity'); return {conversationId:'remote-fixture',conversationUrl:'https://tavus.daily.co/fixture',meetingToken:options.ticket};}, async endConversation() {calls.push('compensate'); if(options.compensationFailure) throw Error('synthetic compensation ambiguity');}};
+  const provider = {async createConversation(input) {requests.push(input); calls.push('dispatch'); if(options.rejection) throw options.rejection; if (options.providerFailure) throw Error('synthetic provider ambiguity'); return {conversationId:'remote-fixture',conversationUrl:'https://tavus.daily.co/fixture',meetingToken:options.ticket};}, async endConversation() {calls.push('compensate'); if(options.compensationFailure) throw Error('synthetic compensation ambiguity');}};
   const reservation = options.reservation ?? {outcome:'reserved',reservationId:'reservation-fixture',state:'reserved',customerDeliveryState:'held',providerUrl:null,providerRef:null};
   const mocks = new Map([
     ['@/lib/supabase/service',{createServiceRoleClient:()=>({rpc(name,args){
@@ -38,7 +38,7 @@ function load(options = {}) {
       if(options.invalidModel) throw new Error("model");
     }}],
     ['node:crypto', crypto], ['@/lib/closers/mary-pilot',pilot],
-    ['@axtro/provider-tavus', {verifyPrivateTavusPresenter:async()=>!options.wrongBrain,createTavusVideoConversationPort:()=>provider,VideoProviderError:class extends Error {},isTrustedTavusConversationUrl,TAVUS_CONVERSATION_ID_PATTERN}],
+    ['@axtro/provider-tavus', {verifyPrivateTavusPresenter:async()=>!options.wrongBrain,createTavusVideoConversationPort:()=>provider,VideoProviderError,isTrustedTavusConversationUrl,TAVUS_CONVERSATION_ID_PATTERN}],
     ['@/lib/knowledge',{fakeProvidersEnabled:()=>options.fake === true}],
     ['@/lib/rate-limit',{isRateLimited:()=>false}],['@/lib/video-cap',{VIDEO_CAP_MESSAGE:'capped'}],
     ['@/lib/portal-data',{async fetchTenantOverview(){return {provisioned:true,role:options.role,tenant:{id:'tenant-a',legal_name:'Synthetic'}};}, async fetchAgents(){return [{id:'agent-a',status:options.status,name: options.agentName ?? 'Synthetic Agent'}];}}],
@@ -445,4 +445,15 @@ test("local pilot uses only the scoped guided reservation and refuses readiness 
     assert.equal((await blocked.run("presentation")).effect.remoteEffect,"not_started");
     assert.deepEqual(blocked.requests,[]);
   }
+});
+
+test("Tavus 402 identifies billing and preserves recovery without exposing the response", async()=>{
+  const h=load({...privatePilot,rejection:new VideoProviderError("provider_rejected","sensitive provider details",402,"billing")});
+  const result=await h.run("presentation");
+  assert.match(result.error,/cobrança .*402/);
+  assert.doesNotMatch(result.error,/sensitive|esgotado|zerado/);
+  assert.equal(result.effect.remoteEffect,"possible");
+  assert.equal(result.url,null);
+  assert.ok(h.calls.includes("unknown"));
+  assert.ok(!h.calls.includes("release"));
 });

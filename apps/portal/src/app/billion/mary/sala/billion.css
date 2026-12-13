@@ -1,0 +1,124 @@
+/* Billion CRM, scoped to the embedded room. */
+body:has(main.billion-room) {
+  background: #f7f7f4;
+  color-scheme: light;
+}
+main.billion-room {
+  --text: #182133;
+  --text-muted: #49576b;
+  --text-faint: #55647a;
+  --accent: #1e4fb8;
+  --accent-strong: #17408f;
+  --accent-on-fill: var(--accent);
+  --accent-on-fill-strong: var(--accent-strong);
+  --accent-soft: #eef4ff;
+  --border: #dce2eb;
+  --slide-rgb: 158,197,255;
+  --slide-copy: #edf4ff;
+  --slide-dot: #fff;
+  --slide-track: #7394c8;
+  color: var(--text);
+  background: #f7f7f4;
+  width: 100%;
+  padding: clamp(16px, 4vw, 48px);
+  min-height: 100dvh;
+  font: 400 1rem/1.55 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+main.billion-room > * { max-width: 900px; margin-inline: auto; }
+main.billion-room .billion-brand {
+  font-size: .82rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+main.billion-room .billion-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+main.billion-room h1, main.billion-room .auth-card h1 {
+  color: var(--text);
+  font: 650 clamp(1.5rem,4vw,2.1rem)/1.22 system-ui, sans-serif;
+  letter-spacing: -.03em;
+  margin: 6px 0 0;
+}
+main.billion-room h1 span {
+  font: 500 1rem/1.4 system-ui, sans-serif;
+  display: inline-block;
+  color: var(--text-muted);
+  letter-spacing: normal;
+  margin-left: .35rem;
+}
+main.billion-room .billion-tag {
+  background: var(--accent-soft);
+  border: 1px solid #d3e1fc;
+  color: var(--accent-strong);
+  padding: 6px 12px;
+  border-radius: 30px;
+  font-size: .83rem;
+  font-weight: 600;
+}
+main.billion-room .card, main.billion-room.auth-shell .auth-card {
+  color: var(--text);
+  background: white;
+  box-shadow: 0 3px 10px #102b5806;
+  border: 1px solid var(--border);
+  padding: clamp(16px,3vw,32px);
+  border-radius: 16px;
+}
+main.billion-room.auth-shell .auth-card { width: min(100%,460px); }
+main.billion-room .billion-result h2 { font-size: 1.24rem; margin: 0; }
+main.billion-room :is(.billion-result p,.subtitle,.auth-switch), main.billion-room > p {
+  color: var(--text-muted);
+  margin-block: 12px 0;
+  max-width: 72ch;
+}
+main.billion-room .auth-card .subtitle { margin-bottom: 22px; }
+main.billion-room .field label { color: var(--text); }
+main.billion-room .field input {
+  color: var(--text);
+  background: #fafaf7;
+  border: 1px solid #8591a2;
+  border-radius: 9px;
+  font-size: 1rem;
+  min-height: 44px;
+}
+main.billion-room input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; flex-shrink: 0; }
+main.billion-room :is(.btn,.submit-button) {
+  min-height: 44px;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #cbd4e1;
+  box-shadow: none;
+  color: var(--accent-strong);
+  white-space: normal;
+}
+main.billion-room .btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent-strong); }
+main.billion-room :is(.btn-primary,.submit-button,.btn[aria-pressed=true]) {
+  background: var(--accent);
+  color: white;
+  border: 1px solid var(--accent);
+  box-shadow: none;
+}
+main.billion-room :is(.btn-primary,.submit-button):hover:not(:disabled) {
+  background: var(--accent-strong);
+  color: white;
+  box-shadow: none;
+}
+main.billion-room :is(button,input):focus-visible, main.billion-room .field input:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-color: var(--accent);
+  box-shadow: none;
+}
+main.billion-room .form-error {
+  background: var(--accent-soft);
+  color: #163567;
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  font-size: .94rem;
+}

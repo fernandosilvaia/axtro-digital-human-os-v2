@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { paidEffectIntentKey } from "@/lib/paid-effects";
 import { createServiceRoleClient } from "@/lib/supabase/service";
 import { headers } from "next/headers";
@@ -17,12 +18,13 @@ export const dynamic = "force-dynamic";
 
 export default async function MaryRoom() {
   if ((await headers()).get(MARY_FRAME_HEADER) !== "1") {
-    return <main role="alert">Não foi possível verificar esta sala. Reabra o teste dentro da Billion.</main>;
+    return <main className="billion-room" role="alert">Não foi possível verificar esta sala. Reabra o teste dentro da Billion.</main>;
   }
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user) {
-    return <main className="auth-shell"><div className="auth-card">
+    return <main className="billion-room auth-shell"><div className="auth-card">
+      <div className="billion-brand">Billion Insurance Group</div>
       <h1>Entrar na sala da Mary</h1>
       <p className="subtitle">Use a conta de administrador da Axtro autorizada para este teste. Entrar não inicia a chamada.</p>
       <LoginForm />
@@ -36,7 +38,8 @@ export default async function MaryRoom() {
   const tenantId = overview?.tenant?.id;
   const agentId = process.env.MARY_PILOT_AGENT_ID;
   if (error || !overview || !tenantId || !agentId || !calendarAdmin(overview, process.env.MARY_PILOT_TENANT_ID)) {
-    return <main className="auth-shell"><div className="auth-card">
+    return <main className="billion-room auth-shell"><div className="auth-card">
+      <div className="billion-brand">Billion Insurance Group</div>
       <h1>Sala privada</h1>
       <p className="subtitle">Não foi possível confirmar o acesso de administrador da conta Axtro autorizada para este teste.</p>
       <RoomSignOut />
@@ -52,25 +55,37 @@ export default async function MaryRoom() {
     personaId: video.personaId, replicaId: video.replicaId, vertical: video.closerVertical, language: video.language,
   }, process.env);
   let recovery = false;
+  let absentCommand: string | undefined;
   const guided = process.env.MARY_GUIDED_LOOKUP_HASH !== undefined;
   if (guided && pilot?.command) {
     try {
+      const intent = paidEffectIntentKey(pilot.command,"tavus:presentation");
       const {data,error} = await createServiceRoleClient().rpc("portal_mary_used_mode_service", {
-        p_tenant_id:tenantId,p_agent_id:agentId,p_idempotency_key:paidEffectIntentKey(pilot.command,"tavus:presentation"),
+        p_tenant_id:tenantId,p_agent_id:agentId,p_idempotency_key:intent,
       }).abortSignal(AbortSignal.timeout(1200));
       recovery = error !== null || data !== null;
+      // The operator pins this digest only after verifying the absence receipt.
+      // A used permit by itself says nothing about a live room.
+      if (error === null && data === "guided" && process.env.MARY_ABSENT_402_INTENT_HASH ===
+          createHash("sha256").update([tenantId,agentId,intent].join(":")).digest("hex")) {
+        absentCommand = pilot.command;
+      }
     } catch { recovery = true; }
   }
-  return <main style={{ width: "min(1080px, 94%)", margin: "20px auto" }}>
-    <header>
-      <strong style={{ color: "var(--text-muted)" }}>Billion Insurance Group · Teste interno</strong>
-      <h1 style={{ fontSize: "clamp(24px, 4vw, 36px)", margin: "8px 0" }}>Mary · Assistente de IA</h1>
-      {recovery && <p role="status">A entrada está indisponível. Se houver uma chamada pendente nesta aba, use o controle de encerramento abaixo.</p>}
-      {guided ? <p>Teste guiado com vídeo ao vivo. Experimente dizer “Quero entender o Term Life” ou “Compare os dois”. A Mary usa um roteiro em português e não interpreta gestos neste teste.</p> : <p>Com sua autorização, a Mary pode usar gestos e mudanças de postura para ajustar o ritmo e oferecer pausas. Um gesto não indica interesse em comprar. Você pode pedir para parar a análise durante a conversa.</p>}
+  return <main className="billion-room">
+    <header className="billion-heading">
+      <div>
+        <div className="billion-brand">Billion Insurance Group</div>
+        <h1>Mary <span>Assistente de IA</span></h1>
+      </div>
+      <span className="billion-tag">Teste interno · Até 2 min</span>
     </header>
+    {!recovery && (guided
+      ? <p>Peça à Mary para comparar Term Life e IUL. Neste teste, ela segue um roteiro em português e não interpreta gestos.</p>
+      : <p>Com sua autorização, a Mary pode usar gestos e mudanças de postura para ajustar o ritmo e oferecer pausas. Um gesto não indica interesse em comprar. Você pode pedir para parar a análise durante a conversa.</p>)}
     <PresentationRoom tenantId={tenantId} agentId={agentId} agentName="Mary"
       guided={guided} pilotCommand={!recovery && brain.configured && brain.enabled && video.configured ? pilot?.command ?? null : null}
-      reconciledCommand={pilot?.reconciledCommand} />
+      absentCommand={absentCommand} reconciledCommand={pilot?.reconciledCommand} />
     <RoomSignOut tenantId={tenantId} agentId={agentId} />
   </main>;
 }

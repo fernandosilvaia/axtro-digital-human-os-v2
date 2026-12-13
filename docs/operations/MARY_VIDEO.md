@@ -2,6 +2,12 @@
 
 Atualização de 13/12/2026. [Decisão de arquitetura](../adr/ADR-052-mary-life-appointments.md) e [auditoria anterior](AUDITORIA_CLOSER_2026-12-12.md).
 
+## Situação do teste de 13/12/2026
+
+A tentativa de reposição foi recusada pela Tavus às 16h53 de Nova York com HTTP 402. A consulta autenticada das 41 salas não encontrou conversa da Mary ou da janela da tentativa. A reserva de vídeo recebeu um recibo de ausência, sem referência de sala nem evento de custo local. A permissão permanece consumida. Conferir o plano, o saldo e o custo no fornecedor antes de avaliar outro teste. Reuniões externas continuam desativadas.
+
+O atestado operacional MARY_ABSENT_402_INTENT_HASH contém o SHA-256 da conta, agente e chave da intenção separados por dois pontos. Configurar somente depois de verificar o recibo de ausência por recusa 402 e a revogação da capacidade de webhook. O servidor exige também permissão guiada consumida. A limpeza local exige correspondência exata do comando e abertura bloqueada. Um erro de consulta ou uma chave diferente mantém a recuperação. Atestado sem efeito sobre faturamento, admissão ou direitos de acesso.
+
 ## Teste guiado na Billion
 
 O acesso é pela [sala da Mary](https://billioncrm.com/app/closer-video/mary). Entre com o administrador autorizado no CRM e na sala privada da Axtro. Abrir a página não consome a chamada. Leia os avisos e use somente um cenário fictício. Ao entrar, peça para comparar Term Life e IUL. Encerre no controle da própria sala. A tentativa dura no máximo dois minutos e não se renova ao recarregar.
@@ -124,7 +130,7 @@ Conservar a identidade configurada ao desligar a entrada. A ação de encerrar e
 
 A [Sala da Mary](https://billioncrm.com/app/closer-video/mary) está publicada no CRM para o proprietário ou administrador de plataforma da equipe interna, fora dos modos de demonstração e suporte. A prévia local só usa câmera e microfone após o clique. Em 13/12, o Chrome autenticado confirmou que **Verificar novamente** mantém a página na Billion. A resposta de produção foi `published=false`. A prévia não comprova disponibilidade da Mary.
 
-A versão do portal com a rota `/billion/mary/sala` aguarda publicação. Somente essa sala permite incorporação pela Billion. Login administrativo e encerramento usam sessão particionada do portal, separada do CRM. A entrada em vídeo requer as cinco confirmações e um clique do titular. Duração máxima de 120 segundos. O CRM não recebe credenciais, dados do cliente ou autorização da chamada. Conferir os [limites da percepção](MARY_CONVERSA.md) antes do teste.
+A rota `/billion/mary/sala` foi publicada em 13/12. Somente essa sala permite incorporação pela Billion. Login administrativo e encerramento usam sessão particionada do portal, separada do CRM. A entrada em vídeo requer as cinco confirmações e um clique do titular. Duração máxima de 120 segundos. O CRM não recebe credenciais, dados do cliente ou autorização da chamada. Conferir os [limites da percepção](MARY_CONVERSA.md) antes do teste.
 
 Depois de uma recusa, a equipe precisa conferir todas as salas na Tavus, correlacionar o horário e a referência, verificar a ausência de custo e obter o recibo de reconciliação antes de considerar outra autorização. A 0084 admite somente uma substituição. O operador vincula a reserva anterior com ausência confirmada a uma chave nova, preserva a validade e indica o comando reconciliado em `MARY_PILOT_RECONCILED_COMMAND_ID`. O encerramento de outra tentativa permanece protegido. A tela exibe uma categoria de erro sem repassar a resposta da Tavus. A causa da primeira recusa não pôde ser recuperada.
 
