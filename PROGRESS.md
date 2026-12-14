@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## Revisão de `LIFE-14` em 14/12/2026
+
+Preparar perfil de conferência e apresentação em modo bloqueado, verificar dados do provedor, fluxo da agenda e encerramento simulado. Sem criação de conversa, envio de convite ou alteração da autorização.
+
+Resultado parcial. CRM `0be0a8e1e`, função `mary_meet_tick` v2 publicada e conferida, requisição sem autenticação recusada com 403. Seção do Meet visível no navegador. Passaram 21 testes da função, 7 de interface e 3 do exportador. Perfil dedicado e PDF de nove páginas verificados na Tavus. A tentativa de configurar conferência retornou 400 por plano inelegível. Estado `prepared`, agendador desligado, sem fila ou aprovação. Faltam plano elegível, identidade de conferência, credencial exclusiva na função e autorização para verificar admissão, mídia, slides e saída em reunião real. Ver [operação](docs/operations/MARY_VIDEO.md).
+
 ## `LIFE-21`. Mary com voz e conversa nativas na Tavus
 
 Acompanhamento de 14/12/2026 às 00h36 de Nova York. A tentativa foi recusada por cobrança com HTTP 402. Corrigir a recuperação após comprovação da ausência da sala e separar os tempos do servidor. Manter o piloto bloqueado, sem nova autorização, cobrança ou abertura. Escopo da sala, ação de vídeo, testes e evidência de LIFE-21.

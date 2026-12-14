@@ -260,3 +260,7 @@
 ## D-V2-227. Recusa de abertura da Mary
 
 14/12/2026. Usar o mesmo padrão de comprovação da sala guiada para o piloto nativo com um atestado separado por intenção. A autenticação e a leitura de autorização usada continuam obrigatórias. A remoção do atestado restaura a recuperação conservadora. Nenhuma alteração em consentimentos, configuração de voz, modelo ou permissão para cobrar. O tempo de resposta da API de criação da sala é independente do tempo do primeiro áudio.
+
+## D-V2-228. Preparação de Meet com despacho bloqueado
+
+14/12/2026. Manter a separação da ADR-058. Restringir a identidade de conferência a um destinatário impossível de convite, usar o perfil de voz e modelo da Mary para três idiomas, validar a apresentação antes da ativação. O preparo da conta ocorre fora do CRM. Não copiar credenciais do portal para a função. Manter o cron inativo e sem aprovação de reunião.
