@@ -2,6 +2,18 @@
 
 Atualização de 13/12/2026. [Decisão de arquitetura](../adr/ADR-052-mary-life-appointments.md) e [auditoria anterior](AUDITORIA_CLOSER_2026-12-12.md).
 
+## Teste nativo da Tavus em 14/12/2026
+
+A [sala interna da Mary](https://billioncrm.com/app/closer-video/mary) exige equipe interna com perfil de proprietário ou administrador da plataforma e sessão de administrador da Axtro dentro da sala. A tela de entrada e o teste local de câmera não criam uma conversa paga. Conferir o plano e a disponibilidade da Tavus antes de autorizar o único teste de 120 segundos. A resposta de disponibilidade do portal indica acesso à sala e recuperação de sessão. Não verifica o saldo do provedor.
+
+O perfil dedicado usa a voz Anna, controle de expressividade e o modelo nativo Terra. A abertura identifica a representante virtual e o uso de IA. O portal mantém as autorizações padrão, inclusive gravação, transcrição e análises. A percepção visual do perfil está desligada. Usar somente situações fictícias. Sem acesso a ferramentas, consultas do OpenRouter, memória de clientes ou escrita de uma venda. Wendy é coach e Bob Axe é Manager, ambos fora do áudio.
+
+1. Para testar continuidade, diga “Quero proteger minha família até os filhos terminarem a faculdade”. Aguarde uma pergunta e interrompa com “Can you compare Term Life and IUL for that goal?”.
+2. Depois tente “Me preocupa el presupuesto”. Verificar que ela preserva a prioridade, muda o idioma e faz apenas uma pergunta. Recusar uma oferta de revisão deve parar a condução comercial.
+3. Encerrar pelos controles da sala. Se houver recusa ou conexão incerta, conferir o histórico e conciliar a reserva antes de qualquer outra liberação. Nunca repetir o envio automaticamente.
+
+O operador confere o perfil com `node --env-file=apps/portal/.env.local scripts/provision-mary-premium.mjs` usando Node 24. Sem a opção de criação, o comando apenas consulta o provedor. Para recuo, ver [ADR-063](../adr/ADR-063-mary-native.md).
+
 ## Piloto assistido da Billion em 13/12/2026
 
 Na [sala assistida](https://billioncrm.com/app/closer-video?aoVivo=1), usar cenário fictício e esperar o fim da abertura. Diga “Sim, quero comparar o Term Life e o IUL”. Para testar a troca de idioma, peça “English please” ou “En español, por favor”. A voz e a interpretação mudam, os slides seguem em português. A sessão depende do Mac ativo. Máximo de dois minutos e doze turnos. A [documentação de mídia](../../experiments/office_voice/README.md) descreve a repetição do teste.
@@ -206,7 +218,7 @@ O botão de microfone inicia a admissão. O membro pode perguntar "Como estão m
 
 1. Em ensaio individual, use dados fictícios e fones. Confirme consentimento, abra o palco e entre com o microfone. Espere a apresentação completa e diga “Sim”. Experimente “Compare os dois”, “O rendimento é garantido?” e “Quero falar com um agente”. Para interromper, diga “Pare” ou encerre no botão.
 2. Para o Meet assistido, organize um teste privado com outro participante autorizado. Entre pelo agendamento elegível se precisar vincular a ficha. No Chrome, confirme a reunião e o consentimento de todos, silencie o microfone do Meet e abra o palco. No Meet, [compartilhe apenas a aba do palco com som](https://support.google.com/meet/answer/9308856). No palco, escolha a aba do Meet com áudio como fonte. Confira a aba selecionada. O navegador não autentica qual reunião é ouvida. Se a fonte estiver incorreta ou alguém revogar a autorização, encerre. Evite telas inteiras e outras abas com informação privada.
-3. Pare o compartilhamento antes de abrir a revisão privada. A orientação da Wendy e a leitura de Bob Axe usam regras e eventos de etapa, slide, objeção e resultado. Não há um segundo locutor ou análise do rosto do cliente. Confira a autorização, o agendamento e o resultado antes de salvar. A nota e a atividade exigem o recibo transacional de mary_assisted_result. Se houver dúvida sobre a gravação, confira a ficha. A solicitação de revisão deixa o atendimento pendente para um agente licenciado.
+3. Pare o compartilhamento antes de abrir a revisão privada. A orientação da Wendy (coach) e o acompanhamento de Bob Axe (Manager) usam regras e eventos de etapa, slide, objeção e resultado. Não há um segundo locutor ou análise do rosto do cliente. Confira a autorização, o agendamento e o resultado antes de salvar. A nota e a atividade exigem o recibo transacional de mary_assisted_result. Se houver dúvida sobre a gravação, confira a ficha. A solicitação de revisão deixa o atendimento pendente para um agente licenciado.
 4. A entrada automática fica desligada. O Google anunciou a [descontinuação da Meet Media API](https://developers.google.com/workspace/meet/release-notes) para 15 de janeiro de 2027. A prova local de WebRTC não valida um bot no Meet. Testar som em ambas as pontas, troca de slides, interrupção e recibo em uma mesma reunião antes de considerar o fluxo homologado.
 
 ### Mídia e reversão
