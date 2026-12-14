@@ -1,5 +1,17 @@
 # Progresso de implementação
 
+## LIFE-18. Sala da coach no Office
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-18` | Life | done | Sala LiveKit e transcrição local | `LIFE-17` | Gate inicial aprovado. |
+
+Início em 13/12/2026. Limitar à sala de coaching no CRM, integração experimental e testes. Encerrar com evidência de mídia local, isolamento e estado real dos serviços. Sem gravação de usuário ou uso de créditos.
+
+Fechamento do experimento em 13/12/2026. CRM db3857a82 promovido na Vercel com SHA, rota do Office e amostra verificados. Chrome autenticado chegou à sala da Wendy. API de disponibilidade devolveu falso. Interface publicada com texto e amostra. Sem host de mídia provisionado, DNS para os dois serviços, chamada real de produção ou avatar fotorrealista.
+
+Passaram 24.379 testes do CRM, lint focado, build e quatro cenários Playwright desktop e móvel. A instalação remota reportou quatro alertas baixos e seis moderados no conjunto de dependências do CRM. No Axtro passaram lint, tipos, build, 2.567 testes Node, 85 Python com dois opcionais pulados, nove verificações, exemplos do contrato privado e 26 testes adicionais do piloto. WebRTC de loopback comprovado com dois clientes Python e depois Chromium usando a classe do Office, entrada sintética, Pipecat, Whisper e Kokoro reais e resposta CRM simulada. Na última reprodução, 785 ms de reconhecimento e 1.031 ms até a primeira síntese após o recibo fictício. Sem crédito de provedor. Não mede latência de conversa de produção.
+
 ## LIFE-17. Apresentação local e coach do escritório
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |

@@ -1,0 +1,26 @@
+[Unit]
+Description=Billion Office coaching gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=office-room
+Group=office-room
+WorkingDirectory=/opt/office-room
+EnvironmentFile=/etc/office-room/service.env
+Environment=HF_HUB_OFFLINE=1
+Environment=HF_HUB_DISABLE_TELEMETRY=1
+Environment=HF_HOME=/opt/office-room/models/huggingface
+Environment=KOKORO_DIR=/opt/office-room/models/kokoro
+ExecStart=/opt/office-room/.venv/bin/python -B gateway.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

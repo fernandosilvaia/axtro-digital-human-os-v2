@@ -1,0 +1,1 @@
+{"valid":{"url":"wss://rtc.billioncrm.com","token":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","expiresIn":120},"invalid":{"url":"wss://other.invalid","token":"short","expiresIn":999}}

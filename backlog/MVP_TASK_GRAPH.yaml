@@ -33,6 +33,17 @@ milestones:
     name: Scheduled life insurance presentation
     exit_gate: LIFE-09
 tasks:
+  - id: LIFE-18
+    milestone: Life
+    title: Independent Office coach room
+    lane: release
+    dependencies: [LIFE-17]
+    objective: Real time LiveKit media with Pipecat and local Whisper inside the CRM Office.
+    primary_files: [experiments/office_voice/, docs/operations/MARY_VIDEO.md, docs/operations/DECISIONS_LOG.md, docs/adr/ADR-060-office-room.md, PROGRESS.md]
+    acceptance:
+      - Authenticate Office members, isolate sessions and interrupt speech on barge in
+      - Exercise audio and video with local fixtures without billing
+    tests: [office, isolation, media]
   - id: LIFE-17
     milestone: Life
     title: Independent presentation and Office coaching

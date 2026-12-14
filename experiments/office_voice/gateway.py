@@ -1,0 +1,132 @@
+"""Run one admission process behind the private TLS gateway for this pilot."""
+import asyncio
+import hmac
+import logging
+import os
+import time
+
+from aiohttp import ClientSession, ClientTimeout, DummyCookieJar, web
+from livekit import api
+
+from crm import Coach, _uuid
+from room import LIMIT, Room
+from speech import load_model
+from voice import Voice
+
+URL = "wss://rtc.billioncrm.com"
+CRM = "https://yvoyqcxvzqqenvbmojur.supabase.co"
+log = logging.getLogger("office")
+
+
+class Gateway:
+    def __init__(self, model, key, secret, password, anon, account, agent, voice):
+        self.voice = voice
+        self.pilot = _uuid(account), _uuid(agent)
+        if any(len(s.strip()) < n for s, n in [(key, 6), (secret, 32), (password, 32), (anon, 16)]):
+            raise ValueError("Missing server configuration")
+        self.model, self.key, self.secret = model, key, secret
+        self.password, self.anon = password, anon
+        self.active = {}
+        self.cooldown = {}
+        self.slots = asyncio.Semaphore(4)
+
+    async def lifecycle(self, app):
+        async with ClientSession(timeout=ClientTimeout(total=18), cookie_jar=DummyCookieJar()) as client:
+            self.client = client
+            self.service = api.LiveKitAPI(URL, self.key, self.secret, timeout=ClientTimeout(total=5))
+            try:
+                yield
+            finally:
+                tasks = list(self.active.values())
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+                await self.service.aclose()
+                self.voice.close()
+
+    async def handle(self, request):
+        if not hmac.compare_digest(request.headers.get("X-Office-Key", "").encode(), self.password.encode()):
+            raise web.HTTPForbidden()
+        if request.method == "GET":
+            try:
+                async with asyncio.timeout(2):
+                    await self.service.room.list_rooms(api.ListRoomsRequest(names=["office-health"]))
+            except Exception:
+                raise web.HTTPServiceUnavailable() from None
+            return web.Response(status=204, headers={"Cache-Control": "no-store"})
+        header = request.headers.get("Authorization", "")
+        if not header.startswith("Bearer ") or not 40 < len(header) <= 6000:
+            raise web.HTTPUnauthorized()
+        if self.slots.locked():
+            raise web.HTTPTooManyRequests()
+        async with self.slots:
+            try:
+                coach = Coach(self.client, CRM, self.anon, header[7:], *self.pilot)
+                async with asyncio.timeout(8):
+                    actor = await coach.authorize()
+                now = time.monotonic()
+                self.cooldown = {k: t for k, t in self.cooldown.items() if t > now}
+                if actor in self.active or actor in self.cooldown or len(self.active) >= 2:
+                    raise web.HTTPTooManyRequests()
+                self.cooldown[actor] = now + 30
+                ready = asyncio.get_running_loop().create_future()
+                self.active[actor] = asyncio.create_task(self.run(actor, coach, ready))
+                async with asyncio.timeout(10):
+                    token = await ready
+                return web.json_response({"url": URL, "token": token, "expiresIn": LIMIT},
+                                         headers={"Cache-Control": "private, no-store"})
+            except web.HTTPException:
+                raise
+            except PermissionError:
+                raise web.HTTPForbidden() from None
+            except Exception:
+                raise web.HTTPServiceUnavailable() from None
+
+    async def run(self, actor, coach, ready):
+        room = None
+        started = time.monotonic()
+        try:
+            room = Room(URL, self.key, self.secret, coach, self.model, self.voice)
+            async with asyncio.timeout(10):
+                token = await room.open(self.service)
+            if ready.done():
+                return
+            ready.set_result(token)
+            async with asyncio.timeout(LIMIT):
+                await asyncio.wait_for(room.joined.wait(), 25)
+                while not room.stop.is_set():
+                    try:
+                        await asyncio.wait_for(room.stop.wait(), 10)
+                    except TimeoutError:
+                        if await coach.authorize() != actor:
+                            return
+        except Exception as exc:
+            log.warning("session terminated %s", type(exc).__name__)
+        finally:
+            if not ready.done():
+                ready.set_exception(RuntimeError("unavailable"))
+            try:
+                if room:
+                    await room.close(self.service)
+                    log.info("session=%s total_s=%.2f spoken_s=%.2f turns=%d", room.name,
+                             time.monotonic() - started, room.sent / 24000, room.turns)
+            except Exception:
+                log.error("room cleanup requires reconciliation")
+            finally:
+                self.active.pop(actor, None)
+
+    def app(self):
+        app = web.Application(client_max_size=1024)
+        app.cleanup_ctx.append(self.lifecycle)
+        app.router.add_get("/v1/office/room", self.handle, allow_head=False)
+        app.router.add_post("/v1/office/room", self.handle)
+        return app
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.ERROR)
+    log.setLevel(logging.INFO)
+    logging.getLogger("livekit").setLevel(logging.CRITICAL)
+    gateway = Gateway(load_model(), *(os.environ[name] for name in (
+        "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "OFFICE_GATEWAY_KEY", "SUPABASE_ANON_KEY", "OFFICE_ACCOUNT_ID", "OFFICE_COACH_ID")), voice=Voice(os.environ["KOKORO_DIR"]))
+    web.run_app(gateway.app(), host="127.0.0.1", port=17890, access_log=None)

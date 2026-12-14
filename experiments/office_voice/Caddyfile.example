@@ -1,0 +1,10 @@
+# Use only on a server with verified ownership of both hosts.
+coach.billioncrm.com {
+    handle /v1/office/room {
+        reverse_proxy 127.0.0.1:17890
+    }
+    respond 404
+}
+rtc.billioncrm.com {
+    reverse_proxy 127.0.0.1:7880
+}
