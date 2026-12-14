@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "family", "mortgage", "income", "duration", "term", "renewal", "iul",
+    "compare", "risk", "price", "sustainable", "coverage", "time", "partner",
+    "trust", "illustration", "purpose", "clarify"
+  ],
+  "examples": ["family", "compare"]
+}

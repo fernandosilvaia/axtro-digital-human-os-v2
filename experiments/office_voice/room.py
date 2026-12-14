@@ -134,11 +134,24 @@ class Room:
 
     async def paint(self):
         prev = frame = None
+        motion = isinstance(self.coach, Mary)
+        since = time.monotonic()
         while not self.stop.is_set():
             if self.presenter:
-                if self.state != "speaking":
+                if self.state == "listening" and motion:
+                    actor, generation = self.presenter, self.generation
+                    try:
+                        frame = await actor.rest(int((time.monotonic() - since)*25))
+                    except Exception:
+                        motion = False
+                        log.warning("mary still portrait while listening")
+                        continue
+                    if (actor is self.presenter and self.state == "listening"
+                            and generation == self.generation and not self.stop.is_set()):
+                        self.video.capture_frame(frame)
+                elif self.state != "speaking":
                     self.video.capture_frame(self.presenter.idle)
-                await asyncio.sleep(.12)
+                await asyncio.sleep(.04 if motion else .12)
                 continue
             current = self.state, self.caption, self.camera
             if current != prev:
@@ -216,7 +229,13 @@ class Room:
         check()
         await self.status("thinking")
         opening = chunk is None and isinstance(self.coach, Mary)
-        text = self.coach.greeting if opening else await transcribe(self.model, chunk)
+        if opening:
+            text = self.coach.greeting
+        elif isinstance(self.coach, Mary):
+            # Keep one language until a spoken switch, avoiding code-switches on product names.
+            text = await transcribe(self.model, chunk, self.coach.flow.lang)
+        else:
+            text = await transcribe(self.model, chunk)
         check()
         recognized = time.monotonic()
         if not text.strip():
@@ -254,11 +273,21 @@ class Room:
         step = RATE // 50 * 2
         async def prepare(line):
             check()
-            pcm = await self.voice.speak(line, self.voice_id) if hasattr(self, "voice_id") else await self.voice.speak(line)
+            if isinstance(self.coach, Mary) and hasattr(self, "voice_id"):
+                pcm = await self.voice.speak(line, "mary", self.coach.flow.lang)
+            elif hasattr(self, "voice_id"):
+                pcm = await self.voice.speak(line, self.voice_id)
+            else:
+                pcm = await self.voice.speak(line)
             check()
             return pcm
 
         lines = list(phrases(answer))
+        if isinstance(self.coach, Mary) and self.coach.flow.goal:
+            from consultation import BRIDGES, LANG
+            lead = BRIDGES[self.coach.flow.goal][LANG.index(self.coach.flow.lang)]
+            if answer.startswith(lead + " "):
+                lines = [lead, *phrases(answer[len(lead):])]
         upcoming = None
         try:
             for pos, line in enumerate(lines):
@@ -285,7 +314,7 @@ class Room:
                 self.line_id += 1
                 for i in range(0, len(pcm), step):
                     check()
-                    if (presenter and self.presenter is presenter and i % (step*4) == 0
+                    if (presenter and self.presenter is presenter and i % (step*2 if isinstance(self.coach, Mary) else step*4) == 0
                             and (self.rendering is None or self.rendering.done())):
                         self.rendering = self.spawn(self.render(generation, self.line_id, plan, i//(step*2)))
                     part = pcm[i:i+step]

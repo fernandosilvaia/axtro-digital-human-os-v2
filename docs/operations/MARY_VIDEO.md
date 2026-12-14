@@ -2,7 +2,16 @@
 
 Atualização de 13/12/2026. [Decisão de arquitetura](../adr/ADR-052-mary-life-appointments.md) e [auditoria anterior](AUDITORIA_CLOSER_2026-12-12.md).
 
-## Situação do teste de 13/12/2026
+## Piloto assistido da Billion em 13/12/2026
+
+Na [sala assistida](https://billioncrm.com/app/closer-video?aoVivo=1), usar cenário fictício e esperar o fim da abertura. Diga “Sim, quero comparar o Term Life e o IUL”. Para testar a troca de idioma, peça “English please” ou “En español, por favor”. A voz e a interpretação mudam, os slides seguem em português. A sessão depende do Mac ativo. Máximo de dois minutos e doze turnos. A [documentação de mídia](../../experiments/office_voice/README.md) descreve a repetição do teste.
+
+O modelo escolhe entre assuntos permitidos e a Mary usa falas fixas. O piloto não oferece conversa aberta irrestrita, cotação personalizada, emissão ou entrada independente em reunião externa. Usar o [guia do Texas Department of Insurance](https://www.tdi.texas.gov/pubs/consumer/cb018.html) para revisar as distinções gerais entre proteção temporária e universal. Condições específicas dependem da apólice e da revisão profissional.
+
+## Sala separada da Tavus em 13/12/2026
+
+No fim do dia, consulta de leitura confirmou a réplica concluída, a persona com idioma único e cérebro externo e o painel com pagamento recusado e capacidade de transmissão zero. A conta requer regularização antes de uma nova tentativa. Revalidar configuração de geração, permissão de uma chamada e perfil multilíngue separadamente. Não aplicar alterações à persona institucional.
+
 
 A tentativa de reposição foi recusada pela Tavus às 16h53 de Nova York com HTTP 402. A consulta autenticada das 41 salas não encontrou conversa da Mary ou da janela da tentativa. A reserva de vídeo recebeu um recibo de ausência, sem referência de sala nem evento de custo local. A permissão permanece consumida. Conferir o plano, o saldo e o custo no fornecedor antes de avaliar outro teste. Reuniões externas continuam desativadas.
 

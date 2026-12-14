@@ -2,6 +2,12 @@
 
 ## LIFE-20. Mary em chamada e equipe do Office
 
+Revisão de qualidade em 13/12/2026. Acompanhar a primeira conversa interna com fala do participante. Medir latência e investigar repetição da abertura, ritmo da voz e movimento do avatar. Encerrar após testes de mídia sintética, proteção do consentimento e conferência da sala.
+
+Resultado da revisão D-V2-225. O participante testou a versão anterior por 33,81 s com um turno. Os 18,52 s de voz são compatíveis com a repetição da abertura de 9,26 s. Transcrição de 765 ms e primeiro áudio subsequente em mais 1469 ms. Nenhum conteúdo da fala foi recuperado. A revisão interpreta assuntos em português, inglês e espanhol, trata autorização com pergunta, mantém o objetivo da conversa e prepara apenas falas fixas. Teste de onze enunciados de voz sintética nos três idiomas com troca verbal. A detecção automática errou o idioma de uma pergunta e foi substituída pelo idioma atual. Ensaio isolado no Chromium com LiveKit local, modelo Qwen, áudio, vídeo de 960 px, quadros de escuta distintos, slides 1, 2, 7, 9 e 9 e pedido de revisão. Primeiro áudio em 167 ms na abertura e 891, 1106, 1073 e 887 ms após detecção nos turnos. Houve um pico de 3033 ms com testes concorrentes. Medidas internas excluem VAD, transporte e reprodução. Custo externo do ensaio local de voz e vídeo por minuto conectado ou falado igual a zero. Custo de máquina e consumo do LiveKit Cloud não medidos.
+
+Piloto interno atualizado no serviço autorizado com cópia de retorno. Verificação no CRM 243a0da0c mostrou Mary e Wendy disponíveis com avatar. Sem teste de participante real após esta atualização. Boca pode não fechar completamente com o retrato atual. O painel Tavus informa pagamento recusado e zero transmissões disponíveis. Nenhuma nova chamada paga, venda, mudança de pagamento ou admissão automática no Meet. Passaram 70 testes de mídia, lint, build, 2567 testes Node, 87 Python com dois ignorados e nove validações. O modelo local classifica intenções, sem redação livre, e as telas continuam em português.
+
 Ativação em 13/12/2026. Reinício do serviço de mídia autorizado pelo operador inclusive na hipótese de uma chamada começar no intervalo. Conferir identidade, disponibilidade, vídeo, acesso e encerramento no piloto interno.
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |

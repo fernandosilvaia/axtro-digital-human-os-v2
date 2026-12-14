@@ -42,7 +42,7 @@ def normalize(line):
     return " ".join(line.split())
 
 
-def phonetic(tokenizer, text):
+def phonetic(tokenizer, text, lang="pt-br"):
     parts = []
     for i, word in enumerate(_WORD.split(normalize(text))):
         if not word.strip():
@@ -50,7 +50,7 @@ def phonetic(tokenizer, text):
         if i % 2 and (word.lower() != "ia" or word == "IA"):
             parts.append(_SOUNDS[word.lower()])
         elif re.search(r"\w", word):
-            parts.append(tokenizer.phonemize(word, lang="pt-br"))
+            parts.append(tokenizer.phonemize(word, lang=lang))
         else:
             parts.append(word.strip())
     return re.sub(r" +([.,:?!;])", r"\1", " ".join(parts)).strip()

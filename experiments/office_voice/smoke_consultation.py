@@ -10,6 +10,8 @@ from mary import Mary, MARY
 from presenter import Presenter
 from room import Room
 from voice import Voice
+from interpreter import Interpreter, verified, Path
+from consultation import speech
 from speech import load_model
 
 
@@ -49,7 +51,19 @@ async def exercise(url,key,secret):
         if packet.get("state")=="listening":
             queue.put_nowait(True)
 
+    engine = None
     try:
+        if os.environ.get("MARY_REPLAY") == "1":
+            rest_a, rest_b = await presenter.rest(0), await presenter.rest(42)
+            assert bytes(rest_a.data) != bytes(rest_b.data)
+            path = Path(os.environ["BASE"]) / "mary-q4.gguf"
+            assert verified(path)
+            engine = Interpreter()
+            await engine.start(path)
+            agent.interpreter = engine
+            for topic in ("hello", "discover", "compare", "review", "requested"):
+                line = speech(topic, "pt")
+                voice.prepared["pt", line] = await voice.speak(line, "mary")
         prompts=[voice.render(x,"manager") for x in ("Sim, eu concordo.", "Quero comparar os dois seguros.", "Eu quero falar com um agente.", "Sim, eu concordo.")]
         token=await room.open(service)
         if os.environ.get("MARY_BROWSER") == "1":
@@ -87,6 +101,8 @@ async def exercise(url,key,secret):
         await mic.aclose()
         await room.close(service)
         await service.aclose()
+        if engine:
+            await engine.close()
         presenter.close()
         voice.close()
 

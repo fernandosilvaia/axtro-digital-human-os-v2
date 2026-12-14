@@ -57,6 +57,23 @@ class _Renderer:
         stitch.set_Nd(n)
         return [stitch(source, frame) for frame in motion[:n]]
 
+    def _rest(self, index):
+        # Keep the original expression. Drive only pose and eyelids in keypoint space.
+        if not hasattr(self, "rest_plan"):
+            from ampixa_talkinghead.avatar import MotionStitch
+            kw = self.avatar.kw
+            source = self.avatar.info["x_s_info_lst"][0]
+            stitch = MotionStitch(self.avatar._onnx_networks().stitch)
+            stitch.setup(N_d=180, relative_d=True, drive_eye=True,
+                         delta_eye_arr=kw["delta_eye_arr"], delta_eye_open_n=[46, 78, 20],
+                         flag_stitching=kw["flag_stitching"], is_image_flag=True,
+                         x_s_info=source, use_d_keys=kw["use_d_keys"])
+            self.rest_plan = [
+                stitch(source, source, delta_pitch=.42*np.sin(2*t), delta_yaw=.72*np.sin(t))
+                for t in np.linspace(0, 2*np.pi, 180, endpoint=False)
+            ]
+        return self._frame(self.rest_plan, index % len(self.rest_plan))
+
     def _frame(self, plan, index):
         info = self.avatar.info
         src, dst = plan[min(len(plan)-1, index)]
@@ -72,6 +89,10 @@ def _initialize(path):
 
 def _idle():
     return _model.idle
+
+
+def _rest(index):
+    return _model._rest(index)
 
 
 def _plan(pcm):
@@ -101,6 +122,11 @@ class Presenter:
     async def plan(self, pcm):
         async with asyncio.timeout(3):
             return await asyncio.get_running_loop().run_in_executor(self.pool, _plan, pcm)
+
+    async def rest(self, index):
+        async with asyncio.timeout(.65):
+            raw = await asyncio.get_running_loop().run_in_executor(self.pool, _rest, index)
+            return _video(raw)
 
     async def frame(self, plan, index):
         async with asyncio.timeout(.45):

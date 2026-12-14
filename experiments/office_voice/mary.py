@@ -1,102 +1,168 @@
-"""Ephemeral, closed vocabulary pilot. No customer transcript, tools or provider call."""
+"""Ephemeral multilingual internal pilot. No tools or customer transcript storage."""
 import hashlib
+import logging
 import re
 import unicodedata
+
+from consultation import LANG, LINES, BRIDGES, speech
+from interpreter import TOPICS
 from crm import Coach, _RPC, _uuid
 
 MARY = "6552866a-f1ff-481b-88df-e8093fc65d73"  # reserved route, never a credential
 PHOTO = "https://billioncrm.com/closer/mary.webp"
-HELLO = ("Oi, sou a Mary, representante virtual da Billion Insurance Group. Sou uma IA. "
-         "Posso explicar os seguros e analisar suas respostas sem gravar a conversa?")
-SLIDES = (
-    HELLO,
-    "Quem você quer proteger, e por quanto tempo essa pessoa dependeria da sua renda?",
-    "O Term Life protege por um prazo definido. Em geral não acumula valor em dinheiro. Qual prazo faria sentido?",
-    "Quando o prazo acaba, a proteção pode terminar. Renovação e conversão dependem da apólice. Quer comparar com o IUL?",
-    "No IUL, os juros podem acompanhar parte da variação de um índice. A proteção depende de manter a apólice em vigor. Vamos falar dos custos?",
-    "Mesmo sem juros negativos, os custos podem reduzir o saldo e a cobertura pode acabar. Quer comparar os dois seguros?",
-    "O Term Life cobre um período. O IUL pode durar mais, mas tem custos e projeções sem garantia. Qual diferença pesa mais para você?",
-    "O que ainda ficou em dúvida? Podemos revisar o prazo, os custos ou as garantias.",
-    "Se quiser, um agente licenciado pode avaliar suas necessidades e preparar uma cotação. Quer essa revisão?",
-)
+HELLO = speech("hello", "pt")
+log = logging.getLogger("office")
 
 
 def fold(text):
     return " ".join(re.findall(r"[a-z0-9]+", unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()))
 
 
+def language(line, current):
+    for lang, pattern in (("en", "english|ingles"), ("es", "espanol|espanhol|spanish"),
+                          ("pt", "portugues|portuguese")):
+        if matches(pattern, line):
+            return lang
+    for lang, pattern in (
+        ("en", r"yes|i agree|can you|could you|what|my|please|you|i want|how|i need|i have|i do|tell me"),
+        ("es", r"si|puedes|quiero|explicame|mi|tengo|cuanto|hijos|puede|estoy|necesito"),
+        ("pt", r"sim|meu|minha|voce|quero|pode|tenho|filhos|como funciona|quanto"),
+    ):
+        if re.search(r"\b(?:" + pattern + r")\b", line):
+            return lang
+    return current
+
+
+def product(line):
+    term = re.search(r"\b(term|termo|temporario|temporal|prazo|plazo|terme|terma)\b", line)
+    iul = re.search(r"\b(iul|i u l|ai u el|aiu el|indexado|permanente|universal|indexed)\b", line)
+    if (term and iul) or re.search(r"\b(comparar|compare|compara|diferenca|diferencia|different|difference|os dois|ambos|both|los dos)\b", line):
+        return "compare"
+    if iul:
+        return "iul"
+    if term:
+        return "term"
+
+
+# High precision cases override the model. The model never grants permission.
+RULES = (
+    ("partner", "conversar com|falar com (?:minha|meu)|hablar con mi|talk to my|ask my"),
+    ("coverage", "ja tenho|ya tengo|already have|emprego|empleo|empresa|jobs?|employer|trabalho|work coverage"),
+    ("sustainable", "no futuro|longo prazo|a futuro|long run|in the future|keep paying"),
+    ("price", "caro|preco|precio|orcamento|quanto custa|cuanto cuesta|nao cabe|mensalidade|nao posso pagar|expensive|afford|budget|presupuesto|how much"),
+    ("time", "pensar|depois|sem tempo|amanha|think about|sleep on it|mas tarde|pensarlo"),
+    ("illustration", "ilustracao|illustration|ilustracion|projecao|projection|proyeccion"),
+    ("risk", "garanti[a-z]*|ris[ck]s?|riscos?|riesgo|perder|rendimento|retorno|juros|taxas?|custos?|saldo|guarantee[a-z]*|lose|fees|market|intereses|costos"),
+    ("renewal", "renovar|renovacao|conversao|acaba|termina|vencer|vence|expires?|renew|conversion"),
+    ("duration", r"(?:[0-9]+|vinte|dez|twenty|ten|veinte) (?:anos|years)"),
+    ("mortgage", "hipoteca|mortgage|casa|home loan"),
+    ("family", "filh[oa]s?|familia|family|children|kids|hij[oa]s?|espos[oa]|wife|husband"),
+    ("income", "renda|income|ingresos"),
+    ("trust", "confiar|trust|golpe|scam|estafa"),
+)
+FOLLOW = dict(discover="clarify", term="renewal", renewal="compare", iul="risk",
+              risk="illustration", family="income", coverage="income", mortgage="income",
+              duration="renewal", price="sustainable", compare="clarify", income="duration")
+OBJECTIONS = dict(price="price", sustainable="price", coverage="coverage", time="time",
+                  partner="time", risk="risk", trust="risk")
+
+
+def matches(pattern, line):
+    return re.search(r"\b(?:" + pattern + r")\b", line) is not None
+
+
 class Conversation:
     def __init__(self):
         self.seq, self.slide = 0, 1
         self.stage, self.outcome, self.objection = "consent", "open", "none"
+        self.lang, self.topic, self.goal = "pt", "hello", None
+        self.pending_product = None
 
     def packet(self):
         return dict(kind="mary", seq=self.seq, slide=self.slide, stage=self.stage,
                     outcome=self.outcome, objection=self.objection)
 
-    def turn(self, text, *, delivered=True):
+    def turn(self, text, *, delivered=True, inferred=None):
         if self.stage == "closed" or self.seq >= 64:
             raise PermissionError("Closed")
         self.seq += 1
         line = fold(text)
+        previous = self.lang
+        self.lang = language(line, self.lang)
+
         def has(pattern):
-            return re.search(r"\b(?:" + pattern + r")\b", line) is not None
+            return matches(pattern, line)
 
-        def say(slide, answer=None, stage="explain"):
-            self.stage, self.slide = stage, slide
-            return answer or SLIDES[slide-1]
+        def say(topic, stage="explain"):
+            self.stage, self.topic, self.slide = stage, topic, LINES[topic][0]
+            return speech(topic, self.lang)
 
-        def close(outcome, answer):
+        def close(outcome):
             self.outcome = outcome
-            return say(9, answer, "closed")
+            return say("requested" if outcome == "review" else outcome, "closed")
 
+        if has("pare|parar|encerre|encerrar|desligue|cancela|revogo|nao autorizo|nao permito|nao concordo|nao quero continuar|nao grave|nao analise|nao quero que analise|retire minha autorizacao|chega|stop|end the call|hang up|withdraw|do not consent|don t consent|do not analyze|don t analyze|no analices|no autorizo|no acepto|terminar la llamada|detente|cuelga"):
+            return close("stop")
         yes = line in ("sim", "sim pode", "pode sim", "concordo", "eu concordo", "autorizo",
-                       "sim eu autorizo", "sim eu concordo", "pode continuar", "pode explicar", "sim claro")
-        if (has("pare|parar|encerre|encerrar|desligue|cancela|revogo|nao autorizo|nao concordo|nao quero continuar|nao grave|nao analise|chega")
-                or (self.stage == "consent" and has("nao|talvez|depois"))):
-            return close("stop", "Tudo bem. Vou encerrar por aqui.")
+                       "sim eu autorizo", "sim eu concordo", "pode continuar", "pode explicar", "sim claro",
+                       "yes", "i agree", "yes i agree", "yes please", "si", "si acepto", "si claro", "acepto")
         if self.stage == "consent":
-            return say(2, stage="discovery") if yes and delivered else say(1, stage="consent")
-        if has("nao tenho interesse|sem interesse|nao quero|agora nao|prefiro nao|nao me ligue") or line == "nao":
-            return close("declined", "Tudo bem. Respeito sua decisão. Obrigada pela conversa.")
-        if self.stage == "handoff" and line in ("sim", "sim quero", "quero essa revisao", "sim eu concordo", "quero falar com o agente"):
-            if not delivered:
-                return say(9,stage="handoff")
-            return close("review", "Entendi. Você quer uma revisão com um agente licenciado. A equipe ainda precisa confirmar o próximo passo.")
-        if self.stage == "handoff" and yes:
-            return say(9,stage="handoff")
-        if has("minhas tarefas|senha|documentos|cpf|social security|saude|diagnostico|doenca|banco|medicamento"):
-            return say(9, "Não preciso de dados privados aqui. Quer falar com um agente licenciado?", "handoff")
-        if has("contratar|comprar|cotacao|proposta|fechar|falar com|humano|agente|qual o melhor|melhor pra mim|recomenda"):
-            return say(9, stage="handoff")
-        if has("caro|preco|orcamento|quanto custa|nao cabe|mensalidade|nao posso pagar"):
-            self.objection = "price"
-            return say(6, "Entendo. O que preocupa mais, o custo de hoje ou manter os pagamentos no futuro?", "check")
-        if has("ja tenho|outra apolice|empresa"):
-            self.objection = "coverage"
-            return say(2, "Essa proteção acompanha você se mudar de emprego? Vale revisar a cobertura atual antes de decidir.", "discovery")
-        if has("pensar|depois|sem tempo|amanha|conversar com"):
-            self.objection = "time"
-            return say(8, "Claro, sem pressa. Que informação ajudaria na sua decisão?", "check")
-        if has("garantid[oa]s?|riscos?|perder|rendimento|retorno|juros|taxas?|custos?|saldo"):
-            self.objection = "risk"
-            return say(6)
-        if has("repete|repetir|nao entendi|mais devagar"):
-            return say(self.slide, stage=self.stage)
-        if has("comparar|compare|diferenca|dois|ambos"):
-            return say(7)
-        if has("renovar|renovacao|conversao|acaba|termina"):
-            return say(4)
-        if has("iul|i u l|ai u el|indexado|permanente|universal|aiu el"):
-            return say(5)
-        if has("term|termo|temporario|prazo|term life|termo life|[0-9]+ anos"):
-            return say(3)
-        if self.stage == "discovery" and has("filh[oa]s?|familia|renda|espos[oa]|casa|divida|hipoteca"):
-            return say(2, "Se faltasse essa renda, quais despesas continuariam e por quantos anos?", "check")
-        if has("proxim[oa]|avancar|continuar|seguir") or yes:
-            slide = min(9, self.slide+1)
-            return say(slide, stage={8:"check", 9:"handoff"}.get(slide, "explain"))
-        return say(8, "Não quero presumir. Quer entender o Term Life, o IUL ou falar com um agente?", "check")
+            if has("nao|talvez|depois|not|don t|maybe|later|despues|quizas|tampouco|nunca") or line.startswith(("no ", "nope")) or line == "no" or (self.lang != "pt" and has("no")):
+                return close("stop")
+            if not delivered or self.lang != previous:
+                self.pending_product = None
+                return say("hello", "consent")
+            requested = product(line)
+            explicit = re.fullmatch(
+                r"(?:sim|si|yes)(?: eu concordo| i agree| aceito| acepto)? "
+                r"(?:quero entender|me explique|me explica|quero comparar|quero saber|pode explicar|"
+                r"can you explain|please explain|i want to compare|quiero entender|explicame|quiero comparar)"
+                r"(?: [a-z0-9]+){0,14}", line)
+            if yes or (explicit and requested and not has("mas|se|sem|exceto|so|but|unless|without|if|except|pero|sin|excepto|apenas|only|consentimento|gravar|analise|restricao|desde que|condicao|record|analyze|grabacion|analizar")):
+                return say(requested or self.pending_product or "discover", "discovery")
+            self.pending_product = requested
+            return say("ask", "consent")
+        if has("nao tenho interesse|sem interesse|nao quero mais|agora nao|prefiro nao|nao me ligue|not interested|no me interesa|no quiero seguir|no thanks|no gracias") or line in ("nao", "no", "nao quero", "nao obrigado", "nao obrigada", "no quiero", "no thank you"):
+            return close("declined")
+        if self.stage == "handoff" and has("nao quero|nao preciso|no quiero|don t want|do not want"):
+            return close("declined")
+        if self.stage == "handoff" and line in ("nao agora", "agora nao", "not now", "ahora no"):
+            return close("declined")
+        if self.stage == "handoff" and (yes or line in ("sim quero", "quero essa revisao", "quero falar com o agente")):
+            confirmed = line in ("sim", "sim quero", "quero essa revisao", "sim eu concordo", "quero falar com o agente",
+                                 "yes", "yes please", "yes i agree", "si", "si acepto")
+            return close("review") if delivered and confirmed and self.lang == previous else say("review", "handoff")
+        if has("minhas tarefas|senha|documentos|cpf|social security|saude|diagnostico|doenca|banco|medicamento|password|ssn|medical|bank|salud|contrasena"):
+            return say("private", "handoff")
+        if has("contratar|comprar|cotacao|cotizacion|proposta|fechar|humano|agente|agent|quote|sign up|buy|qual o melhor|melhor pra mim|recomenda|best for me|mejor para mi"):
+            if has("nao quero|nao preciso|no quiero|don t want|do not want"):
+                return close("declined")
+            return say("review", "handoff")
+        if has("repete|repetir|nao entendi|mais devagar|repeat|otra vez|repite") or (
+                previous != self.lang and has("english|ingles|espanhol|espanol|spanish|portugues|portuguese")
+                and not product(line)):
+            return say(self.topic, self.stage)
+        if yes or line in ("continue", "continuar", "seguir", "proximo", "go on", "continua"):
+            target = FOLLOW.get(self.topic, "clarify")
+        else:
+            target = next((topic for topic, pattern in RULES if has(pattern)), None)
+            if product(line) == "compare" and target in ("family", "mortgage", "income", "duration"):
+                if target in BRIDGES:
+                    self.goal = target
+                target = "compare"
+            target = target or product(line) or (inferred if inferred in TOPICS else "clarify")
+        if target == self.topic:
+            target = FOLLOW.get(target, "clarify" if target != "clarify" else "discover")
+        if target in BRIDGES:
+            self.goal = target
+        self.objection = OBJECTIONS.get(target, self.objection)
+        bridge = self.goal and self.topic != self.goal and target in ("term", "compare", "duration")
+        stage = "handoff" if target in ("illustration", "sustainable") else "check" if target in (
+            "price", "coverage", "clarify", "time", "partner", "trust", "family") else "explain"
+        answer = say(target, stage)
+        if bridge:
+            return BRIDGES[self.goal][LANG.index(self.lang)] + " " + answer
+        return answer
 
 
 class Mary(Coach):
@@ -108,6 +174,7 @@ class Mary(Coach):
     def __init__(self, *args):
         super().__init__(*args)
         self.flow = Conversation()
+        self.interpreter = None
         self.pending = None
 
     async def authorize(self):
@@ -125,7 +192,15 @@ class Mary(Coach):
 
     async def reply(self, text, check):
         check()
-        self.pending = self.flow.turn(text, delivered=self.delivered)
+        inferred = None
+        if self.interpreter and self.flow.stage in ("discovery", "explain", "check") and not matches(
+                "pare|stop|detente|senha|cpf|ssn|saude|password|medical|[0-9]{4,}", fold(text)):
+            try:
+                inferred = await self.interpreter.choose(fold(text), self.flow.topic, self.flow.goal)
+            except Exception as exc:
+                log.warning("mary local interpreter fallback %s", type(exc).__name__)
+            check()
+        self.pending = self.flow.turn(text, delivered=self.delivered, inferred=inferred)
         self.delivered = False
         return self.pending
 

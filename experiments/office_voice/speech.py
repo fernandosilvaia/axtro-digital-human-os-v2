@@ -82,12 +82,12 @@ class Speech:
             await self._vad.cleanup()
 
 
-def _decode(model: WhisperModel, pcm: bytes) -> str:
+def _decode(model: WhisperModel, pcm: bytes, language="pt") -> str:
     audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
     if np.max(np.abs(audio)) < 0.001:
         return ""
     segments, _ = model.transcribe(
-        audio, language="pt", beam_size=1, temperature=0.0,
+        audio, language=language, beam_size=1, temperature=0.0,
         condition_on_previous_text=False, max_new_tokens=160,
     )
     # Whisper's segment iterator runs inference lazily. Consume it off-loop.
@@ -102,7 +102,7 @@ def _finished(job: asyncio.Future) -> None:
         job.exception()  # Observe late failures even if the caller was cancelled.
 
 
-async def transcribe(model: WhisperModel, pcm: bytes) -> str:
+async def transcribe(model: WhisperModel, pcm: bytes, language="pt") -> str:
     if len(pcm) % 2 or len(pcm) > MAX_BYTES:
         raise ValueError("Invalid utterance size")
     if not pcm:
@@ -110,7 +110,7 @@ async def transcribe(model: WhisperModel, pcm: bytes) -> str:
     async with asyncio.timeout(DECODE_TIMEOUT):
         await _decoder.acquire()
         try:
-            job = asyncio.get_running_loop().run_in_executor(None, _decode, model, pcm)
+            job = asyncio.get_running_loop().run_in_executor(None, _decode, model, pcm, language)
         except BaseException:
             _decoder.release()
             raise

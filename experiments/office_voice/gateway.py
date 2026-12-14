@@ -12,6 +12,8 @@ from livekit import api
 from crm import Coach, _uuid
 from desk import Desk
 from mary import MARY, Mary
+from pathlib import Path
+from interpreter import Interpreter, verified
 from private_rooms import Pastor, Reception
 from cast import Cast, bind
 from room import LIMIT, Room
@@ -28,6 +30,7 @@ log = logging.getLogger("office")
 class Gateway:
     def __init__(self, model, key, secret, password, anon, account, agent, voice):
         self.voice = voice
+        self.local_model = None
         self.pilot = _uuid(account), _uuid(agent)
         if any(len(s.strip()) < n for s, n in [(key, 6), (secret, 32), (password, 32), (anon, 16)]):
             raise ValueError("Missing server configuration")
@@ -48,6 +51,16 @@ class Gateway:
     async def lifecycle(self, app):
         async with ClientSession(timeout=ClientTimeout(total=18), cookie_jar=DummyCookieJar()) as client:
             self.client = client
+            warm = None
+            if MARY in self.adapters:
+                path = Path(__file__).resolve().parent.parent / "mary-q4.gguf"
+                try:
+                    if path.is_file() and not path.is_symlink() and await asyncio.to_thread(verified, path):
+                        self.local_model = path
+                        log.info("mary local interpreter verified")
+                except OSError:
+                    log.warning("mary interpreter file unavailable")
+                warm = asyncio.create_task(self.warm_mary())
             if MARY in self.presenters:
                 self.cast.get(MARY,self.presenters[MARY])
             self.service = api.LiveKitAPI(URL, self.key, self.secret, timeout=ClientTimeout(total=5))
@@ -60,7 +73,25 @@ class Gateway:
                 await asyncio.gather(*tasks, return_exceptions=True)
                 await self.service.aclose()
                 self.cast.close()
+                if warm:
+                    warm.cancel()
+                    await asyncio.gather(warm, return_exceptions=True)
                 self.voice.close()
+
+    async def warm_mary(self):
+        try:
+            await self.voice.warm()
+            log.info("mary fixed voice assets ready")
+        except Exception as exc:
+            log.warning("mary voice preloading incomplete %s", type(exc).__name__)
+
+    async def prepare_model(self, coach, engine):
+        try:
+            await engine.start(self.local_model)
+            coach.interpreter = engine
+            log.info("mary interpreter ready")
+        except Exception as exc:
+            log.warning("mary deterministic mode %s", type(exc).__name__)
 
     async def handle(self, request):
         if not hmac.compare_digest(request.headers.get("X-Office-Key", "").encode(), self.password.encode()):
@@ -144,7 +175,7 @@ class Gateway:
             await asyncio.sleep(.1)
 
     async def run(self, actor, coach, ready):
-        room = None
+        room = engine = None
         started = time.monotonic()
         try:
             room = Room(URL, self.key, self.secret, coach, self.model, self.voice)
@@ -157,6 +188,9 @@ class Gateway:
                 token = await room.open(self.service)
             if ready.done():
                 return
+            if isinstance(coach, Mary) and self.local_model:
+                engine = Interpreter()
+                room.spawn(self.prepare_model(coach, engine))
             ready.set_result(token)
             async with asyncio.timeout(LIMIT):
                 await asyncio.wait_for(room.joined.wait(), 25)
@@ -182,6 +216,8 @@ class Gateway:
                 log.error("room cleanup requires reconciliation")
             finally:
                 try:
+                    if engine:
+                        await engine.close()
                     if isinstance(coach, (Pastor, Reception)):
                         await coach.finish()
                 except Exception:
