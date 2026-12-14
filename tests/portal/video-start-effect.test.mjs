@@ -13,6 +13,7 @@ const source = await readFile(new URL('../../apps/portal/src/lib/actions/video-c
 function load(options = {}) {
   const calls = [];
   const preflights = [];
+  const timings = [];
   const requests = [];
   const admissions = [];
   const reservations = [];
@@ -57,7 +58,10 @@ function load(options = {}) {
       return options.brain ?? {configured:true, enabled:true};
     }}],
     ['@/lib/supabase/server',{async createClient(){return {auth:{async getUser(){return {data:{user:{app_metadata:{actor_id:'actor-fixture'}}}};}}};}}],
-    ['@/lib/telemetry',{logError(){}}],
+    ['@/lib/telemetry',{logError(){},logEvent(event,fields){
+      if (options.logFailure) throw Error("telemetry unavailable");
+      timings.push({event,...fields});
+    }}],
     ['@/lib/video-config', {
       async resolveAgentVideoConfig() {
         if (options.configFailure) return { ok: false, error: 'unavailable' };
@@ -87,7 +91,7 @@ function load(options = {}) {
   ]);
   const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const exports={};new vm.Script(compiled).runInNewContext({exports,require(name){if(!mocks.has(name))throw Error(`unmocked ${name}`);return mocks.get(name);},process:{env:{...options.env,TAVUS_API_KEY: options.missingKey?'':'synthetic-only',TAVUS_REPLICA_ID: options.defaultReplica ?? ''}},Error,Date,AbortSignal});
-  return {calls,preflights,requests,admissions,reservations,run:mode=>exports[mode==='video'?'startVideoConversation':'startPresentationConversation']('agent-a',options.command ?? 'synthetic-command',{})};
+  return {calls,timings,preflights,requests,admissions,reservations,run:mode=>exports[mode==='video'?'startVideoConversation':'startPresentationConversation']('agent-a',options.command ?? 'synthetic-command',{})};
 }
 for(const mode of ['video','presentation']) for(const [label,options,expected] of [
   ['predispatch denial',{missingKey:true},'not_started'],
@@ -479,6 +483,18 @@ test("Mary native private pilot uses only the approved voice profile in the CRM 
   assert.equal(h.reservations[0].nativePalId,env.MARY_NATIVE_PAL_ID);
   assert.equal(h.reservations[0].guidedPilot,undefined);
   assert.equal(h.requests[0].personaId,env.MARY_NATIVE_PAL_ID);
+  for (const [check,outcome] of [[h,"returned"],[load({...opts,providerFailure:true}),"unknown"],
+    [load({...opts,rejection:new VideoProviderError("provider_rejected","private",402,"billing")}),"rejected"]]) {
+    if (check!==h) assert.equal((await check.run("presentation")).effect.remoteEffect,"possible");
+    assert.equal(check.timings.length,1);
+    const {preparation_ms,provider_ms,finalize_ms,...meta}=check.timings[0];
+    for (const ms of [preparation_ms,provider_ms,finalize_ms]) assert.ok(Number.isInteger(ms) && ms>=0);
+    assert.deepEqual(meta,{event:"mary_native_room_timing",outcome,reservation_id:"reservation-fixture"});
+    assert.equal(check.requests.length,1);
+  }
+  const noLog=load({...opts,logFailure:true});
+  assert.equal((await noLog.run("presentation")).privateAccess?.meetingToken,privatePilot.ticket);
+  assert.equal(noLog.requests.length,1);
   assert.equal(h.requests[0].privateRoom,true);
   assert.equal(h.requests[0].maxCallDurationSeconds,120);
   assert.deepEqual([...h.requests[0].languages],["pt","en","es"]);

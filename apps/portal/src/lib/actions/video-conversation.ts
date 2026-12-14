@@ -22,7 +22,7 @@ import { buildLifeDeck, LIFE_PRESENTATION, maryPresentation, type LifeDeckLangua
 import { admitPortalChannel, assertPortalProviderDispatchActive, bindPortalProviderChannel, type PortalChannelConsentConfirmation, type PortalChannelGrant, type PortalRuntimeOutcomeCode } from "@/lib/runtime/portal-channel-runtime-bridge";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service";
-import { logError as trackError } from "@/lib/telemetry";
+import { logEvent, logError as trackError } from "@/lib/telemetry";
 import { prepareTavusWebhookCallback, registerTranscriptPlaceholder } from "@/lib/transcripts/register";
 import { fetchKnowledgeDigest, providerLanguageCodes, resolveAgentVideoConfig } from "@/lib/video-config";
 
@@ -457,6 +457,7 @@ export async function startVideoConversation(agentId: string, commandId: string,
  * A seleção do roteiro e o digest usam a configuração da conta autenticada.
  */
 export async function startPresentationConversation(agentId: string, commandId: string, consent: VideoChannelConsent): Promise<PresentationConversationResult> {
+  const actionStartedAt = Date.now();
   if (!isPaidEffectCommandId(commandId)) return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null, deck: null, error: "A intenção da apresentação é inválida. Tente novamente." };
   const apiKey = process.env.TAVUS_API_KEY ?? "";
   const fakeMode = fakeProvidersEnabled();
@@ -648,6 +649,9 @@ export async function startPresentationConversation(agentId: string, commandId: 
     trackError("presentation_webhook_capability_bind_failed", error, { agent_id: agentId });
     return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "A apresentação não pôde ser preparada com segurança." };
   }
+  const requestStartedAt = Date.now();
+  let responseAt: number | undefined;
+  let outcome: "returned" | "rejected" | "unknown" = "unknown";
   try {
     const conversation = await port.createConversation({
       personaId: native ?? personaId,
@@ -662,6 +666,8 @@ export async function startPresentationConversation(agentId: string, commandId: 
       maxCallDurationSeconds: duration,
       callbackUrl,
     });
+    responseAt = Date.now();
+    outcome = "returned";
     const { meetingToken, conversationId, conversationUrl } = conversation;
     const privateAccess: PrivateVideoAccess | undefined = pilot
       && typeof meetingToken === "string" && /^[A-Za-z0-9_.-]{16,8192}$/.test(meetingToken)
@@ -699,6 +705,10 @@ export async function startPresentationConversation(agentId: string, commandId: 
     // after a non-empty human turn is durably present in the transcript.
     return { effect: { schema_version: "2.0.0", remoteEffect: "committed" }, url: conversation.conversationUrl, conversationId: conversation.conversationId, deck, error: null, ...(privateAccess ? {privateAccess} : {}) };
   } catch (error) {
+    if (responseAt === undefined) {
+      responseAt = Date.now();
+      if (error instanceof VideoProviderError && error.code === "provider_rejected") outcome = "rejected";
+    }
     await fenceProviderFailure(reservation.reservationId, error).catch((fenceError) => trackError("presentation_effect_fence_failed", fenceError, { agent_id: agentId }));
     if (error instanceof VideoProviderError && error.code === "provider_rejected") {
       const reason = error.reason ?? "other";
@@ -717,6 +727,18 @@ export async function startPresentationConversation(agentId: string, commandId: 
         deck: null, error: explanation + " Aguarde a verificação da equipe antes de tentar de novo." };
     }
     return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null, deck: null, error: "Não foi possível iniciar a apresentação agora." };
+  } finally {
+    // Timing ends at the create response. No estimate of media or speech latency.
+    if (native && responseAt !== undefined) {
+      try {
+        logEvent("mary_native_room_timing", {
+          reservation_id: reservation.reservationId, outcome,
+          preparation_ms: Math.max(0, requestStartedAt - actionStartedAt),
+          provider_ms: Math.max(0, responseAt - requestStartedAt),
+          finalize_ms: Math.max(0, Date.now() - responseAt),
+        });
+      } catch { /* Observability must never hide a ticket or trigger a second dispatch. */ }
+    }
   }
 }
 

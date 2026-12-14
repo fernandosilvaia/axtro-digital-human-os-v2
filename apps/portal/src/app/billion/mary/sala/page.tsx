@@ -58,13 +58,21 @@ export default async function MaryRoom() {
   let absentCommand: string | undefined;
   const native = pilot?.nativePalId;
   const guided = !native && process.env.MARY_GUIDED_LOOKUP_HASH !== undefined;
+  // This operator attestation is pinned only after the specific 402 has an
+  // absence receipt and a revoked webhook. A used permit alone proves neither.
+  const nativeReceipt = process.env.MARY_NATIVE_ABSENT_402_INTENT_HASH;
   if (native && pilot?.command) {
     try {
+      const intent = paidEffectIntentKey(pilot.command, "tavus:presentation");
       const result = await createServiceRoleClient().rpc("portal_mary_native_status_service", {
         p_tenant_id: tenantId, p_agent_id: agentId, p_pal_id: native,
-        p_idempotency_key: paidEffectIntentKey(pilot.command, "tavus:presentation"),
+        p_idempotency_key: intent,
       }).abortSignal(AbortSignal.timeout(2500));
       recovery = result.error !== null || result.data !== "ready";
+      if (result.error === null && result.data === "used" && nativeReceipt ===
+          createHash("sha256").update([tenantId,agentId,intent].join(":")).digest("hex")) {
+        absentCommand = pilot.command;
+      }
     } catch { recovery = true; }
   } else if (guided && pilot?.command) {
     try {

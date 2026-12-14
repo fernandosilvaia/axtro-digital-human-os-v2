@@ -248,7 +248,7 @@ export function PresentationRoom({ tenantId, agentId, agentName, native, guided,
       {absentCommand ? <>
         <h2>A videochamada não foi iniciada</h2>
         <p>A Tavus recusou a abertura por uma restrição de cobrança (402). A verificação confirmou que nenhuma sala foi criada para esta tentativa.</p>
-        <p>Não há chamada para encerrar. A equipe precisa conferir o plano e o saldo da Tavus antes de liberar outro teste.</p>
+        <p>Não há chamada para encerrar. O teste está bloqueado. Depois de regularizar a conta da Tavus, será necessária uma nova autorização.</p>
       </> : <>
         <h2>Videochamada indisponível</h2>
         <p>Não há uma nova autorização disponível. Se a chamada estiver aberta em outra aba, encerre por lá.</p>

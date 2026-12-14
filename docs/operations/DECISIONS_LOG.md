@@ -256,3 +256,7 @@
 ## D-V2-226. Perfil dedicado da Mary
 
 14/12/2026. ADR-063. Isolar o modelo e a voz no piloto privado interno. Manter o histórico dos provedores e separar o teste de uma venda. Bob Axe é Manager e Wendy é coach.
+
+## D-V2-227. Recusa de abertura da Mary
+
+14/12/2026. Usar o mesmo padrão de comprovação da sala guiada para o piloto nativo com um atestado separado por intenção. A autenticação e a leitura de autorização usada continuam obrigatórias. A remoção do atestado restaura a recuperação conservadora. Nenhuma alteração em consentimentos, configuração de voz, modelo ou permissão para cobrar. O tempo de resposta da API de criação da sala é independente do tempo do primeiro áudio.

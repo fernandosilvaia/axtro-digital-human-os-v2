@@ -2,6 +2,8 @@
 
 ## `LIFE-21`. Mary com voz e conversa nativas na Tavus
 
+Acompanhamento de 14/12/2026 às 00h36 de Nova York. A tentativa foi recusada por cobrança com HTTP 402. Corrigir a recuperação após comprovação da ausência da sala e separar os tempos do servidor. Manter o piloto bloqueado, sem nova autorização, cobrança ou abertura. Escopo da sala, ação de vídeo, testes e evidência de LIFE-21.
+
 Início em 14/12/2026. Preparar perfil isolado, autorização única após duas recusas conciliadas, integração da sala e testes sem abrir conversa paga. Wendy é coach e Bob Axe é Manager. Encerrar com evidência de configuração e limites do piloto.
 
 ## LIFE-20. Mary em chamada e equipe do Office
@@ -1692,3 +1694,5 @@ Relatório reconcilia 24 achados, scopes de evidência, gates e limites. JSON de
 Resultado de `LIFE-21`. A Tavus confirmou por consulta o perfil dedicado com voz Anna, modelo Terra, idiomas PT, EN e ES e percepção visual desativada. Migração 0088 validada na ordem hospedada e aplicada. Permissão nativa de uso único emitida no banco com prazo de sete dias. As duas recusas anteriores foram preservadas. Lint, build Next, validação de contratos e testes de admissão com dublês. O teste de áudio e vídeo real aguarda o clique do responsável e a disponibilidade na Tavus. Sem validação comercial, contrato de seguro ou reunião externa.
 
 Publicação de `LIFE-21` em 14/12/2026. Portal 4a0fcfc com healthcheck aprovado, CRM 8158a609b confirmado pelo domínio após preservar a versão concorrente. HEAD do portal 204 e sinal do CRM ativo. No Chrome, a abertura da sala dentro da Billion chegou ao login de administrador da Axtro. Sem autenticação em nome do usuário ou início de mídia. Validação com 2570 testes Node, 87 Python e dois ignorados, nove verificações do repositório, integração PostgreSQL e 62 testes do CRM. O saldo, a naturalidade da voz e a latência real ainda precisam ser verificados no teste do administrador.
+
+Revisão de `LIFE-21` em 14/12/2026. Recusa 402 confirmada com o identificador da reserva e ausência no catálogo das 41 conversas. A operação HTTP da sala durou 3077 ms. Sem conexão de mídia ou medição de voz, expressão e latência por turno. Reserva liberada por comprovante de ausência, capacidade de webhook revogada e autorização consumida. Sem evento de custo local da tentativa. Atestado da recusa nativa e métricas por etapa testados. Passaram os 180 testes direcionados, 2570 Node e 87 Python com dois ignorados, a verificação de tipos e o build do portal. Bloqueio mantido por solicitação expressa.

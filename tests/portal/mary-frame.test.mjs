@@ -118,17 +118,22 @@ test("room uses the existing sign-in limit, fixed redirect, local sign-out and n
 });
 
 test("room checks the signed-in tenant before configuration and never starts media when rendered",async()=>{
-  for(const state of ["missing","anonymous","foreign","member","error","ok","disabled","guided","used","readFail","absent","mismatch"]) {
-    if (["guided","used","readFail","absent","mismatch"].includes(state)) env.MARY_GUIDED_LOOKUP_HASH="b".repeat(64);
+  for(const state of ["missing","anonymous","foreign","member","error","ok","disabled","guided","used","readFail","absent","mismatch","nativeAbsent","nativeUsed","nativeMismatch","nativeReadFail","nativeReady"]) {
+    const native=state.startsWith("native");
+    if (native || ["guided","used","readFail","absent","mismatch"].includes(state)) env.MARY_GUIDED_LOOKUP_HASH="b".repeat(64);
     else delete env.MARY_GUIDED_LOOKUP_HASH;
     env.MARY_ABSENT_402_INTENT_HASH=createHash("sha256").update(state==="mismatch"?"other:agent:key":"allowed:agent:key").digest("hex");
     if(state==="used") delete env.MARY_ABSENT_402_INTENT_HASH;
+    delete env.MARY_NATIVE_ABSENT_402_INTENT_HASH;
+    if (native && state!=="nativeUsed") env.MARY_NATIVE_ABSENT_402_INTENT_HASH=createHash("sha256")
+      .update(state==="nativeMismatch"?"other:agent:key":"allowed:agent:key").digest("hex");
     const calls=[];
     const jsx=(type,props)=>({type,props});
     const {default:page}=load("app/billion/mary/sala/page.tsx",{
       "node:crypto":{createHash}, "@/lib/paid-effects":{paidEffectIntentKey:()=>"key"},
       "@/lib/supabase/service":{createServiceRoleClient:()=>({rpc:()=>({abortSignal:async()=>{
-        if(state==="readFail") throw Error("failed");
+        if(state==="readFail" || state==="nativeReadFail") throw Error("failed");
+        if(native) return {data:state==="nativeReady"?"ready":"used",error:null};
         return {data:["used","absent","mismatch"].includes(state)?"guided":null,error:null};
       }})})},
       "react/jsx-runtime":{jsx,jsxs:jsx},
@@ -146,16 +151,16 @@ test("room checks the signed-in tenant before configuration and never starts med
       "@/lib/portal-data":{fetchAgents:async()=>{calls.push("agents");return [{id:"agent"}];}},
       "@/lib/actions/agent-brain":{fetchAgentBrainStatus:async()=>{calls.push("brain");return {enabled:state!=="disabled",configured:true};}},
       "@/lib/actions/agent-video-config":{fetchAgentVideoConfigStatus:async()=>{calls.push("video");return {configured:true};}},
-      "@/lib/closers/mary-pilot":{maryPilot:()=>({command:"fixture"})},
+      "@/lib/closers/mary-pilot":{maryPilot:()=>({command:"fixture",nativePalId:native?"p11111111111":undefined})},
     });
     const tree=JSON.stringify(await page());
     const authorized=state==="ok" || state==="disabled" || !!env.MARY_GUIDED_LOOKUP_HASH;
     assert.equal(tree.includes("existing-room"),authorized);
-    assert.equal(tree.includes('"absentCommand":"fixture"'),state==="absent");
+    assert.equal(tree.includes('"absentCommand":"fixture"'),state==="absent" || state==="nativeAbsent");
     assert.match(tree,/billion-room/);
     assert.equal(tree.includes('"type":"login"'),state==="anonymous");
-    assert.equal(tree.includes('"pilotCommand":"fixture"'),state==="ok" || state==="guided");
-    if(["disabled","used","readFail","absent","mismatch"].includes(state)) assert.ok(tree.includes('"pilotCommand":null'));
+    assert.equal(tree.includes('"pilotCommand":"fixture"'),state==="ok" || state==="guided" || state==="nativeReady");
+    if(["disabled","used","readFail","absent","mismatch","nativeUsed","nativeAbsent","nativeMismatch","nativeReadFail"].includes(state)) assert.ok(tree.includes('"pilotCommand":null'));
     assert.deepEqual(calls,authorized?["agents","brain","video"]:[]);
     assert.doesNotMatch(tree,/href|meetingToken|https?:\/\//);
   }
