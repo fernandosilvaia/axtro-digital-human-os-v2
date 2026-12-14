@@ -1,6 +1,7 @@
 """Single ephemeral media session. No camera inference or media persistence."""
 import asyncio
 from pronunciation import phrases
+from mary import Mary
 import member_tasks
 import json
 import logging
@@ -36,13 +37,13 @@ def board(state, caption, camera):
     def label(x, y, words, size, color="#ffffff"):
         draw.text((x, y), words, font=ImageFont.load_default(size=size), fill=color)
     draw.rounded_rectangle((50, 46, 292, 96), 24, fill="#214678")
-    label(74, 60, "BILLION   /   COACH IA", 20)
+    label(74, 60, "BILLION   /   IA", 20)
     label(54, 158, {"listening": "Estou ouvindo", "thinking": "Preparando a resposta",
-                     "speaking": "Vamos praticar", "error": "Conversa interrompida"}[state], 43)
+                     "speaking": "Vamos conversar", "error": "Conversa interrompida"}[state], 43)
     for i, line in enumerate(textwrap.wrap(caption, width=46)[:4]):
         label(56, 238 + i * 39, line, 32, "#d7e9ff")
     draw.line((55, 442, 902, 442), fill="#446589", width=2)
-    label(55, 468, "Quadro de treino", 23, "#aacfff")
+    label(55, 468, "Billion Insurance Group", 23, "#aacfff")
     label(610, 468, "Vídeo recebido" if camera else "Conversa por voz", 23, "#aacfff")
     return rtc.VideoFrame(WIDTH, HEIGHT, rtc.VideoBufferType.RGBA, image.tobytes())
 
@@ -69,7 +70,7 @@ class Room:
         self.camera = False
         self.inputs = {}
         self.state = "listening"
-        self.caption = "Qual situação você quer treinar hoje?"
+        self.caption = "Como posso ajudar?"
         self.sent = 0
         self.seen = 0
         self.turns = 0
@@ -176,7 +177,11 @@ class Room:
         stream = rtc.AudioStream(track, capacity=50, sample_rate=16000, num_channels=1)
         vad = Speech(self.model)
         try:
+            if isinstance(self.coach, Mary):
+                self.response = self.spawn(self.respond(self.generation, None))
             async for event in stream:
+                if isinstance(self.coach, Mary) and self.coach.flow.stage == "closed":
+                    continue
                 for chunk in await vad.feed(event.frame.data.tobytes()):
                     if self.stop.is_set():
                         return
@@ -210,7 +215,8 @@ class Room:
         start = time.monotonic()
         check()
         await self.status("thinking")
-        text = await transcribe(self.model, chunk)
+        opening = chunk is None and isinstance(self.coach, Mary)
+        text = self.coach.greeting if opening else await transcribe(self.model, chunk)
         check()
         recognized = time.monotonic()
         if not text.strip():
@@ -218,17 +224,20 @@ class Room:
             return
         async with self.serial:
             check()
-            if self.turns >= 8:
+            if self.turns >= (12 if isinstance(self.coach, Mary) else 8):
                 self.stop.set()
                 return
-            self.turns += 1
-            if member_tasks.matches(text):
+            if not opening:
+                self.turns += 1
+            if opening:
+                answer = self.coach.greeting
+            elif getattr(self.coach, "allow_tasks", True) is True and member_tasks.matches(text):
                 receipt, answer = await member_tasks.summary(self.coach, self.turns, check)
                 check()
                 await self.rtc.local_participant.publish_data(json.dumps(receipt), reliable=True)
             else:
                 # Complete a committed CRM write even if playback is interrupted.
-                turn = self.spawn(self.coach.reply(text, check))
+                self.committing = turn = self.spawn(self.coach.reply(text, check))
                 try:
                     answer = await asyncio.shield(turn)
                 except asyncio.CancelledError:
@@ -236,6 +245,9 @@ class Room:
                     raise
                 check()
                 answer = await self.coach.claim_speech(answer)
+        if isinstance(self.coach, Mary):
+            check()
+            await self.rtc.local_participant.publish_data(json.dumps(self.coach.flow.packet()), reliable=True)
         replied = time.monotonic()
         check()
         first = True
@@ -254,9 +266,10 @@ class Room:
                 pcm = await upcoming if upcoming else await prepare(line)
                 check()
                 upcoming = None
-                if self.presenter:
+                presenter = self.presenter
+                if presenter:
                     try:
-                        plan = await self.presenter.plan(pcm)
+                        plan = await presenter.plan(pcm)
                     except Exception:
                         check()
                         self.presenter = None
@@ -272,7 +285,7 @@ class Room:
                 self.line_id += 1
                 for i in range(0, len(pcm), step):
                     check()
-                    if (self.presenter and i % (step*4) == 0
+                    if (presenter and self.presenter is presenter and i % (step*4) == 0
                             and (self.rendering is None or self.rendering.done())):
                         self.rendering = self.spawn(self.render(generation, self.line_id, plan, i//(step*2)))
                     part = pcm[i:i+step]
@@ -288,17 +301,23 @@ class Room:
                 await asyncio.gather(upcoming, return_exceptions=True)
         await self.audio.wait_for_playout()
         check()
-        await self.status("listening", "Quer tentar com as suas palavras?")
+        if isinstance(self.coach, Mary):
+            self.coach.delivered = True
+        if isinstance(self.coach, Mary) and self.coach.flow.stage == "closed":
+            self.stop.set()
+            return
+        await self.status("listening", "Pode falar.")
 
     async def close(self, service):
         self.stop.set()
         self.interrupt()
         pending = list(self.tasks)
         for task in pending:
-            task.cancel()
-        await asyncio.gather(*pending, return_exceptions=True)
+            if task is not getattr(self, "committing", None):
+                task.cancel()
         try:
             await self.rtc.disconnect()
+            await asyncio.gather(*pending, return_exceptions=True)
         finally:
             await self.audio.aclose()
             await self.video.aclose()

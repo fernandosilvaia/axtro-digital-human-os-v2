@@ -133,7 +133,7 @@ keys:
             await asyncio.sleep(1)
             if proc.poll() is not None:
                 raise RuntimeError("local livekit startup failed")
-            await asyncio.wait_for(exercise("ws://127.0.0.1:17880", key, secret), 50)
+            await asyncio.wait_for(exercise("ws://127.0.0.1:17880", key, secret), 150 if os.getenv("MARY_REPLAY") else 50)
         finally:
             proc.terminate()
             proc.wait(timeout=10)

@@ -4,6 +4,12 @@ import re
 # Stock Brazilian voice with a small English phonetic lexicon for the Office.
 # IPA accepted by the pinned Kokoro tokenizer. Use boundaries, never substrings.
 _SOUNDS = {
+    "mary": "mˈɛɹi",
+    "martin": "mˈaɹtʃin",
+    "donna": "dˈɔnɐ",
+    "bob": "bˈɔb",
+    "axe": "ˈæks",
+    "axel": "ˈæksəl",
     "wendy": "wˈɛndi",
     "billion": "bˈɪljən",
     "insurance": "ɪnʃˈʊɹəns",

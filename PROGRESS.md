@@ -1,5 +1,19 @@
 # Progresso de implementação
 
+## LIFE-20. Mary em chamada e equipe do Office
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-20` | Life | in_progress | Apresentação assistida e vozes do Office | `LIFE-14`, `LIFE-18` | Ensaio de mídia local. Integração bidirecional em Meet ainda sem aceite. |
+
+Início em 13/12/2026. Nove verificações de base passaram. Contrato de apresentação assistida com consentimento, orientação de Wendy, análise de Bob e próxima ação confirmada. Validar com dados fictícios e registrar separadamente operação local, publicação, Meet e limites de ativação.
+
+Entrega parcial em 13/12/2026. Mary apresenta os nove slides por assunto e responde em português com um roteiro limitado. A conta interna autoriza uma única sala. O resultado é conferido pelo operador. O banco recebeu a migração 20261214031012. Em banco isolado o teste de ficha fictícia verificou recibo, repetição, revisão e isolamento. Não houve gravação de venda nem de dados de clientes reais. A publicação 49a46538d incluiu a sala assistida. A revisão 695db4909 preserva as mudanças paralelas do Office e inclui a prévia e a checagem de disponibilidade.
+
+O serviço passou em 64 testes. Oito identidades sintéticas validadas em inferência local. A simulação com dois participantes de software produziu 451 quadros durante 36 segundos de fala. Um segundo teste com Chromium e o cliente LiveKit do CRM confirmou áudio, vídeo de 960 px de largura e eventos dos slides 1, 2, 7, 9 e 9 até o pedido de revisão. Admissão e identidade do navegador simuladas, sem escrita em CRM nesse ensaio. Teste privado do Meet como organizador com câmera e microfone desligados, sem admitir terceiros. Sem prova de áudio bidirecional no Meet. Serviço no Mac aguarda autorização de reinício. Entrada automática e venda autônoma seguem desligadas. Ver [procedimento e restrições](docs/operations/MARY_VIDEO.md).
+
+Publicação de 13/12/2026 confirmada no domínio da Billion com a revisão 695db4909. Hash da prévia conferido. Chrome autenticado reproduziu a prévia com 960 px de largura e manteve o palco bloqueado ao receber indisponibilidade da Mary. A versão combinada passou em 24.411 testes do CRM. Aqui passaram lint, tipos, build, 2.567 testes Node e 86 testes Python com duas omissões, além das nove verificações do projeto.
+
 ## LIFE-19.1. Identidade e fala da Wendy
 
 Correção de LIFE-19 em 13/12/2026. O membro confirmou o retrato de origem sintética do perfil. A chamada anterior durou 56 segundos. Desativar a demonstração alternativa, conferir a identidade por perfil, melhorar pronúncia e ritmo. Encerrar com áudio comparado, prova de mídia e revisão do Office publicado.

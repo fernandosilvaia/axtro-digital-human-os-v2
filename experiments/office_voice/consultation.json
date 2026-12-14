@@ -1,0 +1,17 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object","additionalProperties":false,
+  "required":["kind","seq","slide","stage","outcome","objection"],
+  "if":{"properties":{"stage":{"const":"closed"}}},
+  "then":{"properties":{"outcome":{"not":{"const":"open"}}}},
+  "else":{"properties":{"outcome":{"const":"open"}}},
+  "properties":{
+    "kind":{"const":"mary"},
+    "seq":{"type":"integer","minimum":0,"maximum":64},
+    "slide":{"type":"integer","minimum":1,"maximum":9},
+    "stage":{"enum":["consent","discovery","explain","check","handoff","closed"]},
+    "outcome":{"enum":["open","review","declined","stop"]},
+    "objection":{"enum":["none","price","time","coverage","risk"]}
+  },
+  "examples":[{"kind":"mary","seq":1,"slide":2,"stage":"discovery","outcome":"open","objection":"none"}]
+}

@@ -11,6 +11,9 @@ from livekit import api
 
 from crm import Coach, _uuid
 from desk import Desk
+from mary import MARY, Mary
+from private_rooms import Pastor, Reception
+from cast import Cast, bind
 from room import LIMIT, Room
 from speech import load_model
 from voice import Voice
@@ -31,6 +34,8 @@ class Gateway:
         self.model, self.key, self.secret = model, key, secret
         self.password, self.anon = password, anon
         self.desks = set()
+        self.adapters = {}
+        self.cast = Cast()
         self.presenters = {}
         self.bindings = {}
         self.voices = {self.pilot[1]: "office_coach"}
@@ -43,6 +48,8 @@ class Gateway:
     async def lifecycle(self, app):
         async with ClientSession(timeout=ClientTimeout(total=18), cookie_jar=DummyCookieJar()) as client:
             self.client = client
+            if MARY in self.presenters:
+                self.cast.get(MARY,self.presenters[MARY])
             self.service = api.LiveKitAPI(URL, self.key, self.secret, timeout=ClientTimeout(total=5))
             try:
                 yield
@@ -52,13 +59,14 @@ class Gateway:
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
                 await self.service.aclose()
+                self.cast.close()
                 self.voice.close()
 
     async def handle(self, request):
         if not hmac.compare_digest(request.headers.get("X-Office-Key", "").encode(), self.password.encode()):
             raise web.HTTPForbidden()
         target = request.headers.get("X-Office-Agent", "")
-        if target and target not in self.desks:
+        if target and target not in self.desks and target not in self.adapters:
             raise web.HTTPForbidden()
         if request.method == "GET":
             if self.active:
@@ -81,7 +89,7 @@ class Gateway:
             raise web.HTTPTooManyRequests()
         async with self.slots:
             try:
-                coach = (Desk(self.client, CRM, self.anon, header[7:], self.pilot[0], target)
+                coach = (self.adapters.get(target, Desk)(self.client, CRM, self.anon, header[7:], self.pilot[0], target)
                          if target else Coach(self.client, CRM, self.anon, header[7:], *self.pilot))
                 async with asyncio.timeout(8):
                     actor = await coach.authorize()
@@ -113,12 +121,37 @@ class Gateway:
             return None
         return self.presenters.get(target)
 
+    async def attach(self, room, actor, coach, asset):
+        target = coach._allowed[1]
+        if self.cast.loading:
+            await asyncio.shield(self.cast.loading)
+        # A new session can start during preload or after a short, cancelled call.
+        # Wait for that renderer to finish before loading this session's face.
+        if not room.stop.is_set() and self.cast.key != target:
+            self.cast.get(target, asset)
+            if self.cast.loading:
+                await asyncio.shield(self.cast.loading)
+        if room.stop.is_set() or self.cast.key != target or not self.cast.current:
+            return
+        if await coach.authorize() != actor or self.presenter_for(coach) != asset:
+            room.stop.set()
+            return
+        while not room.stop.is_set():
+            if room.state == "listening":
+                room.presenter = self.cast.current
+                await room.mode()
+                return
+            await asyncio.sleep(.1)
+
     async def run(self, actor, coach, ready):
         room = None
         started = time.monotonic()
         try:
             room = Room(URL, self.key, self.secret, coach, self.model, self.voice)
-            room.presenter = self.presenter_for(coach)
+            target = coach._allowed[1]
+            asset = self.presenter_for(coach)
+            if asset:
+                room.presenter = self.cast.get(target, asset)
             room.voice_id = self.voices.get(coach._allowed[1], "pf_dora")
             async with asyncio.timeout(10):
                 token = await room.open(self.service)
@@ -127,11 +160,13 @@ class Gateway:
             ready.set_result(token)
             async with asyncio.timeout(LIMIT):
                 await asyncio.wait_for(room.joined.wait(), 25)
+                if asset and not room.presenter:
+                    room.spawn(self.attach(room, actor, coach, asset))
                 while not room.stop.is_set():
                     try:
                         await asyncio.wait_for(room.stop.wait(), 10)
                     except TimeoutError:
-                        if await coach.authorize() != actor:
+                        if await coach.authorize() != actor or self.presenter_for(coach) != asset:
                             return
         except Exception as exc:
             log.warning("session terminated %s", type(exc).__name__)
@@ -146,7 +181,13 @@ class Gateway:
             except Exception:
                 log.error("room cleanup requires reconciliation")
             finally:
-                self.active.pop(actor, None)
+                try:
+                    if isinstance(coach, (Pastor, Reception)):
+                        await coach.finish()
+                except Exception:
+                    log.error("private cleanup requires reconciliation")
+                finally:
+                    self.active.pop(actor, None)
 
     def app(self):
         app = web.Application(client_max_size=1024)
@@ -167,27 +208,27 @@ if __name__ == "__main__":
     gateway = Gateway(load_model(), *(os.environ[name] for name in (
         "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "OFFICE_GATEWAY_KEY", "SUPABASE_ANON_KEY", "OFFICE_ACCOUNT_ID", "OFFICE_COACH_ID")), voice=Voice(os.environ["KOKORO_DIR"]))
     gateway.desks = {_uuid(x) for x in os.getenv("OFFICE_DESK_IDS", "").split(",") if x}
+    if os.getenv("MARY_ASSISTED") == "1":
+        gateway.adapters[MARY] = Mary
+        gateway.voices[MARY] = "mary"
+    for role, adapter in (("pastor",Pastor),("reception",Reception)):
+        if target := os.getenv("OFFICE_"+role.upper()+"_ID"):
+            if target in gateway.desks or target in gateway.adapters or target == gateway.pilot[1]:
+                raise ValueError("Conflicting identity")
+            gateway.adapters[_uuid(target)] = adapter
+            gateway.voices[target] = role
     if folder := os.getenv("OFFICE_PRESENTERS_DIR"):
-        from presenter import Presenter
-        from pathlib import Path
-        for target in [gateway.pilot[1], *gateway.desks]:
-            path = Path(folder) / (target + ".jpg")
-            if path.is_file() and not path.is_symlink():
-                try:
-                    # Pin both the versioned profile URL and the exact, manually approved bytes.
-                    binding = path.with_suffix(".sha256")
-                    if not binding.is_file() or binding.is_symlink():
-                        continue
-                    url_hash, image_hash = binding.read_text().split()
-                    if len(url_hash) != 64 or hashlib.sha256(path.read_bytes()).hexdigest() != image_hash:
-                        continue
-                    gateway.presenters[target] = Presenter(path)
-                    gateway.bindings[target] = url_hash
-                except Exception as exc:
-                    log.warning("presenter degraded %s", type(exc).__name__)
+        for target in [gateway.pilot[1], *gateway.desks, *gateway.adapters]:
+            try:
+                bind(gateway, folder, target)
+            except (OSError, ValueError):
+                log.warning("portrait unavailable")
     for target in os.getenv("OFFICE_MALE_IDS", "").split(","):
         if target in gateway.desks:
             gateway.voices[target] = "pm_alex"
+    for role in ("manager","sdr","hr","cs"):
+        if (target := os.getenv("OFFICE_"+role.upper()+"_ID")) in gateway.desks:
+            gateway.voices[target] = role
     if os.getenv("OFFICE_RELAY") == "1":
         from relay import serve
         asyncio.run(serve(gateway, CRM))

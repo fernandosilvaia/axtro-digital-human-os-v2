@@ -32,6 +32,16 @@ def _spoken(answer: str) -> str:
 
 
 class Coach:
+    kind = "coach"
+    zone = "coaching_room"
+    max_text = 1200
+    max_reply = 1500
+    modes = ("quick", "roleplay", "product")
+    required_flags = {"enabled": "office_house_ai_live"}
+
+    def _picture(self, state, agent, profiles):
+        return profiles[0].get("avatar_url") if len(profiles) == 1 else None
+
     def __init__(self, session: aiohttp.ClientSession, url: str, anon_key: str, token: str, account: str, agent: str):
         self._allowed = (_uuid(account), _uuid(agent))
         self._sid = None
@@ -90,7 +100,7 @@ class Coach:
         account = _uuid(access.get("account_id"))
         state, status = await asyncio.gather(
             self._json(_RPC + "office_state", {}),
-            self._json(_RPC + "office_live_status", {"p_kind": "coach"}),
+            self._json(_RPC + "office_live_status", {"p_kind": self.kind}),
         )
         user = _uuid(state.get("self_id"))
         members = state.get("members")
@@ -98,11 +108,11 @@ class Coach:
             raise PermissionError("Office role unavailable")
         own = [m for m in members if isinstance(m, dict) and m.get("profile_id") == user]
         if (len(own) != 1 or own[0].get("present") is not True
-                or own[0].get("zone") != "coaching_room" or own[0].get("status") not in ("available", "in_meeting")
+                or own[0].get("zone") != self.zone or own[0].get("status") not in ("available", "in_meeting")
                 or own[0].get("on_break") is not False):
             raise PermissionError("Coaching room presence required")
         agent = status.get("agent")
-        if (status.get("kind") != "coach" or status.get("available") is not True
+        if (status.get("kind") != self.kind or status.get("available") is not True
                 or not isinstance(agent, dict) or not _nonempty(agent.get("name"))
                 or "session" not in status):
             raise PermissionError("Coach unavailable")
@@ -114,7 +124,7 @@ class Coach:
                            or type(limits.get("day_used")) is not int or type(limits.get("day_turns")) is not int
                            or not 0 <= limits["day_used"] < limits["day_turns"])
         profiles = [m for m in members if isinstance(m, dict) and m.get("profile_id") == coach]
-        photo = profiles[0].get("avatar_url") if len(profiles) == 1 else None
+        photo = self._picture(state, agent, profiles)
         self.photo = photo if _nonempty(photo) else None
         current = status["session"]
         sid = None if current is None else _uuid(current.get("id") if isinstance(current, dict) else None)
@@ -130,8 +140,9 @@ class Coach:
 
     async def preflight(self):
         account = self._allowed[0]
+        flags = ",".join(f"{alias}:settings->{name}" for alias, name in self.required_flags.items())
         url = (self._url + "/rest/v1/accounts?select=id,internal_team,is_lead_supply,"
-               "enabled:settings->office_house_ai_live&id=eq." + account + "&limit=1")
+               + flags + "&id=eq." + account + "&limit=1")
         async with self._http.get(url, headers=self._headers, allow_redirects=False,
                                   timeout=aiohttp.ClientTimeout(total=3)) as response:
             if response.status != 200 or response.content_type != "application/json":
@@ -139,7 +150,7 @@ class Coach:
             rows = await response.json()
         if (not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict)
                 or rows[0].get("id") != account
-                or not all(rows[0].get(key) is True for key in ("enabled", "internal_team", "is_lead_supply"))):
+                or not all(rows[0].get(key) is True for key in (*self.required_flags, "internal_team", "is_lead_supply"))):
             raise PermissionError("Office disabled")
         if getattr(self, "_exhausted", False):
             raise PermissionError("No coaching turns left")
@@ -158,16 +169,16 @@ class Coach:
             raise RuntimeError("Coach busy")
         async with self._busy:
             self._pending = None
-            if not _nonempty(text) or len(text.strip()) > 1200:
+            if not _nonempty(text) or len(text.strip().encode("utf-16-le")) > self.max_text * 2:
                 raise ValueError("Invalid coaching turn")
             current = (await self._status())["session"]
-            body = {"action": "room_turn", "kind": "coach", "language": "pt", "text": text.strip()}
+            body = {"action": "room_turn", "kind": self.kind, "language": "pt", "text": text.strip()}
             previous = turns = 0
             if current is None:
-                body.update(mode="quick", option=None)
+                body.update(mode=self.modes[0], option=None)
             else:
                 # Starting another session would silently close the member's open exercise.
-                if not isinstance(current, dict) or current.get("mode") not in ("quick", "roleplay", "product"):
+                if not isinstance(current, dict) or current.get("mode") not in self.modes:
                     raise RuntimeError("Invalid coaching session")
                 body["session_id"] = _uuid(current.get("id"))
                 turns, history = current.get("turns"), current.get("transcript")
@@ -184,12 +195,12 @@ class Coach:
             sid = _uuid(receipt.get("session_id"))
             seq, answer, ended = receipt.get("seq"), receipt.get("reply"), receipt.get("ended")
             # Refunded turns leave sequence gaps, but do not increase the turn count.
-            if (receipt.get("ok") is not True or receipt.get("kind") != "coach"
+            if (receipt.get("ok") is not True or receipt.get("kind") != self.kind
                     or sid != body.get("session_id", sid) or type(ended) is not bool
                     or type(seq) is not int or seq <= previous
                     or (current is None and seq != 1)
                     or type(receipt.get("turns")) is not int or receipt["turns"] != turns + 1
-                    or not _nonempty(answer) or len(answer) > 1500):
+                    or not _nonempty(answer) or len(answer) > self.max_reply):
                 raise RuntimeError("Coaching reply unconfirmed")
             answer = answer.strip()
             self._sid = None if ended else sid
@@ -213,4 +224,4 @@ class Coach:
                         or not isinstance(history[-1], dict) or history[-1].get("seq") != seq
                         or history[-1].get("reply") != answer):
                     raise RuntimeError("Coaching reply superseded")
-            return _spoken(answer)
+            return answer if self.kind == "pastor" else _spoken(answer)

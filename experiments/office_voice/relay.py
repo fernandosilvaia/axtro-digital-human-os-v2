@@ -127,5 +127,4 @@ async def serve(gateway, crm):
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
-            for presenter in gateway.presenters.values():
-                presenter.close()
+            gateway.cast.close()

@@ -14,6 +14,19 @@ FILES = {
 }
 
 
+# All voices are stock styles. Never infer a style from names, voices or faces.
+STYLES = {
+    "office_coach": ("pf_dora", .54, "af_nicole", .22, "af_heart", 1.01),
+    "mary": ("pf_dora", .61, "af_heart", .25, "af_bella", 1.02),
+    "cs": ("pf_dora", .69, "af_sarah", .20, "af_heart", 1.00),
+    "manager": ("pm_alex", .69, "am_michael", .21, "am_onyx", 1.02),
+    "reception": ("pf_dora", .59, "af_nova", .26, "af_bella", 1.04),
+    "pastor": ("pm_santa", .52, "pm_alex", .34, "am_michael", .95),
+    "hr": ("pf_dora", .65, "af_nicole", .17, "af_sarah", .99),
+    "sdr": ("pf_dora", .64, "af_bella", .17, "af_nova", 1.04),
+}
+
+
 class Voice:
     def __init__(self, directory):
         paths = []
@@ -24,17 +37,18 @@ class Voice:
                     raise ValueError("Unrecognized speech model")
             paths.append(str(path))
         self.model = Kokoro(*paths)
-        # Keep the Brazilian base and interpolate two stock styles for a softer delivery.
-        self.coach = (.54*self.model.voices["pf_dora"] + .22*self.model.voices["af_nicole"]
-                      + .24*self.model.voices["af_heart"])
+        v = self.model.voices
+        self.styles = {k: (x*v[a] + y*v[b] + (1-x-y)*v[c], speed)
+                       for k, (a,x,b,y,c,speed) in STYLES.items()}
         self.pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
 
     def render(self, line, speaker="pf_dora"):
-        if speaker == "office_coach":
+        if speaker in self.styles:
+            style, speed = self.styles[speaker]
             sounds = phonetic(self.model.tokenizer, line)
             if not sounds or len(sounds) > 500:
                 raise ValueError("Unusable speech")
-            samples, rate = self.model.create(sounds, voice=self.coach, speed=1.01, lang="pt-br",
+            samples, rate = self.model.create(sounds, voice=style, speed=speed, lang="pt-br",
                                               is_phonemes=True, sentence_pause=.24, clause_pause=.10)
         else:
             samples, rate = self.model.create(line, voice=speaker, speed=1.0, lang="pt-br")
