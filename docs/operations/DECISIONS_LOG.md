@@ -264,3 +264,7 @@
 ## D-V2-228. Preparação de Meet com despacho bloqueado
 
 14/12/2026. Manter a separação da ADR-058. Restringir a identidade de conferência a um destinatário impossível de convite, usar o perfil de voz e modelo da Mary para três idiomas, validar a apresentação antes da ativação. O preparo da conta ocorre fora do CRM. Não copiar credenciais do portal para a função. Manter o cron inativo e sem aprovação de reunião.
+
+## D-V2-229. Credencial de conferência da Mary
+
+14/12/2026. A cota de segredos das funções da Billion está cheia. Usar o Vault do CRM com nome fixo e manter o Doppler da Billion como origem operacional. A emissão na Tavus não ofereceu restrição por perfil. A função valida o perfil dedicado e lê a credencial via RPC de serviço vinculada à reserva, sem acesso pelo navegador. Preservar o encerramento de salas existentes após revogação. A retirada do instalador é parte do provisionamento. Para suspender novas entradas, retirar aprovação e observar o encerramento antes de parar o agendador.

@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## Credencial de `LIFE-14` em 14/12/2026
+
+Preparar o acesso exclusivo da Mary para a agenda do CRM, verificar o perfil e preservar os bloqueios de pagamento e de despacho. Sem chamada, convite ou nova autorização.
+
+CRM `2f59f1448`. Chave dedicada emitida e conferida contra o perfil e o PDF da Mary. Doppler e Vault conferidos. Migrações de instalação e leitura aplicadas, instalador removido. A função v3 publicada coincide com os quatro arquivos locais. Conferidos 403 sem autenticação, recusa de reserva inválida e privilégios. Passaram 25 testes Deno, 7 de interface, tipos isolados da função e teste SQL local com isolamento entre contas e saída após revogação. Sem autorização, sem fila e cron inativo. Conferência permanece pendente de plano elegível e ensaio autorizado. A restrição de perfil é implementada no CRM.
+
 ## Revisão de `LIFE-14` em 14/12/2026
 
 Preparar perfil de conferência e apresentação em modo bloqueado, verificar dados do provedor, fluxo da agenda e encerramento simulado. Sem criação de conversa, envio de convite ou alteração da autorização.
