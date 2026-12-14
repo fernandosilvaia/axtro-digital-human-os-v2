@@ -99,3 +99,10 @@ test("untrusted input only selects static text and never populates an answer", (
   const personal = "ExemploTokenDeTeste";
   assert.equal(JSON.stringify(replay("Quanto custa o IUL? " + personal)).includes(personal), false);
 });
+
+test("prioriza a pessoa mesmo sem vírgula depois do preço", () => {
+  for (const input of ["Está caro e quero falar com uma pessoa", "Achei muito caro mas prefiro um agente", "Não cabe no meu orçamento quero falar com um humano"]) {
+    assert.match(replay(input).speech, /Não há transferência automática/);
+  }
+  assert.doesNotMatch(replay("Está caro e quero falar com uma pessoa da família").speech, /Não há transferência automática/);
+});

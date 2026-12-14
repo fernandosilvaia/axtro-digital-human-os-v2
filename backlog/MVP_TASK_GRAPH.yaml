@@ -33,6 +33,17 @@ milestones:
     name: Scheduled life insurance presentation
     exit_gate: LIFE-09
 tasks:
+  - id: LIFE-17
+    milestone: Life
+    title: Independent presentation and Office coaching
+    lane: release
+    dependencies: [LIFE-16]
+    objective: Separate guided local slides from optional video rehearsal with the assigned Office coach in Billion CRM.
+    primary_files: [apps/portal/src/lib/brain/mary-scripts.ts, tests/portal/mary-guide.test.mjs, scripts/verify_mary_crm.mjs, docs/operations/MARY_VIDEO.md, docs/operations/DECISIONS_LOG.md, docs/adr/ADR-059-office-coach.md, PROGRESS.md]
+    acceptance:
+      - Preserve Office identity and pilot gates, isolate local capture and late callbacks
+      - Keep text fallback and distinguish guided presentation from automatic meeting admission
+    tests: [mary, office, video, isolation]
   - id: LIFE-16
     milestone: Life
     title: Respect requests for a human in Portuguese

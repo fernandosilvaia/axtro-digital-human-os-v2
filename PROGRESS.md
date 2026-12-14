@@ -1,5 +1,17 @@
 # Progresso de implementação
 
+## LIFE-17. Apresentação local e coach do escritório
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-17` | Life | done | Mary e coach do Office | `LIFE-16` | Nove verificações iniciais aprovadas. |
+
+Início em 13/12/2026. Escopo no Billion CRM limitado às rotas do closer, ao painel de coaching, apresentação e mídia de ensaio e respectivos testes. Encerrar após validar o modo interno e documentar dependências externas. Sem novas admissões ou gravações de clientes.
+
+Validação em 13/12/2026. Candidato do CRM 005c02850 inclui as atualizações concorrentes da Sol e do dialer. Passaram 24.359 testes em 1.089 arquivos no CRM, build e lint focado. Axtro passou em 2.567 testes Node, 85 Python com dois opcionais pulados, tipos, lint e nove verificações. Teste de paridade para os três módulos locais e nove slides. O cenário de pedido humano após preço sem pontuação foi corrigido nas duas fontes. Não publicar automaticamente o portal externo neste escopo.
+
+Fechamento em 13/12/2026. CRM 005c02850 promovido e confirmado em billioncrm.com. Dez cenários Playwright passaram em Chromium desktop e emulação de celular, com áudio e vídeo sintéticos. Em produção, validados o acesso à coach da conta e o bloqueio de gravação antes do consentimento, a navegação da Mary e a resposta sobre custo e piso. Sem confirmação auditiva, gravação física ou conversa paga. Tavus com pagamento recusado, zero minutos e zero fluxos simultâneos. Meet bloqueado, sem jobs. O modo autônomo externo, os registros automáticos do modo local e a avaliação ao vivo permanecem pendentes.
+
 ## LIFE-16. Prioridade para pedidos de atendimento humano
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |

@@ -67,3 +67,4 @@ Accepted decisions for V2. The Constitution has precedence. A change to an accep
 * [ADR-056. Ritmo de conversa da Mary](ADR-056-mary-conversation.md)
 * [ADR-057. Piloto da Mary em vídeo com respostas locais](ADR-057-mary-guided-video.md)
 * [ADR-058. Mary em reuniões do Google Meet](ADR-058-mary-meet.md)
+* [ADR-059. Apresentação assistida e coach do escritório](ADR-059-office-coach.md)

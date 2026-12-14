@@ -8,7 +8,7 @@ export const maryPrivacyReply = "Para preservar a privacidade, não passe nomes 
 // A request for a person is not permission to submit a request or continue selling.
 export function wantsHuman(speech: string): boolean {
   return speech.split(/[.!?,;:\n]+/u).some(part => {
-    const q = maryKey(part);
+    const q = maryKey(part).replace(/^(?:(?:isso |o seguro |o preco )?(?:esta |ta |ficou |e |achei )?(?:muito )?car[oa]|nao cabe no (?:meu )?orcamento) (?:e |mas )?/, "");
     if (/\b(?:nao quero|nao preciso|nao desejo|prefiro nao|sem falar|nao me transfira|se eu|caso eu|e se)\b/.test(q)) return false;
     if (/\b(?:pessoa|alguem) (?:da minha|da familia|que|com|do meu)\b/.test(q)) return false;
     return /^(?:(?:mary|por favor|eu|agora|mas|so|entao|sim) )*(?:(?:(?:quero|queria|posso|prefiro|preciso|gostaria de|poderia|deixe me) )?(?:falar|conversar) com|(?:(?:voce )?(?:pode|consegue|poderia) )?(?:me )?(?:passa|passar|passe|transfere|transferir|transfira) (?:para|pra)|quero|preciso de|prefiro) (?:(?:um|uma|o|a) )?(?:pessoa|alguem|human[oa]|atendente|agente|corretora?|especialista|atendimento humano)\b/.test(q)
