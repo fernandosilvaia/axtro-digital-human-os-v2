@@ -1,6 +1,7 @@
 """Single ephemeral media session. No camera inference or media persistence."""
 import asyncio
 import re
+import member_tasks
 import json
 import logging
 import secrets
@@ -47,6 +48,10 @@ def board(state, caption, camera):
 
 
 class Room:
+    presenter = None
+    framed = 0
+    rendering = None
+    line_id = 0
     def __init__(self, url, key, secret, coach, model, voice):
         self.voice = voice
         self.url, self.key, self.secret = url, key, secret
@@ -122,9 +127,18 @@ class Room:
         self.spawn(self.paint())
         return grant(self.key, self.secret, self.name, self.member)
 
+    async def mode(self):
+        await self.rtc.local_participant.publish_data(
+            json.dumps({"kind": "presenter", "mode": "avatar" if self.presenter else "board"}), reliable=True)
+
     async def paint(self):
         prev = frame = None
         while not self.stop.is_set():
+            if self.presenter:
+                if self.state != "speaking":
+                    self.video.capture_frame(self.presenter.idle)
+                await asyncio.sleep(.12)
+                continue
             current = self.state, self.caption, self.camera
             if current != prev:
                 frame = board(*current)
@@ -158,6 +172,7 @@ class Room:
         self.audio.clear_queue()
 
     async def listen(self, track):
+        await self.mode()
         stream = rtc.AudioStream(track, capacity=50, sample_rate=16000, num_channels=1)
         vad = Speech(self.model)
         try:
@@ -175,6 +190,18 @@ class Room:
             self.stop.set()
             await stream.aclose()
             await vad.close()
+
+    async def render(self, generation, line_id, plan, index):
+        try:
+            frame = await self.presenter.frame(plan, index)
+            if (generation == self.generation and line_id == self.line_id
+                    and not self.stop.is_set() and self.state == "speaking"):
+                self.video.capture_frame(frame)
+                self.framed += 1
+        except Exception:
+            if generation == self.generation and not self.stop.is_set():
+                self.presenter = None
+                await self.mode()
 
     async def respond(self, generation, chunk):
         def check():
@@ -195,36 +222,53 @@ class Room:
                 self.stop.set()
                 return
             self.turns += 1
-            # Complete a committed CRM write even if the user interrupts playback.
-            turn = self.spawn(self.coach.reply(text, check))
-            try:
-                answer = await asyncio.shield(turn)
-            except asyncio.CancelledError:
-                await turn
-                raise
-        check()
+            if member_tasks.matches(text):
+                receipt, answer = await member_tasks.summary(self.coach, self.turns, check)
+                check()
+                await self.rtc.local_participant.publish_data(json.dumps(receipt), reliable=True)
+            else:
+                # Complete a committed CRM write even if playback is interrupted.
+                turn = self.spawn(self.coach.reply(text, check))
+                try:
+                    answer = await asyncio.shield(turn)
+                except asyncio.CancelledError:
+                    await turn
+                    raise
+                check()
+                answer = await self.coach.claim_speech(answer)
         replied = time.monotonic()
-        answer = await self.coach.claim_speech(answer)
         check()
         first = True
         step = RATE // 50 * 2
         for sentence in re.split(r"(?<=[.!?])\s+", answer):
             for line in textwrap.wrap(sentence, width=132):
                 check()
-                pcm = await self.voice.speak(line)
+                pcm = await self.voice.speak(line, self.voice_id) if hasattr(self, "voice_id") else await self.voice.speak(line)
                 check()
+                if self.presenter:
+                    try:
+                        plan = await self.presenter.plan(pcm)
+                    except Exception:
+                        check()
+                        self.presenter = None
+                        await self.mode()
+                    check()
                 if first:
-                    ready = time.monotonic()
-                    log.info("session=%s stt_ms=%d reply_ms=%d first_voice_ms=%d", self.name,
-                             1000*(recognized-start), 1000*(replied-recognized), 1000*(ready-replied))
                     await self.status("speaking", line)
-                    first = False
                 self.caption = line
+                self.line_id += 1
                 for i in range(0, len(pcm), step):
                     check()
+                    if (self.presenter and i % (step*4) == 0
+                            and (self.rendering is None or self.rendering.done())):
+                        self.rendering = self.spawn(self.render(generation, self.line_id, plan, i//(step*2)))
                     part = pcm[i:i+step]
                     await self.audio.capture_frame(rtc.AudioFrame(part, RATE, 1, len(part)//2))
                     self.sent += len(part)//2
+                    if first:
+                        log.info("session=%s stt_ms=%d reply_ms=%d first_voice_ms=%d", self.name,
+                                 1000*(recognized-start), 1000*(replied-recognized), 1000*(time.monotonic()-replied))
+                        first = False
         await self.audio.wait_for_playout()
         check()
         await self.status("listening", "Quer tentar com as suas palavras?")

@@ -35,6 +35,9 @@ async def exercise(url, key, secret):
     service = api.LiveKitAPI(url, key, secret)
     voice = Voice(os.environ["KOKORO_DIR"])
     worker = Room(url, key, secret, Stub(), model, voice)
+    if path := os.getenv("OFFICE_TEST_FACE"):
+        from presenter import Presenter
+        worker.presenter = Presenter(path)
     peer = rtc.Room()
     tracks = []
     mic = rtc.AudioSource(16000, 1, queue_size_ms=100)
@@ -70,7 +73,9 @@ async def exercise(url, key, secret):
                 try:
                     await proc.communicate(json.dumps(dict(token=token, url=url, speech=str(sound))).encode())
                     assert proc.returncode == 0 and worker.seen and worker.sent
-                    print("PASS Chromium OfficeMediaSession")
+                    if path:
+                        assert worker.presenter and worker.framed >= 5
+                    print("PASS Chromium OfficeMediaSession", worker.framed)
                 finally:
                     if proc.returncode is None:
                         proc.terminate()

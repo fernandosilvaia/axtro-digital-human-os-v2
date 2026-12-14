@@ -68,10 +68,10 @@ async function main() {
       while (performance.now() < end && !state.ended) {
         meter.getFloatTimeDomainData(sample)
         heard ||= sample.some(s=>s>0.02)
-        if (heard && state.board && state.camera && board.videoWidth) break
+        if (heard && state.board && state.camera && board.videoWidth && state.state === "listening") break
         await new Promise(resolve=>setTimeout(resolve,40))
       }
-      const data = {heard, video:board.videoWidth, camera:state.camera, state:state.state}
+      const data = {heard, video:board.videoWidth, camera:state.camera, state:state.state, presenter:state.presenter}
       session.stop()
       await context.close()
       return data

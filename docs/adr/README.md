@@ -70,3 +70,5 @@ Accepted decisions for V2. The Constitution has precedence. A change to an accep
 * [ADR-059. Apresentação assistida e coach do escritório](ADR-059-office-coach.md)
 
 * [060. Sala do Office](ADR-060-office-room.md)
+
+* [ADR-061. Apresentadores do Office](ADR-061-office-presenters.md)

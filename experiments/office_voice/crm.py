@@ -109,6 +109,10 @@ class Coach:
         coach = _uuid(agent.get("profile_id"))
         if (account, coach) != self._allowed:
             raise PermissionError("Not admitted to pilot")
+        limits = status.get("limits")
+        self._exhausted = (not isinstance(limits, dict)
+                           or type(limits.get("day_used")) is not int or type(limits.get("day_turns")) is not int
+                           or not 0 <= limits["day_used"] < limits["day_turns"])
         current = status["session"]
         sid = None if current is None else _uuid(current.get("id") if isinstance(current, dict) else None)
         if self._member is not None and sid != self._sid:
@@ -117,8 +121,25 @@ class Coach:
         member = hashlib.sha256(f"{account}:{user}".encode()).hexdigest()
         if self._member is not None and (member != self._member or coach != self._coach):
             raise PermissionError("Office identity changed")
+        self.user_id, self.member_role = user, role
         self._member, self._coach = member, coach
         return status
+
+    async def preflight(self):
+        account = self._allowed[0]
+        url = (self._url + "/rest/v1/accounts?select=id,internal_team,is_lead_supply,"
+               "enabled:settings->office_house_ai_live&id=eq." + account + "&limit=1")
+        async with self._http.get(url, headers=self._headers, allow_redirects=False,
+                                  timeout=aiohttp.ClientTimeout(total=3)) as response:
+            if response.status != 200 or response.content_type != "application/json":
+                raise PermissionError("Office account unavailable")
+            rows = await response.json()
+        if (not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict)
+                or rows[0].get("id") != account
+                or not all(rows[0].get(key) is True for key in ("enabled", "internal_team", "is_lead_supply"))):
+            raise PermissionError("Office disabled")
+        if getattr(self, "_exhausted", False):
+            raise PermissionError("No coaching turns left")
 
     async def authorize(self) -> str:
         if not self._busy.locked():

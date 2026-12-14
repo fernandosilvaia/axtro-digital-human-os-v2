@@ -19,10 +19,18 @@ class FakeOffice:
         self.member = dict(profile_id=USER, present=True, status="available", on_break=False, zone="coaching_room")
         self.state = dict(self_id=USER, role="member", members=[self.member])
         self.status = dict(kind="coach", available=True, agent=dict(name="Coach", profile_id=AGENT), session=None)
+        self.status["limits"] = dict(day_used=1, day_turns=10)
+        self.flags = dict(id=ACCOUNT, internal_team=True, is_lead_supply=True, enabled=True)
         self.turn = dict(ok=True, kind="coach", session_id=SESSION, seq=1, turns=1, ended=False, reply="Como vai?")
         self.responses = dict(office_access=self.access, office_state=self.state, office_live_status=self.status,
                               office_ai_live=self.turn, tts_ia=AUDIO)
         self.codes = {}
+
+    @asynccontextmanager
+    async def get(self, url, **options):
+        async def rows():
+            return [self.flags]
+        yield SimpleNamespace(status=200, content_type="application/json", json=rows)
 
     @asynccontextmanager
     async def post(self, url, **options):
@@ -51,6 +59,19 @@ class CoachTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.http = FakeOffice()
         self.coach = Coach(self.http, ORIGIN + "/", "anon", "member", ACCOUNT, AGENT)
+
+    async def test_admission_preflight(self):
+        await self.coach.authorize()
+        await self.coach.preflight()
+        for key in ("enabled", "internal_team", "is_lead_supply", "id"):
+            old, self.http.flags[key] = self.http.flags[key], False
+            with self.assertRaises(PermissionError):
+                await self.coach.preflight()
+            self.http.flags[key] = old
+        self.http.status["limits"]["day_used"] = 10
+        await self.coach.authorize()
+        with self.assertRaises(PermissionError):
+            await self.coach.preflight()
 
     async def test_access_key_and_authenticated_turn(self):
         key = await self.coach.authorize()

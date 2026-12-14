@@ -1,0 +1,1 @@
+{"invalid_request":{"agentId":"other","tenant":"x"},"valid_receipt":{"kind":"tool_execution_receipt","action":"my_tasks","status":"success","seq":1,"pending":2,"overdue":1,"capped":false},"invalid_receipt":{"kind":"tool_execution_receipt","action":"send","status":"success"}}

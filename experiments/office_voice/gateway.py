@@ -9,11 +9,14 @@ from aiohttp import ClientSession, ClientTimeout, DummyCookieJar, web
 from livekit import api
 
 from crm import Coach, _uuid
+from desk import Desk
 from room import LIMIT, Room
 from speech import load_model
 from voice import Voice
 
-URL = "wss://rtc.billioncrm.com"
+URL = os.getenv("LIVEKIT_WEBSOCKET", "wss://rtc.billioncrm.com")
+if URL not in ("wss://rtc.billioncrm.com", "wss://dublive-z754498t.livekit.cloud"):
+    raise ValueError("LiveKit project not approved")
 CRM = "https://yvoyqcxvzqqenvbmojur.supabase.co"
 log = logging.getLogger("office")
 
@@ -26,8 +29,14 @@ class Gateway:
             raise ValueError("Missing server configuration")
         self.model, self.key, self.secret = model, key, secret
         self.password, self.anon = password, anon
+        self.desks = set()
+        self.presenters = {}
+        self.demo = None
+        self.voices = {}
         self.active = {}
         self.cooldown = {}
+        self.health_until = 0
+        self.health_lock = asyncio.Lock()
         self.slots = asyncio.Semaphore(4)
 
     async def lifecycle(self, app):
@@ -47,26 +56,42 @@ class Gateway:
     async def handle(self, request):
         if not hmac.compare_digest(request.headers.get("X-Office-Key", "").encode(), self.password.encode()):
             raise web.HTTPForbidden()
+        target = request.headers.get("X-Office-Agent", "")
+        if target and target not in self.desks:
+            raise web.HTTPForbidden()
         if request.method == "GET":
+            if self.active:
+                raise web.HTTPTooManyRequests()
             try:
-                async with asyncio.timeout(2):
-                    await self.service.room.list_rooms(api.ListRoomsRequest(names=["office-health"]))
+                async with asyncio.timeout(2), self.health_lock:
+                    if time.monotonic() >= self.health_until:
+                        await self.service.room.list_rooms(api.ListRoomsRequest(names=["office-health"]))
+                        self.health_until = time.monotonic() + 12
             except Exception:
                 raise web.HTTPServiceUnavailable() from None
-            return web.Response(status=204, headers={"Cache-Control": "no-store"})
+            mode = "avatar" if (target or self.pilot[1]) in self.presenters else "board"
+            if mode == "board" and not target and self.demo:
+                mode = "demo"
+            return web.Response(status=204, headers={"Cache-Control": "no-store", "X-Office-Mode": mode})
         header = request.headers.get("Authorization", "")
         if not header.startswith("Bearer ") or not 40 < len(header) <= 6000:
             raise web.HTTPUnauthorized()
+        demo = request.headers.get("X-Office-Demo") == "1"
+        if demo and (target or not self.demo or self.pilot[1] in self.presenters):
+            raise web.HTTPForbidden()
         if self.slots.locked():
             raise web.HTTPTooManyRequests()
         async with self.slots:
             try:
-                coach = Coach(self.client, CRM, self.anon, header[7:], *self.pilot)
+                coach = (Desk(self.client, CRM, self.anon, header[7:], self.pilot[0], target)
+                         if target else Coach(self.client, CRM, self.anon, header[7:], *self.pilot))
+                coach.demo = demo
                 async with asyncio.timeout(8):
                     actor = await coach.authorize()
+                    await coach.preflight()
                 now = time.monotonic()
                 self.cooldown = {k: t for k, t in self.cooldown.items() if t > now}
-                if actor in self.active or actor in self.cooldown or len(self.active) >= 2:
+                if actor in self.active or actor in self.cooldown or len(self.active) >= 1:
                     raise web.HTTPTooManyRequests()
                 self.cooldown[actor] = now + 30
                 ready = asyncio.get_running_loop().create_future()
@@ -87,6 +112,8 @@ class Gateway:
         started = time.monotonic()
         try:
             room = Room(URL, self.key, self.secret, coach, self.model, self.voice)
+            room.presenter = self.demo if coach.demo else self.presenters.get(coach._allowed[1])
+            room.voice_id = self.voices.get(coach._allowed[1], "pf_dora")
             async with asyncio.timeout(10):
                 token = await room.open(self.service)
             if ready.done():
@@ -127,6 +154,33 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.ERROR)
     log.setLevel(logging.INFO)
     logging.getLogger("livekit").setLevel(logging.CRITICAL)
+    if os.getenv("OFFICE_RELAY") == "1":
+        import fcntl
+        lock = open(".office.lock", "a")
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     gateway = Gateway(load_model(), *(os.environ[name] for name in (
         "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "OFFICE_GATEWAY_KEY", "SUPABASE_ANON_KEY", "OFFICE_ACCOUNT_ID", "OFFICE_COACH_ID")), voice=Voice(os.environ["KOKORO_DIR"]))
-    web.run_app(gateway.app(), host="127.0.0.1", port=17890, access_log=None)
+    gateway.desks = {_uuid(x) for x in os.getenv("OFFICE_DESK_IDS", "").split(",") if x}
+    if folder := os.getenv("OFFICE_PRESENTERS_DIR"):
+        from presenter import Presenter
+        from pathlib import Path
+        for target in [gateway.pilot[1], *gateway.desks]:
+            path = Path(folder) / (target + ".jpg")
+            if path.is_file() and not path.is_symlink():
+                try:
+                    gateway.presenters[target] = Presenter(path)
+                except Exception as exc:
+                    log.warning("presenter degraded %s", type(exc).__name__)
+        if path := os.getenv("OFFICE_SYNTHETIC_DEMO"):
+            try:
+                gateway.demo = Presenter(path)
+            except Exception as exc:
+                log.warning("demo degraded %s", type(exc).__name__)
+    for target in os.getenv("OFFICE_MALE_IDS", "").split(","):
+        if target in gateway.desks:
+            gateway.voices[target] = "pm_alex"
+    if os.getenv("OFFICE_RELAY") == "1":
+        from relay import serve
+        asyncio.run(serve(gateway, CRM))
+    else:
+        web.run_app(gateway.app(), host="127.0.0.1", port=17890, access_log=None)

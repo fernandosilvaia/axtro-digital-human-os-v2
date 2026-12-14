@@ -1,5 +1,19 @@
 # Progresso de implementação
 
+## LIFE-19. Apresentadores e assistência no Office
+
+| ID | Marco | Estado | Entrega | Dependencias | Evidencia |
+|---|---|---|---|---|---|
+| `LIFE-19` | Life | in_progress | Apresentador sintético e agentes de mesa | `LIFE-18` | Piloto em produção. Aceite audiovisual pelo membro pendente. |
+
+Início em 13/12/2026. Escopo limitado ao worker, sala e controles do Office, consulta de tarefas e testes. Encerrar com medição de vídeo gerado, evidência da publicação e limites de infraestrutura. Sem uso de imagem de terceiros ou cobrança nova.
+
+Atualização de 13/12/2026. A versão 301fada97 do CRM inclui a publicação anterior do Multiplicador e foi promovida após conferir o SHA. O Chrome autenticado abriu o painel da Wendy e selecionou a demonstração sem ligar o microfone. A consulta de produção indicou demo para a coach e quadro em quatro mesas. Uma tentativa fictícia sem autenticação válida recebeu 401. A conta interna está habilitada. O serviço usa o LiveKit da Axtro autorizado para o piloto e exige o Mac conectado. Os sete retratos originais permanecem inalterados. Recepção e atendimento pastoral têm regras próprias e não entram nesta fase.
+
+Evidência local de WebRTC com Chromium, câmera e áudio simulados, Silero, Whisper, Kokoro e Core ML. O worker publicou 26 quadros de fala na última execução, vídeo de 960 por 540 no navegador e áudio de retorno. O texto da resposta era uma simulação. O teste não mede sincronismo percebido, latência do modelo da conta ou qualidade em rede externa. O modelo de mídia emitiu aviso sobre duas bibliotecas de captura do macOS no processo de renderização, que não acessa dispositivos físicos. Sem chamada faturável iniciada pelo teste. Faltam homologação de um turno autenticado real, autorização específica dos retratos e hospedagem permanente para operação contínua.
+
+Passaram 46 testes do worker, 24.390 testes do CRM, quatro cenários Playwright, ESLint dos arquivos alterados, tipos e build de produção. No OS passaram lint, tipos, build, 2.567 testes Node, 85 Python com dois ignorados e as nove verificações de contrato e repositório. Revisões de tempo real e testes concluídas. Inclusão de trava de instância, limite de capacidade, checagem de conta e cota, microfone antes da concessão e descarte de vídeo atrasado. Apenas consulta pessoal de tarefas por recibo. Nenhuma ação externa ou mudança de registros de tarefas.
+
 ## LIFE-18. Sala da coach no Office
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |
