@@ -72,3 +72,5 @@ Accepted decisions for V2. The Constitution has precedence. A change to an accep
 * [060. Sala do Office](ADR-060-office-room.md)
 
 * [ADR-061. Apresentadores do Office](ADR-061-office-presenters.md)
+
+* [ADR-063. Mary na Tavus](ADR-063-mary-native.md)

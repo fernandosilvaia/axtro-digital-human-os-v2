@@ -239,6 +239,37 @@ begin
         assert (select state='unknown' from public.ai_usage_reservations where tenant_id=tenant and id='019f0000-0000-7000-8000-00000000fc81');
         set local role service_role;
         assert (public.portal_bind_tavus_webhook_capability_service('019f0000-0000-7000-8000-00000000fb23',repeat('c',64))->>'acquired')::boolean;
+        declare
+          native_key constant text:='effect:'||repeat('e',40);
+          pal constant text:='p11111111111';
+        begin
+          reset role;
+          update app.mary_pilot_permits set native_intent_key=native_key,native_pal_id=pal,
+            native_issued_at=clock_timestamp(),native_expires_at=clock_timestamp()+interval '1 hour'
+            where tenant_id=tenant and agent_id=agent;
+          assert public.portal_mary_native_status_service(tenant,agent,native_key,pal) is null;
+          assert public.portal_mark_provider_effect_unknown_service('019f0000-0000-7000-8000-00000000fb23','provider_rejected');
+          assert public.portal_reconcile_provider_effect_service('019f0000-0000-7000-8000-00000000fb89',
+            '019f0000-0000-7000-8000-00000000fb23','reconciliation_absent','tavus:synthetic:second-absence');
+          assert public.portal_mary_native_status_service(agent,tenant,native_key,pal) is null;
+          assert public.portal_mary_native_status_service(tenant,agent,cmd,pal) is null;
+          assert public.portal_mary_native_status_service(tenant,agent,native_key,'p22222222222') is null;
+          assert public.portal_mary_native_status_service(tenant,agent,native_key,pal)='ready';
+          for k in 1..4 loop
+            if k=2 then
+              update public.portal_runtime_channel_bindings set issued_at=clock_timestamp() where id=binding;
+              set local role service_role;
+            end if;
+            receipt:=public.portal_begin_mary_native_service(pal,'019f0000-0000-7000-8000-00000000fb85',
+              '019f0000-0000-7000-8000-00000000fb86',tenant,agent,native_key,'tavus','tavus_conversation','tavus_video_daily',
+              'portal-presentation','axtro_conversation_overage',case when k=2 then 121 else 120 end,binding);
+            assert receipt->>'outcome'=(case when k=3 then 'reserved' else 'capped' end),receipt::text;
+          end loop;
+          assert public.portal_mary_native_status_service(tenant,agent,native_key,pal)='used';
+          assert public.portal_mary_used_mode_service(tenant,agent,cmd)='guided';
+          raise sqlstate 'T8801';
+        exception when sqlstate 'T8801' then null;
+        end;
         assert public.portal_consume_runtime_channel_grant_service(binding,repeat('7',64),'tavus')->>'outcome'='acquired';
         assert (public.portal_commit_provider_effect_service('019f0000-0000-7000-8000-00000000fb23','tavus-guided','https://tavus.daily.co/guided',null)->>'committed')::boolean;
         assert public.portal_mary_turn_mode_service(tenant,agent,cmd,'019f0000-0000-7000-8000-00000000fb02') is null;

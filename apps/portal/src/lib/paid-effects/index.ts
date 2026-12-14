@@ -52,6 +52,7 @@ export interface BeginProviderEffectInput {
   readonly maxDurationSeconds?: number | null;
   /** Internal pilot must use the one-time ledger RPC, never ordinary billing. */
   readonly pilotGrantId?: string;
+  readonly nativePalId?: string;
   readonly guidedPilot?: true;
 }
 
@@ -126,8 +127,12 @@ export async function beginProviderEffect(input: BeginProviderEffectInput, clien
     throw new Error("invalid pilot reservation");
   }
   if (input.guidedPilot && !scoped) throw new Error("invalid pilot reservation");
-  const rpc = input.guidedPilot ? "portal_begin_mary_guided_service" : scoped ? "portal_begin_mary_pilot_service" : "portal_begin_provider_effect_service";
+  if (input.nativePalId !== undefined && (!scoped || input.guidedPilot || !/^p[a-f0-9]{11}$/.test(input.nativePalId))) {
+    throw new Error("invalid native pilot reservation");
+  }
+  const rpc = input.nativePalId ? "portal_begin_mary_native_service" : input.guidedPilot ? "portal_begin_mary_guided_service" : scoped ? "portal_begin_mary_pilot_service" : "portal_begin_provider_effect_service";
   const { data, error } = await supabase.rpc(rpc, {
+    ...(input.nativePalId ? { p_pal_id: input.nativePalId } : {}),
     ...(scoped ? { p_grant_id: input.pilotGrantId } : {}),
     p_reservation_id: createUuidV7(),
     p_cost_event_id: createUuidV7(),
@@ -198,7 +203,7 @@ export async function terminateProviderEffectForOperator(
   const pilotStop = input.provider === "tavus" && input.discriminator === "tavus:presentation"
     && !!input.tenantId && input.tenantId === process.env.MARY_PILOT_TENANT_ID
     && !!input.agentId && input.agentId === process.env.MARY_PILOT_AGENT_ID
-    && !!input.commandId && input.commandId === process.env.MARY_PILOT_COMMAND_ID;
+    && !!input.commandId && (input.commandId === process.env.MARY_PILOT_COMMAND_ID || input.commandId === process.env.MARY_NATIVE_COMMAND_ID);
   if ((process.env.PORTAL_PROVIDER_TERMINATION_ENABLED ?? "false").trim() !== "true" && !pilotStop) {
     return Object.freeze({ schema_version: "2.0.0", outcome: "disabled" });
   }

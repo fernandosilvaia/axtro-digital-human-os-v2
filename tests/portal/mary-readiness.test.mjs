@@ -61,3 +61,19 @@ test("guided readiness binds exact intent and allows only recovery after consump
     assert.equal(res.status,used==="guided"?204:503);
   }
 });
+
+test("native readiness keeps termination available, but never accepts a partial configuration", async()=>{
+  const env={MARY_GUIDED_LOOKUP_HASH:"a".repeat(64),MARY_NATIVE_PAL_ID:"p11111111111",
+    MARY_NATIVE_COMMAND_ID:"10000000-0000-4000-8000-00000000fa02",OPENROUTER_API_KEY:"",bad:true};
+  for(const data of ["ready","used",true,null,"guided"]) {
+    const {calls,res}=await probe({data,error:null},env);
+    assert.equal(res.status,["ready","used"].includes(data)?204:503);
+    assert.deepEqual(calls,[["portal_mary_native_status_service",{p_tenant_id:"private-t",p_agent_id:"private-a",
+      p_idempotency_key:"fixture-intent",p_pal_id:env.MARY_NATIVE_PAL_ID}]]);
+  }
+  for(const override of [{MARY_NATIVE_COMMAND_ID:command},{MARY_NATIVE_COMMAND_ID:undefined},{MARY_NATIVE_PAL_ID:""}]){
+    const {res,calls}=await probe({data:"ready",error:null},{...env,...override});
+    assert.equal(res.status,503);
+    assert.deepEqual(calls,[]);
+  }
+});

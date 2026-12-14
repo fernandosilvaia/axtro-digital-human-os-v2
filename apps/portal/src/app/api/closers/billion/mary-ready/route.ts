@@ -24,6 +24,19 @@ export async function HEAD() {
   try {
     if (!guided) configuredOpenRouterGenerationModel();
     const client = createServiceRoleClient();
+    const pal = process.env.MARY_NATIVE_PAL_ID;
+    const native = process.env.MARY_NATIVE_COMMAND_ID;
+    if (pal !== undefined || native !== undefined) {
+      if (!guided || !pal || !/^p[a-f0-9]{11}$/.test(pal) || pal === persona
+          || !native || native === command || native === process.env.MARY_PILOT_RECONCILED_COMMAND_ID
+          || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(native)) return unavailable();
+      const result = await client.rpc("portal_mary_native_status_service", {
+        p_tenant_id: tenant, p_agent_id: agent, p_pal_id: pal,
+        p_idempotency_key: paidEffectIntentKey(native, "tavus:presentation"),
+      }).abortSignal(AbortSignal.timeout(1800));
+      if (result.error || !["ready","used"].includes(result.data)) return unavailable();
+      return new Response(null, {status: 204, headers: {...headers, "x-mary-room":"billion-v1"}});
+    }
     const intent = paidEffectIntentKey(command,"tavus:presentation");
     const { data, error } = await client.rpc(guided ? "portal_mary_guided_ready_service" : "portal_mary_generation_ready_service", {
       ...(guided ? {p_idempotency_key:intent,p_persona_id:persona,p_lookup_hash:guided} : {}),

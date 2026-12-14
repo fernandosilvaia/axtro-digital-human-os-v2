@@ -56,8 +56,17 @@ export default async function MaryRoom() {
   }, process.env);
   let recovery = false;
   let absentCommand: string | undefined;
-  const guided = process.env.MARY_GUIDED_LOOKUP_HASH !== undefined;
-  if (guided && pilot?.command) {
+  const native = pilot?.nativePalId;
+  const guided = !native && process.env.MARY_GUIDED_LOOKUP_HASH !== undefined;
+  if (native && pilot?.command) {
+    try {
+      const result = await createServiceRoleClient().rpc("portal_mary_native_status_service", {
+        p_tenant_id: tenantId, p_agent_id: agentId, p_pal_id: native,
+        p_idempotency_key: paidEffectIntentKey(pilot.command, "tavus:presentation"),
+      }).abortSignal(AbortSignal.timeout(2500));
+      recovery = result.error !== null || result.data !== "ready";
+    } catch { recovery = true; }
+  } else if (guided && pilot?.command) {
     try {
       const intent = paidEffectIntentKey(pilot.command,"tavus:presentation");
       const {data,error} = await createServiceRoleClient().rpc("portal_mary_used_mode_service", {
@@ -76,15 +85,17 @@ export default async function MaryRoom() {
     <header className="billion-heading">
       <div>
         <div className="billion-brand">Billion Insurance Group</div>
-        <h1>Mary <span>Assistente de IA</span></h1>
+        <h1>Mary <span>Representante virtual com IA</span></h1>
       </div>
       <span className="billion-tag">Teste interno · Até 2 min</span>
     </header>
-    {!recovery && (guided
+    {!recovery && (native
+      ? <p>Converse em português, inglês ou espanhol. Experimente perguntar como proteger a renda da família e depois peça uma comparação entre Term Life e IUL. Os slides são manuais.</p>
+      : guided
       ? <p>Peça à Mary para comparar Term Life e IUL. Neste teste, ela segue um roteiro em português e não interpreta gestos.</p>
       : <p>Com sua autorização, a Mary pode usar gestos e mudanças de postura para ajustar o ritmo e oferecer pausas. Um gesto não indica interesse em comprar. Você pode pedir para parar a análise durante a conversa.</p>)}
     <PresentationRoom tenantId={tenantId} agentId={agentId} agentName="Mary"
-      guided={guided} pilotCommand={!recovery && brain.configured && brain.enabled && video.configured ? pilot?.command ?? null : null}
+      native={!!native} guided={guided} pilotCommand={!recovery && brain.configured && brain.enabled && video.configured ? pilot?.command ?? null : null}
       absentCommand={absentCommand} reconciledCommand={pilot?.reconciledCommand} />
     <RoomSignOut tenantId={tenantId} agentId={agentId} />
   </main>;

@@ -7,6 +7,7 @@ import ts from 'typescript';
 import { VideoProviderError, isTrustedTavusConversationUrl, TAVUS_CONVERSATION_ID_PATTERN } from '../../packages/provider-tavus/src/index.ts';
 import * as lifeDeck from '../../apps/portal/src/lib/presentation/life-deck.ts';
 import { providerLanguageCodes } from '../../apps/portal/src/lib/video-config.ts';
+import { maryProfile, matchesMaryProfile } from '../../apps/portal/src/lib/closers/mary-premium.ts';
 import * as pilot from '../../apps/portal/src/lib/closers/mary-pilot.ts';
 const source = await readFile(new URL('../../apps/portal/src/lib/actions/video-conversation.ts', import.meta.url), 'utf8');
 function load(options = {}) {
@@ -18,8 +19,16 @@ function load(options = {}) {
   const provider = {async createConversation(input) {requests.push(input); calls.push('dispatch'); if(options.rejection) throw options.rejection; if (options.providerFailure) throw Error('synthetic provider ambiguity'); return {conversationId:'remote-fixture',conversationUrl:'https://tavus.daily.co/fixture',meetingToken:options.ticket};}, async endConversation() {calls.push('compensate'); if(options.compensationFailure) throw Error('synthetic compensation ambiguity');}};
   const reservation = options.reservation ?? {outcome:'reserved',reservationId:'reservation-fixture',state:'reserved',customerDeliveryState:'held',providerUrl:null,providerRef:null};
   const mocks = new Map([
+    ['next/headers',{headers: async()=>({get:()=>options.outside ? null : '1'})}],
+    ['@/lib/closers/mary-frame',{MARY_FRAME_HEADER:'x-axtro-mary-frame'}],
+    ['@/lib/closers/mary-premium',{maryProfile,verifyMaryProfile:async()=>!options.wrongBrain}],
     ['@/lib/supabase/service',{createServiceRoleClient:()=>({rpc(name,args){
       preflights.push('read');
+      if (options.env?.MARY_NATIVE_PAL_ID) {
+        assert.equal(name,'portal_mary_native_status_service');
+        assert.deepEqual({...args},{p_tenant_id:'tenant-a',p_agent_id:'agent-a',p_pal_id:options.env.MARY_NATIVE_PAL_ID,p_idempotency_key:'fixture-key'});
+        return {abortSignal:async()=>options.readiness??{data:'ready',error:null}};
+      }
       const guided = !!options.env?.MARY_GUIDED_LOOKUP_HASH;
       assert.equal(name,guided?'portal_mary_guided_ready_service':'portal_mary_generation_ready_service');
       assert.deepEqual({...args},{p_tenant_id:'tenant-a',p_agent_id:'agent-a',
@@ -456,4 +465,47 @@ test("Tavus 402 identifies billing and preserves recovery without exposing the r
   assert.equal(result.url,null);
   assert.ok(h.calls.includes("unknown"));
   assert.ok(!h.calls.includes("release"));
+});
+
+test("Mary native private pilot uses only the approved voice profile in the CRM frame",async()=>{
+  const native = "00000000-1234-4123-8123-0123456789ac";
+  const env={...privatePilot.env,OPENROUTER_API_KEY:"",MARY_GUIDED_LOOKUP_HASH:"c".repeat(64),
+    MARY_NATIVE_PAL_ID:"p11111111111", MARY_NATIVE_COMMAND_ID:native};
+  const opts={...privatePilot,env,command:native,invalidKey:true,invalidModel:true};
+  const h=load(opts);
+  const result=await h.run("presentation");
+  assert.equal(result.privateAccess?.meetingToken,privatePilot.ticket,result.error);
+  assert.deepEqual(h.preflights,["read"]);
+  assert.equal(h.reservations[0].nativePalId,env.MARY_NATIVE_PAL_ID);
+  assert.equal(h.reservations[0].guidedPilot,undefined);
+  assert.equal(h.requests[0].personaId,env.MARY_NATIVE_PAL_ID);
+  assert.equal(h.requests[0].privateRoom,true);
+  assert.equal(h.requests[0].maxCallDurationSeconds,120);
+  assert.deepEqual([...h.requests[0].languages],["pt","en","es"]);
+  assert.match(h.requests[0].greeting,/representante virtual.+Sou uma IA/);
+  for(const delta of [{wrongBrain:true},{outside:true},{command},{role:"operator"},
+    {env:{...env,MARY_NATIVE_PAL_ID:""}},{env:{...env,MARY_NATIVE_COMMAND_ID:undefined}},
+    {readiness:{data:"used",error:null}},{readiness:{data:"ready",error:{}}}]){
+    const blocked=load({...opts,...delta});
+    assert.equal((await blocked.run("presentation")).effect.remoteEffect,"not_started");
+    assert.deepEqual([blocked.reservations,blocked.requests],[[],[]]);
+  }
+});
+
+test("native profile rejects prompt, tools, language, perception and voice drift",()=>{
+  const pal_id="p11111111111";
+  const profile={...maryProfile,pal_id,dynamic_greeting:false,system_prompt_complete:true,disclosure_type:"auto",
+    layers:{
+      llm:{...maryProfile.layers.llm,speculative_inference:true,tools:[]},
+      tts:{...maryProfile.layers.tts,tts_engine:"tavus-auto",tts_emotion_control:true},
+      perception:{perception_model:"off",emotion_recognition:"auto",callouts:"off"},
+      conversational_flow:{...maryProfile.layers.conversational_flow,voice_isolation:"near",idle_engagement:"off",
+        idle_end_behavior:"wait",greeting_mode:"on_join",person_recognition:"off"},
+    }};
+  assert.equal(matchesMaryProfile(profile,pal_id),true);
+  for (const delta of [{system_prompt:"other"},{languages:["pt"]},{tool_ids:["external"]},{context:"other"},
+    ...[["tts",{voice_id:"other"}],["llm",{base_url:"other"}],["perception",{perception_model:"on"}]]
+      .map(([layer,fields])=>({layers:{...profile.layers,[layer]:{...profile.layers[layer],...fields}}}))]){
+    assert.equal(matchesMaryProfile({...profile,...delta},pal_id),false);
+  }
 });

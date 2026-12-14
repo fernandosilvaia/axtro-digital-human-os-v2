@@ -21,5 +21,15 @@ export function maryPilot(input: PilotInput, env: NodeJS.ProcessEnv) {
     && command && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(command);
   const previous = env.MARY_PILOT_RECONCILED_COMMAND_ID;
   const reconciled = ready && previous !== command && previous && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(previous);
+  const nativePalId = env.MARY_NATIVE_PAL_ID;
+  const nativeCommand = env.MARY_NATIVE_COMMAND_ID;
+  if (nativePalId !== undefined || nativeCommand !== undefined) {
+    const valid = ready && !!env.MARY_GUIDED_LOOKUP_HASH && nativePalId && /^p[a-f0-9]{11}$/.test(nativePalId)
+      && ![input.personaId, env.MARY_VIDEO_PERSONA_ID, "pa2dcc2d9c3e", "p6f9cfb4817e"].includes(nativePalId)
+      && nativeCommand && nativeCommand !== command && nativeCommand !== previous
+      && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(nativeCommand);
+    return valid ? { command: nativeCommand, reconciledCommand: command, nativePalId }
+      : { command: null, reconciledCommand: undefined };
+  }
   return { command: ready ? command : null, reconciledCommand: reconciled ? previous : undefined };
 }

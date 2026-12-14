@@ -2,6 +2,9 @@
 
 import { verifyOpenRouterKey } from "@axtro/provider-openrouter";
 import { AI_USAGE_LIMITS, configuredOpenRouterGenerationModel } from "@/lib/ai-budget/reservations";
+import { headers } from "next/headers";
+import { MARY_FRAME_HEADER } from "@/lib/closers/mary-frame";
+import { maryProfile, verifyMaryProfile } from "@/lib/closers/mary-premium";
 import { maryPilot } from "@/lib/closers/mary-pilot";
 import type { PrivateVideoAccess, PortalVideoStartEffect } from "@axtro/contracts-ts";
 import { createHash } from "node:crypto";
@@ -485,7 +488,8 @@ export async function startPresentationConversation(agentId: string, commandId: 
     return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null,
       deck: null, error: "Piloto privado indisponível. Confira a autorização da Mary." };
   }
-  const guided = !!pilot && process.env.MARY_GUIDED_LOOKUP_HASH !== undefined;
+  const native = pilot?.nativePalId;
+  const guided = !!pilot && !native && process.env.MARY_GUIDED_LOOKUP_HASH !== undefined;
   const duration = pilot ? 120 : 900;
   const life = config.closer_vertical === "life_insurance_qualification";
   const defaultDeckLanguage = config.language === "english" ? "english" : "portuguese";
@@ -517,15 +521,24 @@ export async function startPresentationConversation(agentId: string, commandId: 
   if (pilot) {
     let ready = false;
     try {
-      if (!guided) configuredOpenRouterGenerationModel();
-      const check = await createServiceRoleClient().rpc(guided
-        ? "portal_mary_guided_ready_service" : "portal_mary_generation_ready_service", {
-        p_tenant_id: overview.tenant.id, p_agent_id: agent.id,
-        ...(guided ? { p_persona_id: personaId, p_lookup_hash: process.env.MARY_GUIDED_LOOKUP_HASH,
-          p_idempotency_key: paidEffectIntentKey(commandId,"tavus:presentation") } : {}),
-      }).abortSignal(AbortSignal.timeout(3_000));
-      ready = check.error === null && check.data === true && (guided
-        || await verifyOpenRouterKey({ apiKey: process.env.OPENROUTER_API_KEY ?? "" }, AI_USAGE_LIMITS.brain_generation.maxCostUsd));
+      if (native) {
+        if ((await headers()).get(MARY_FRAME_HEADER) !== "1") throw new Error("missing room context");
+        const status = await createServiceRoleClient().rpc("portal_mary_native_status_service", {
+          p_tenant_id: overview.tenant.id, p_agent_id: agent.id, p_pal_id: native,
+          p_idempotency_key: paidEffectIntentKey(commandId,"tavus:presentation"),
+        }).abortSignal(AbortSignal.timeout(3000));
+        ready = status.error === null && status.data === "ready" && await verifyMaryProfile(apiKey, native);
+      } else {
+        if (!guided) configuredOpenRouterGenerationModel();
+        const check = await createServiceRoleClient().rpc(guided
+          ? "portal_mary_guided_ready_service" : "portal_mary_generation_ready_service", {
+          p_tenant_id: overview.tenant.id, p_agent_id: agent.id,
+          ...(guided ? { p_persona_id: personaId, p_lookup_hash: process.env.MARY_GUIDED_LOOKUP_HASH,
+            p_idempotency_key: paidEffectIntentKey(commandId,"tavus:presentation") } : {}),
+        }).abortSignal(AbortSignal.timeout(3_000));
+        ready = check.error === null && check.data === true && (guided
+          || await verifyOpenRouterKey({ apiKey: process.env.OPENROUTER_API_KEY ?? "" }, AI_USAGE_LIMITS.brain_generation.maxCostUsd));
+      }
     } catch {
       // Missing or malformed service evidence must leave the permit untouched.
     }
@@ -535,7 +548,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
         deck: null, error: "Não foi possível confirmar o acesso da Mary ao serviço de respostas. A tentativa de vídeo foi preservada." };
     }
   }
-  if (pilot && !await verifyPrivateTavusPresenter({ apiKey }, {
+  if (pilot && !native && !await verifyPrivateTavusPresenter({ apiKey }, {
     personaId, replicaId: "r6ae5b6efc9d", name: "Mary | Billion Insurance Group | Piloto",
     brainUrl: `https://closer.axtroai.com/api/brain/${agentId}`, model: "axtro-digital-human-os-brain",
   })) {
@@ -543,15 +556,17 @@ export async function startPresentationConversation(agentId: string, commandId: 
       deck: null, error: "A Tavus não confirmou o rosto e o cérebro exclusivos da Mary. Nenhuma sala foi aberta." };
   }
   const knowledgeDigest = pilot ? null : await fetchKnowledgeDigest(supabase, agentId, "presentation", 2400);
-  const conversationalContext = script
-    ? insuranceContext(script.context, language, knowledgeDigest, "presentation")
+  const conversationalContext = native
+    ? "Internal role-play. Slides on Term Life and IUL are controlled manually by the participant. Never claim to see or advance a slide."
+    : script ? insuranceContext(script.context, language, knowledgeDigest, "presentation")
     : [buildDeckContext(deck, defaultDeckLanguage), knowledgeDigest && buildKnowledgeContext(knowledgeDigest)]
       .filter(Boolean).join("\n\n").slice(0, 5900);
 
   // A referência opaca entra no fingerprint da admissão (0043). A chave paga
   // e o relatedRef permanecem estáveis mesmo se o roteiro ou a conta mudarem.
   const presentationRef = createHash("sha256").update(JSON.stringify({
-    version: guided ? "mary-guided-v1" : pilot ? "mary-private-pilot-v1" : "portal-presentation-v1",
+    ...(native ? { native, maryProfile } : {}),
+    version: native ? "mary-native-v1" : guided ? "mary-guided-v1" : pilot ? "mary-private-pilot-v1" : "portal-presentation-v1",
     tenantId: overview.tenant.id, agentId, personaId,
     vertical: config.closer_vertical ?? null,
     language, spokenLanguageCodes, deck,
@@ -579,6 +594,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
     idempotencyKey: paidEffectIntentKey(commandId, "tavus:presentation"),
     relatedRef: "portal-presentation",
     maxDurationSeconds: duration,
+    ...(native ? { nativePalId: native } : {}),
     ...(guided ? { guidedPilot: true as const } : {}),
     ...(pilot ? { pilotGrantId: runtimeGrant.grantId || "invalid" } : {}),
   };
@@ -634,14 +650,14 @@ export async function startPresentationConversation(agentId: string, commandId: 
   }
   try {
     const conversation = await port.createConversation({
-      personaId,
+      personaId: native ?? personaId,
       conversationName: providerCorrelationLabel(`apresentacao-${agent.id.slice(0, 8)}`, reservation.reservationId, 120),
       conversationalContext,
       ...(script ? { greeting: script.greeting } : {}),
       language,
       ...(spokenLanguageCodes === undefined ? {} : { languages: spokenLanguageCodes }),
-      ...(pilot ? { privateRoom: true, replicaId: "r6ae5b6efc9d", languages: ["pt"], greeting:
-        guided ? "Oi, sou a Mary, assistente de IA da Billion Insurance Group. Neste teste guiado, posso explicar Term Life e IUL. Por qual você quer começar?"
+      ...(pilot ? { privateRoom: true, replicaId: "r6ae5b6efc9d", languages: native ? maryProfile.languages : ["pt"], greeting:
+        native ? maryProfile.greeting : guided ? "Oi, sou a Mary, assistente de IA da Billion Insurance Group. Neste teste guiado, posso explicar Term Life e IUL. Por qual você quer começar?"
         : "Oi, sou a Mary, assistente de IA da Billion Insurance Group. Neste teste, você prefere entender o Term Life ou o IUL?" } : {}),
       maxCallDurationSeconds: duration,
       callbackUrl,

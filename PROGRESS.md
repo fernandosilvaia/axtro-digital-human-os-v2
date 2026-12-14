@@ -1,5 +1,9 @@
 # Progresso de implementação
 
+## `LIFE-21`. Mary com voz e conversa nativas na Tavus
+
+Início em 14/12/2026. Preparar perfil isolado, autorização única após duas recusas conciliadas, integração da sala e testes sem abrir conversa paga. Wendy é coach e Bob Axe é Manager. Encerrar com evidência de configuração e limites do piloto.
+
 ## LIFE-20. Mary em chamada e equipe do Office
 
 Revisão de qualidade em 13/12/2026. Acompanhar a primeira conversa interna com fala do participante. Medir latência e investigar repetição da abertura, ritmo da voz e movimento do avatar. Encerrar após testes de mídia sintética, proteção do consentimento e conferência da sala.
@@ -1684,3 +1688,5 @@ Relatório reconcilia 24 achados, scopes de evidência, gates e limites. JSON de
 - Gates: 2.119 Node sem skips, 63 unittest/63 pytest, typecheck/build, Portal production build com paridade, contratos/lint/diff e nove validadores. SQL0001-0075 passou com catalog/grants/RLS/financial/RAG/projector. Browser publico14 passou em48.4s; manual Chrome desktop/mobile390 passou, sem overflow e zero warn/error.
 - Audits atuais Node workspace zero, Promptfoo zero/633, Python zero/11 aplicaveis; SDK zero/88 e CMake packaging zero/1 neste ciclo. Compute local permanece sem preco, nativo nao certificado por pip-audit.
 - README/report reconciliados. Alteracao preexisting next-env preservada sem stage. Nenhum push/deploy/migration remota/provider pago/exclusao real. M6-04 em progresso, canonicalfalse/capability73; outbox/ledgers/restore/human-role race/financeiro/Portalreceiptadapter e media real permanecem pendentes.
+
+Resultado de `LIFE-21`. A Tavus confirmou por consulta o perfil dedicado com voz Anna, modelo Terra, idiomas PT, EN e ES e percepção visual desativada. Migração 0088 validada na ordem hospedada e aplicada. Permissão nativa de uso único emitida no banco com prazo de sete dias. As duas recusas anteriores foram preservadas. Lint, build Next, validação de contratos e testes de admissão com dublês. O teste de áudio e vídeo real aguarda o clique do responsável e a disponibilidade na Tavus. Sem validação comercial, contrato de seguro ou reunião externa.

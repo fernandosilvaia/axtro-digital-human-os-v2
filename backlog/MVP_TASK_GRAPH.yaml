@@ -33,6 +33,17 @@ milestones:
     name: Scheduled life insurance presentation
     exit_gate: LIFE-09
 tasks:
+  - id: LIFE-21
+    milestone: Life
+    title: Private native multilingual Mary pilot
+    lane: release
+    dependencies: [LIFE-13]
+    objective: Pin one private Tavus profile and preserve both reconciled attempts.
+    primary_files: [apps/portal/src/, database/supabase-only/0088_mary_native_video.sql, scripts/, tests/portal/, tests/database/, docs/adr/ADR-063-mary-native.md, docs/operations/DECISIONS_LOG.md, PROGRESS.md]
+    acceptance:
+      - Reject profile drift before reservation and cap at one 120 second internal click
+      - Preserve disclosure, consent, tenant scope, recovery and both historical attempts
+    tests: [mary, portal, isolation, provider]
   - id: LIFE-20
     milestone: Life
     title: Independent Mary meeting pilot and Office voices

@@ -165,7 +165,8 @@ function SlideBody({ slide, accent }: { slide: DeckSlide; accent: string }) {
   );
 }
 
-export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCommand, reconciledCommand, absentCommand, estimateLanguage = "portuguese" }: {
+export function PresentationRoom({ tenantId, agentId, agentName, native, guided, pilotCommand, reconciledCommand, absentCommand, estimateLanguage = "portuguese" }: {
+  native?: boolean;
   guided?: boolean;
   pilotCommand?: string | null | undefined;
   reconciledCommand?: string | undefined;
@@ -264,6 +265,7 @@ export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCo
           <h3 style={{ fontSize: "0.95rem", marginBottom: 4 }}>{pilotCommand !== undefined ? "Mary por vídeo · Piloto privado" : "Apresentação ao vivo 🎬"}</h3>
           <p style={{ color: "var(--text-muted)", fontSize: "0.84rem", margin: 0 }}>
             {pilotCommand === undefined ? agentName + " conduz a reunião com slides na tela. Você navega pelos temas enquanto conversa com a assistente de IA."
+              : pilotCommand && native ? "Teste único de até 2 minutos. A Tavus processa a conversa, a voz e o avatar. O Daily transmite a mídia. Use dados fictícios. Confirme o saldo da Tavus antes de iniciar. A tentativa usa créditos e não envia proposta."
               : pilotCommand && guided ? "Vídeo ao vivo de até 2 minutos com a Mary, assistente de IA. A Tavus fornece o avatar e o Daily transmite a mídia. O roteiro local cobre Term Life e IUL. Perguntas fora do roteiro são limitadas. A chamada usa créditos. Use dados fictícios. Nenhuma proposta será enviada."
               : pilotCommand ? "Chamada real de até 2 minutos com uma assistente de IA. A Tavus fornece o avatar, o Daily transmite a mídia e o OpenRouter processa a conversa. Consome créditos. Use apenas dados fictícios. Nenhuma proposta será enviada."
               : "A chamada privada ainda não está liberada. Confira conta, perfil de seguros, cérebro e autorização do piloto."}
@@ -274,7 +276,7 @@ export function PresentationRoom({ tenantId, agentId, agentName, guided, pilotCo
             Consentimento para esta apresentação
           </legend>
           <p style={{ color: "var(--text-muted)", fontSize: "0.78rem", margin: 0 }}>
-            Você falará com uma assistente virtual de IA. As confirmações são registradas por finalidade antes de uma sala de vídeo ser criada.
+            Você falará com uma representante virtual com IA. {native && "Neste piloto, a percepção visual da Mary está desativada. O portal ainda exige as autorizações padrão de vídeo. "}As confirmações são registradas por finalidade antes de uma sala de vídeo ser criada.
           </p>
           {[
             ["disclosure", "Li a identificação da IA e autorizo o processamento essencial desta apresentação."],

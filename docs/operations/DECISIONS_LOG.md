@@ -252,3 +252,7 @@
 | D-V2-223 | 2026-12-13 | LIFE-19.1 retira o segundo rosto e usa a imagem sintética confirmada para a coach conforme [ADR-061](../adr/ADR-061-office-presenters.md). | Conferir o perfil e a foto, ajustar pronúncia de termos de seguros na síntese e antecipar apenas o próximo trecho. | Remover o vínculo de imagem e restaurar o estilo brasileiro padrão sem trocar o perfil. |
 | D-V2-224 | 2026-12-13 | LIFE-20 usa uma apresentadora e orientação privada baseada em eventos conforme [ADR-062](../adr/ADR-062-mary-live.md). | A entrada no Meet fica com o organizador. Um único renderizador atende o perfil autorizado. Resultado manual exige recibo por consulta. | Desativar MARY_ASSISTED e os perfis opcionais após drenar a sala, mantendo histórico e chat. |
 | D-V2-225 | 2026-12-13 | LIFE-20 testa interpretação de assunto com Qwen3 4B Instruct 2507 Q4_K_M e llama.cpp 11429 no piloto assistido. | Contexto categórico em português, inglês e espanhol. Evita tráfego externo de transcrições. Regras fixas controlam consentimento e encaminhamento. | Retirar o modelo para manter o vocabulário sem classificação neural. Restaurar o serviço anterior para voltar à apresentação original. |
+
+## D-V2-226. Perfil dedicado da Mary
+
+14/12/2026. ADR-063. Isolar o modelo e a voz no piloto privado interno. Manter o histórico dos provedores e separar o teste de uma venda. Bob Axe é Manager e Wendy é coach.

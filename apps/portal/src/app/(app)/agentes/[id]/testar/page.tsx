@@ -67,7 +67,7 @@ export default async function AgentPreviewPage({ params }: { params: Promise<{ i
     personaId: videoConfigStatus.personaId, replicaId: videoConfigStatus.replicaId,
     language: videoConfigStatus.language, vertical: videoConfigStatus.closerVertical,
   }, process.env);
-  const pilotCommand = pilot && brainStatus.enabled && brainStatus.configured ? pilot.command : null;
+  const pilotCommand = pilot && !pilot.nativePalId && brainStatus.enabled && brainStatus.configured ? pilot.command : null;
   const insurance = life || videoConfigStatus.closerVertical === "life_insurance_recruitment";
   const hasVideoProvider = providerConfigured && (!insurance ||
     (!simulatedDeck && Boolean(videoConfigStatus.personaId) && brainStatus.enabled === true));
