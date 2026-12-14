@@ -93,6 +93,8 @@ class Desk(Coach):
         member = hashlib.sha256(f"{account}:{user}".encode()).hexdigest()
         if self._member is not None and (self._member != member or self.member_role != role or self._seat != seat):
             raise PermissionError("Desk authorization changed")
+        photo = desks[0].get("avatar_url")
+        self.photo = photo if isinstance(photo, str) else None
         self.user_id, self.member_role = user, role
         self._member, self._seat = member, seat
         return agent

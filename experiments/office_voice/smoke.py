@@ -24,7 +24,7 @@ class Stub:
     async def reply(self, text, check):
         check()
         assert "seguro" in text.lower() or "vida" in text.lower(), "unexpected transcript"
-        return "Vamos treinar a primeira pergunta."
+        return "Me conta, o cliente queria entender o Term Life ou o IUL?"
 
     async def claim_speech(self, answer):
         return answer
@@ -38,6 +38,7 @@ async def exercise(url, key, secret):
     if path := os.getenv("OFFICE_TEST_FACE"):
         from presenter import Presenter
         worker.presenter = Presenter(path)
+        worker.voice_id = "office_coach"
     peer = rtc.Room()
     tracks = []
     mic = rtc.AudioSource(16000, 1, queue_size_ms=100)

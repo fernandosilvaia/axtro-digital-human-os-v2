@@ -43,7 +43,8 @@ tasks:
     acceptance:
       - Enforce one presenter, room and seat authorization, model isolation and late frame cancellation
       - Keep unauthorized operations unavailable, return validated receipts for supported actions
-    tests: [office, media, isolation, receipts]
+      - Bind Wendy to the approved profile with no alternate face and verify bilingual pronunciation
+    tests: [office, media, isolation, receipts, pronunciation, presenter identity]
   - id: LIFE-18
     milestone: Life
     title: Independent Office coach room

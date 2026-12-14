@@ -6,24 +6,12 @@
     "agentId": {
       "type": "string",
       "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
-    },
-    "demo": {
-      "const": true
     }
   },
   "examples": [
     {},
     {
       "agentId": "00000000-0000-4000-8000-000000000123"
-    },
-    {
-      "demo": true
     }
-  ],
-  "not": {
-    "required": [
-      "agentId",
-      "demo"
-    ]
-  }
+  ]
 }

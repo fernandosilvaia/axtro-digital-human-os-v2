@@ -1,6 +1,7 @@
 """Run one admission process behind the private TLS gateway for this pilot."""
 import asyncio
 import hmac
+import hashlib
 import logging
 import os
 import time
@@ -31,8 +32,8 @@ class Gateway:
         self.password, self.anon = password, anon
         self.desks = set()
         self.presenters = {}
-        self.demo = None
-        self.voices = {}
+        self.bindings = {}
+        self.voices = {self.pilot[1]: "office_coach"}
         self.active = {}
         self.cooldown = {}
         self.health_until = 0
@@ -70,14 +71,11 @@ class Gateway:
             except Exception:
                 raise web.HTTPServiceUnavailable() from None
             mode = "avatar" if (target or self.pilot[1]) in self.presenters else "board"
-            if mode == "board" and not target and self.demo:
-                mode = "demo"
             return web.Response(status=204, headers={"Cache-Control": "no-store", "X-Office-Mode": mode})
         header = request.headers.get("Authorization", "")
         if not header.startswith("Bearer ") or not 40 < len(header) <= 6000:
             raise web.HTTPUnauthorized()
-        demo = request.headers.get("X-Office-Demo") == "1"
-        if demo and (target or not self.demo or self.pilot[1] in self.presenters):
+        if request.headers.get("X-Office-Demo") == "1":
             raise web.HTTPForbidden()
         if self.slots.locked():
             raise web.HTTPTooManyRequests()
@@ -85,7 +83,6 @@ class Gateway:
             try:
                 coach = (Desk(self.client, CRM, self.anon, header[7:], self.pilot[0], target)
                          if target else Coach(self.client, CRM, self.anon, header[7:], *self.pilot))
-                coach.demo = demo
                 async with asyncio.timeout(8):
                     actor = await coach.authorize()
                     await coach.preflight()
@@ -107,12 +104,21 @@ class Gateway:
             except Exception:
                 raise web.HTTPServiceUnavailable() from None
 
+    def presenter_for(self, coach):
+        account, target = coach._allowed
+        binding = self.bindings.get(target)
+        if account != self.pilot[0] or not binding or not getattr(coach, "photo", None):
+            return None
+        if not hmac.compare_digest(hashlib.sha256(coach.photo.encode()).hexdigest(), binding):
+            return None
+        return self.presenters.get(target)
+
     async def run(self, actor, coach, ready):
         room = None
         started = time.monotonic()
         try:
             room = Room(URL, self.key, self.secret, coach, self.model, self.voice)
-            room.presenter = self.demo if coach.demo else self.presenters.get(coach._allowed[1])
+            room.presenter = self.presenter_for(coach)
             room.voice_id = self.voices.get(coach._allowed[1], "pf_dora")
             async with asyncio.timeout(10):
                 token = await room.open(self.service)
@@ -168,14 +174,17 @@ if __name__ == "__main__":
             path = Path(folder) / (target + ".jpg")
             if path.is_file() and not path.is_symlink():
                 try:
+                    # Pin both the versioned profile URL and the exact, manually approved bytes.
+                    binding = path.with_suffix(".sha256")
+                    if not binding.is_file() or binding.is_symlink():
+                        continue
+                    url_hash, image_hash = binding.read_text().split()
+                    if len(url_hash) != 64 or hashlib.sha256(path.read_bytes()).hexdigest() != image_hash:
+                        continue
                     gateway.presenters[target] = Presenter(path)
+                    gateway.bindings[target] = url_hash
                 except Exception as exc:
                     log.warning("presenter degraded %s", type(exc).__name__)
-        if path := os.getenv("OFFICE_SYNTHETIC_DEMO"):
-            try:
-                gateway.demo = Presenter(path)
-            except Exception as exc:
-                log.warning("demo degraded %s", type(exc).__name__)
     for target in os.getenv("OFFICE_MALE_IDS", "").split(","):
         if target in gateway.desks:
             gateway.voices[target] = "pm_alex"

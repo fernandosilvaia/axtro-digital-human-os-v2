@@ -113,6 +113,9 @@ class Coach:
         self._exhausted = (not isinstance(limits, dict)
                            or type(limits.get("day_used")) is not int or type(limits.get("day_turns")) is not int
                            or not 0 <= limits["day_used"] < limits["day_turns"])
+        profiles = [m for m in members if isinstance(m, dict) and m.get("profile_id") == coach]
+        photo = profiles[0].get("avatar_url") if len(profiles) == 1 else None
+        self.photo = photo if _nonempty(photo) else None
         current = status["session"]
         sid = None if current is None else _uuid(current.get("id") if isinstance(current, dict) else None)
         if self._member is not None and sid != self._sid:

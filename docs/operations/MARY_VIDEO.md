@@ -187,6 +187,6 @@ Este fluxo substitui a entrada de treino da coach de LIFE-17. A Mary continua se
 
 ## LIFE-19. Agentes do Office
 
-Este piloto substitui a configuração de mídia de LIFE-18. Acesse o [Office da Billion](https://billioncrm.com/app/escritorio?coach=1), entre na sala de coaching e abra a sala de voz e vídeo. O teste de rosto sintético requer seleção explícita e preserva o retrato cadastrado. Sem imagem aprovada, a conversa usa o quadro. As mesas habilitadas seguem as regras de localização, papel e horário do Office. A recepção e o atendimento pastoral ficam fora desse canal.
+Este piloto substitui a configuração de mídia de LIFE-18. Acesse o [Office da Billion](https://billioncrm.com/app/escritorio?coach=1), entre na sala de coaching e abra a sala de voz e vídeo. A sala da Wendy usa o retrato sintético confirmado pelo responsável do Office. Não há seleção de rosto de demonstração. Sem imagem aprovada, a conversa usa o quadro. As mesas habilitadas seguem as regras de localização, papel e horário do Office. A recepção e o atendimento pastoral ficam fora desse canal.
 
 O botão de microfone inicia a admissão. O membro pode perguntar "Como estão minhas tarefas?". Só uma consulta pessoal confirmada gera a contagem. A IA não faz alterações no pipeline, mensagens ou agendamentos. Validar os turnos reais com dados fictícios antes de uso comercial. Consulte a [operação da sala](../../experiments/office_voice/README.md).

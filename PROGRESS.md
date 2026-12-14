@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## LIFE-19.1. Identidade e fala da Wendy
+
+Correção de LIFE-19 em 13/12/2026. O membro confirmou o retrato de origem sintética do perfil. A chamada anterior durou 56 segundos. Desativar a demonstração alternativa, conferir a identidade por perfil, melhorar pronúncia e ritmo. Encerrar com áudio comparado, prova de mídia e revisão do Office publicado.
+
+Fechamento em 13/12/2026. O CRM c1f9374eb foi promovido e verificado no domínio de produção. O serviço local valida perfil, versão e integridade do retrato aprovado. A demonstração antiga foi removida e seu parâmetro rejeitado com 400. A sala anunciou avatar disponível e o Chrome autenticado carregou o retrato correto de 512 px até o botão de entrada. Amostra publicada conferida. Voz local escolhida entre três prévias, com pausas e pronúncia de termos em inglês. Sem consumo de ElevenLabs.
+
+Validação de 50 testes de mídia, 9 verificações do projeto, 24.389 testes do CRM e build de produção. Quatro testes de navegador antes da atualização da base do CRM. LiveKit local com dispositivos simulados e resposta preparada do CRM reproduziu áudio e vídeo de 960x540, publicou 49 quadros e voltou a escutar. Prévia audiovisual gerada localmente. Continua o aviso de bibliotecas de mídia duplicadas no renderizador. O piloto exige o Mac conectado. Falta o aceite humano em chamada real após esta atualização.
+
 ## LIFE-19. Apresentadores e assistência no Office
 
 | ID | Marco | Estado | Entrega | Dependencias | Evidencia |

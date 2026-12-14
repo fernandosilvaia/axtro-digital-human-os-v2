@@ -1,6 +1,6 @@
 """Single ephemeral media session. No camera inference or media persistence."""
 import asyncio
-import re
+from pronunciation import phrases
 import member_tasks
 import json
 import logging
@@ -240,11 +240,20 @@ class Room:
         check()
         first = True
         step = RATE // 50 * 2
-        for sentence in re.split(r"(?<=[.!?])\s+", answer):
-            for line in textwrap.wrap(sentence, width=132):
+        async def prepare(line):
+            check()
+            pcm = await self.voice.speak(line, self.voice_id) if hasattr(self, "voice_id") else await self.voice.speak(line)
+            check()
+            return pcm
+
+        lines = list(phrases(answer))
+        upcoming = None
+        try:
+            for pos, line in enumerate(lines):
                 check()
-                pcm = await self.voice.speak(line, self.voice_id) if hasattr(self, "voice_id") else await self.voice.speak(line)
+                pcm = await upcoming if upcoming else await prepare(line)
                 check()
+                upcoming = None
                 if self.presenter:
                     try:
                         plan = await self.presenter.plan(pcm)
@@ -255,6 +264,10 @@ class Room:
                     check()
                 if first:
                     await self.status("speaking", line)
+                if pos+1 < len(lines):
+                    upcoming = asyncio.create_task(prepare(lines[pos+1]))
+                    pause = .24 if line.endswith((".", "!", "?")) else .10
+                    pcm += bytes(2 * round(RATE*pause))
                 self.caption = line
                 self.line_id += 1
                 for i in range(0, len(pcm), step):
@@ -269,6 +282,10 @@ class Room:
                         log.info("session=%s stt_ms=%d reply_ms=%d first_voice_ms=%d", self.name,
                                  1000*(recognized-start), 1000*(replied-recognized), 1000*(time.monotonic()-replied))
                         first = False
+        finally:
+            if upcoming is not None:
+                upcoming.cancel()
+                await asyncio.gather(upcoming, return_exceptions=True)
         await self.audio.wait_for_playout()
         check()
         await self.status("listening", "Quer tentar com as suas palavras?")
