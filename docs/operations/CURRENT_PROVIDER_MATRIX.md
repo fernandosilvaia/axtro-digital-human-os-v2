@@ -18,6 +18,15 @@ Esta matriz registra candidates e capacidades públicas. Não é uma decisão de
 | TTS | Cartesia | realtime TTS disponível | termos e qualidade variam por modelo | PT-BR, cancelamento, custo efetivo |
 | Telephony | Telnyx | Voice API e SIP possuem pricing separado | tarifa SIP depende de destino e direção | rotas, qualidade, AMD, transferências |
 
+## Estudo de vídeo em português, 17/12/2026
+
+| Candidato | Caminho de teste | Estado |
+|---|---|---|
+| [Anam](https://docs.livekit.io/agents/models/avatar/plugins/anam/) | Teste funcional isolado com voz Axtro e saída sincronizada pelo LiveKit | `blocked` para promoção. Confirmar termos da conta e obter permissão contratual para benchmark. |
+| [OpenAvatarChat e MuseTalk 1.5](https://humanaigc-engineering.github.io/OpenAvatarChat/en/reference/handlers/avatar/musetalk.html) | Ensaio de renderização com áudio sintético em GPU e posterior ponte para a sala | `blocked` para promoção. Faltam licenças de dependências, capacidade medida e integração. |
+
+Ver [roteiro, limites e orçamento](../../artifacts/m2/AVATAR_PILOT_PT_BR.md). O cenário local M2 usa dublês e não atesta desempenho dos candidatos.
+
 ## Exclusions atuais
 
 Hedra aparece como deprecated na documentação atual do LiveKit. Não entra na shortlist, salvo nova evidência oficial e ADR posterior.

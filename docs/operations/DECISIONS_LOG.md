@@ -268,3 +268,7 @@
 ## D-V2-229. Credencial de conferência da Mary
 
 14/12/2026. A cota de segredos das funções da Billion está cheia. Usar o Vault do CRM com nome fixo e manter o Doppler da Billion como origem operacional. A emissão na Tavus não ofereceu restrição por perfil. A função valida o perfil dedicado e lê a credencial via RPC de serviço vinculada à reserva, sem acesso pelo navegador. Preservar o encerramento de salas existentes após revogação. A retirada do instalador é parte do provisionamento. Para suspender novas entradas, retirar aprovação e observar o encerramento antes de parar o agendador.
+
+## D-V2-230. Ensaio de vídeo do Closer em português
+
+17/12/2026. Registrar Anam para teste funcional e OpenAvatarChat com MuseTalk 1.5 para pesquisa de renderização. Manter os dois fora da operação. A inclusão da Anam em comparação depende de permissão contratual. O [estudo de M2-13](../../artifacts/m2/AVATAR_PILOT_PT_BR.md) documenta as hipóteses de uso e licença. É possível descartar qualquer opção sem alterar contratos, reservas ou o piloto privado.

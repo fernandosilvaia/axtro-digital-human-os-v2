@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## M2-13 · Estudo de vídeo em português, 17/12/2026
+
+Início. Revisão do marco já concluído, com M2-12 aprovado. Nove verificações iniciais passaram. Escopo fechado em `artifacts/m2/AVATAR_PILOT_PT_BR.md`, matriz de provedores, decisões e progresso. A simulação comercial de uso interno fica apenas em `artifacts/local/implantacao-closer.html`. Encerrar com roteiro reproduzível, fontes, custos e testes locais de falha. Sem escolher fornecedor, usar credenciais de mídia, contratar plano ou iniciar chamadas.
+
+Conclusão. [Roteiro e custos](artifacts/m2/AVATAR_PILOT_PT_BR.md) com premissas de duração, autorização de comparação e licença. Passaram 7 testes de presença simulada, 37 de tempo real e nove validações. Simulador particular conferido em cinco larguras com cálculos, entradas inválidas e zero chamadas externas. A sala comum admite 15 minutos. Vinte minutos permanecem hipótese. Sem integração ou validação real dos candidatos.
+
 ## Credencial de `LIFE-14` em 14/12/2026
 
 Preparar o acesso exclusivo da Mary para a agenda do CRM, verificar o perfil e preservar os bloqueios de pagamento e de despacho. Sem chamada, convite ou nova autorização.
