@@ -1,0 +1,67 @@
+.lia-demo .lia-frame {
+  container-type: inline-size;
+}
+
+.lia-demo .lia-caption {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 74px 14px;
+  bottom: 14px;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 7px 12px;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  background: #100e10ed;
+  color: #fff9f1;
+  font-size: clamp(.9rem, 4cqi, 1.08rem);
+  font-weight: 550;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
+.lia-demo .lia-frame[data-caption="true"] .lia-listen {
+  inset: auto auto 14px 14px;
+  width: 48px;
+  height: 48px;
+  justify-content: center;
+  padding: 0;
+}
+
+.lia-demo .lia-frame[data-caption="true"] .lia-action {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lia-demo .lia-frame[data-caption="true"] .lia-wave {
+  display: none;
+}
+
+@container (width < 330px) {
+  .lia-demo .lia-caption {
+    inset-inline: 66px 9px;
+    padding-inline: 7px;
+    bottom: 10px;
+  }
+  .lia-demo .lia-frame[data-caption="true"] .lia-listen {
+    left: 9px;
+    bottom: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lia-demo .lia-caption {
+    animation: lia-phrase 160ms ease-out both;
+  }
+  @keyframes lia-phrase {
+    from { transform: translateY(5px); color: #ffb6a9; }
+    to { transform: translateY(0); color: #fff9f1; }
+  }
+}

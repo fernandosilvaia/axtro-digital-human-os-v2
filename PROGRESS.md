@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## M5-03 · Página de objeções e ensaio comercial, 17/12/2026
+
+Início após IMP-03 e a versão anterior de M5-03. Renovar narrativa, capa com Raissa, demonstração, infográfico, legendas, movimento e próxima ação. Escopo em apps/portal/src/app/{page.tsx,studio.tsx,studio.css,fluxo.tsx,fluxo.css,lia.tsx,legendas.css,exemplos.tsx,brasil.tsx,precos/page.tsx}, apps/portal/e2e/{public-discovery,portal,portal-local}.spec.ts, tests/ui/{portal-seo-surface,public-demo-boundary}.test.mjs, docs/operations/DECISIONS_LOG.md, PROGRESS.md e briefing privado em artifacts/local/conselho-closer.md. Parar com evidência responsiva, acessibilidade, mídia, ações e publicação isolada do Portal. Preservar preços, escopo de IA, confirmação e consentimento. Sem disparo real de cadastro, sem divulgar material do laboratório.
+
+Validação local. Capa com retrato público da Raissa em perspectiva e exemplo navegável, infográfico, três setores, vinte trechos de legenda em quatro vídeos sintéticos e simulador de equilíbrio por venda. Verificados Chrome de 320 a 1440 px, título e gestos, transformação 3D, redução de movimento, consentimento desmarcado, percursos sem JavaScript e acessibilidade automatizada. Passaram build Next, tipos do repositório e do Portal, lint, 2.578 testes Node, 115 Python com três opcionais ignorados, nove validadores e 20 testes de navegador no build final. A conversa gerada e as mídias privadas ficam separadas. Sem medição de conversão ou venda real.
+
 ## IMP-03 · Conversa local generativa, 17/12/2026
 
 Início após nove validadores verdes. Escopo em experiments/realtime-lab/closer-pt/{live/,anam/{Abrir.command,README.md,server.mjs,lab.test.mjs}}, tests/python/test_lia_live*.py, ADR-066, decisões e progresso. A solicitação de conversa espontânea substitui o menu de respostas na nova sala privada. Validar geração em português contextual, entrada por voz e texto, síntese, sincronização e interrupção com dados sintéticos. Conferir o caminho oficial de credenciais da Anam sem usar chave. Não alterar o kernel, o Office nem usar um serviço pago. A revisão do site virá em M5-03.

@@ -84,7 +84,7 @@ for (const viewport of [
       await expectCanonicalMetadata(page, "/");
       await expect(page).toHaveTitle("Axtro Closer AI Human | Closer de IA em vídeo com controle");
       await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Axtro Closer AI Human | Closer de IA em vídeo com controle");
-      await expect(page.getByRole("heading", { name: "A IA apresenta. Sua equipe fecha." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "“Achei caro.” E agora?" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Explorar a demonstração" })).toBeVisible();
       await expect(page.getByText("IA sempre identificada", { exact: true })).toBeVisible();
       const raissa = page.getByAltText("Raissa no estúdio Axtro, identidade visual da experiência Closer AI Human");
@@ -118,6 +118,21 @@ for (const viewport of [
         return route.continue();
       });
       await page.goto("/");
+      const stage = page.locator(".studio");
+      const next = stage.getByRole("button", { name: "Próxima fala do exemplo" });
+      await expect(stage).toContainText("O valor passou do orçamento");
+      await expect(page.locator(".closer-hero img")).toHaveAttribute("src", /raissa-closer-hero/);
+      await next.press("Enter");
+      await expect(stage).toContainText("Cabe no orçamento");
+      await next.press("Space");
+      await expect(stage).toContainText("Qual parte da sua rotina");
+      await stage.getByRole("button", {name:"Reiniciar conversa de exemplo"}).click();
+      await expect(stage).toContainText("O valor passou do orçamento");
+      await expect(page.locator("#como-funciona li")).toHaveCount(3);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(stage.locator(".studio-plane")).toHaveCSS("transform", "none");
+      await expect(stage.locator(".studio-dialogue p span").first()).toHaveCSS("animation-name","none");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.getByRole("link", { name: "Exemplos", exact: true }).click();
       const dialogue = page.locator(".example-dialogue");
       await expect(dialogue).toContainText("Quanto vou economizar");
@@ -136,6 +151,7 @@ for (const viewport of [
         await expect(video).toHaveAttribute("src", "/assets/digital-human/lia-" + key + ".mp4");
         await expect.poll(() => video.evaluate(el => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
         await expect(page.locator("#lia-transcript")).not.toBeEmpty();
+        await expect(page.locator(".lia-caption")).toBeVisible();
       }
       await page.getByRole("button", { name: "Pausar" }).click();
       expect(await video.evaluate(el => (el as HTMLVideoElement).paused)).toBe(true);

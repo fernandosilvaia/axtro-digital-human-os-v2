@@ -34,9 +34,9 @@ export function ConversationExamples() {
       </div>
       <dl className="example-dialogue" aria-live="polite" aria-atomic="true">
         <dt>Cliente</dt>
-        <dd>{selected.question}</dd>
+        <dd key={selected.question}>{selected.question}</dd>
         <dt>Agente de IA</dt>
-        <dd>{selected.answer}</dd>
+        <dd key={selected.answer}>{selected.answer}</dd>
       </dl>
     </>
   );

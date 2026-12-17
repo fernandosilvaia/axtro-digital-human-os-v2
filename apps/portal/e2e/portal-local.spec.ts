@@ -102,7 +102,7 @@ test.afterAll(() => {
 test("landing pública renderiza e aponta para login", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("Axtro Closer AI Human | Closer de IA em vídeo com controle");
-  await expect(page.getByRole("heading", { name: "A IA apresenta. Sua equipe fecha." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "“Achei caro.” E agora?" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Explorar a demonstração" })).toBeVisible();
   await expect(page.locator('a[href="/login"]').first()).toBeVisible();
 });

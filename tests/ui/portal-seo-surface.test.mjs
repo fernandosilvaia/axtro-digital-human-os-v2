@@ -69,7 +69,13 @@ test("landing positions the verified Closer AI Human experience without fabricat
   const raissaHero = join(portal, "public", "assets", "digital-human", "raissa-closer-hero.png");
 
   assert.match(landing, /title: "Axtro Closer AI Human \| Closer de IA em vídeo com controle"/);
-  assert.match(landing, /<h1 id="closer-hero-title">A IA apresenta\. <em>Sua equipe fecha\.<\/em><\/h1>/);
+  assert.ok(landing.includes('id="closer-hero-title" aria-label="“Achei caro.” E agora?"'));
+  assert.match(landing, /<Studio>[\s\S]+raissa-closer-hero\.png[\s\S]+<\/Studio>/);
+  assert.match(landing, /<SalesFlow \/>/);
+  const studio = read("apps/portal/src/app/studio.tsx");
+  assert.match(studio, /prefers-reduced-motion: no-preference/);
+  assert.match(studio, /Exemplo de conversa/);
+  assert.doesNotMatch(studio + landing, /localhost|127\.0\.0\.1|portrait\.png|HeyGen|artifacts\/local|WebSocket|getUserMedia/i);
   assert.match(landing, /<DemoSubmitButton className="btn btn-primary btn-large">Explorar a demonstração <ArrowIcon \/><\/DemoSubmitButton>/);
   assert.match(landing, /IA sempre identificada/);
   const player = read("apps/portal/src/app/lia.tsx");

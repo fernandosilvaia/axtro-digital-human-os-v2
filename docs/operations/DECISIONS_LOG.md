@@ -292,3 +292,7 @@
 ## D-V2-235. Conversa privada em português com geração por turno
 
 17/12/2026. [ADR 066](../adr/ADR-066-lia-conversa-local.md). A sala local isola a memória e exige autorização de lançamento, divulgação de IA e consentimento. Gerar resposta, voz e movimento a cada pergunta. O perfil visual autorizado permanece fora do Git e do Portal. A opção nativa do Mac reduz a espera observada e o lançador permite escolher Kokoro. Nenhum clone vocal ou envio entre provedores. O teste independente na Anam permite informar o identificador de avatar próprio da Anam e exige acesso, autorização e aceite do custo no momento do uso.
+
+## D-V2-236. Mostrar uma objeção antes de pedir o teste
+
+17/12/2026. M5-03. O retrato público de Raissa acompanha um exemplo escrito navegável. A seção de roteiro mostra três setores e a de Lia mantém os quatro vídeos gravados e suas transcrições, com legendas temporizadas. Identidade de IA, preferência de movimento, preço da implantação, duração, restrições, confirmação humana e separação do catálogo em dólar permanecem explícitas. A animação depende de CSS e do navegador. Sem mídia externa, rastreador ou alteração de contrato. A proposta de conversão deve ser avaliada com pedidos válidos e reuniões realizadas. Reversão pelo deploy anterior do Portal.

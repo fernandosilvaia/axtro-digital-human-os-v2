@@ -1,6 +1,9 @@
 import Image from "next/image";
 import "./public-polish.css";
 import "./brasil.css";
+import "./studio.css";
+import { Studio } from "./studio";
+import { SalesFlow } from "./fluxo";
 import { Brasil } from "./brasil";
 import { LiaPreview } from "./lia";
 
@@ -18,27 +21,9 @@ export const dynamic = "force-dynamic";
 export const metadata = createPageMetadata({
   title: "Axtro Closer AI Human | Closer de IA em vídeo com controle",
   description:
-    "Ouça a Lia responder em vídeo, simule os preços do piloto Brasil a partir de R$ 397 por mês mais R$ 990 de implantação e peça um teste ao vivo.",
+    "Teste uma objeção de venda em português com uma agente de IA em vídeo. Piloto Brasil a partir de R$ 397 por mês e R$ 990 de implantação.",
   path: "/",
 });
-
-const OPERATING_STEPS = [
-  {
-    number: "01",
-    title: "Escolha uma oferta",
-    body: "Traga a apresentação do produto e as perguntas que mais se repetem. Juntos, escrevemos a primeira versão do roteiro.",
-  },
-  {
-    number: "02",
-    title: "Ensaie as objeções",
-    body: "Teste preço, prazo e concorrência. Ajuste o que a agente deve explicar e o que precisa deixar para um vendedor.",
-  },
-  {
-    number: "03",
-    title: "Decida com a equipe",
-    body: "Com o vídeo ativado e o cliente de acordo, acompanhe as conversas. Confira quantas chegaram à próxima etapa antes de ampliar o piloto.",
-  },
-] as const;
 
 const DEMO_FAQ_QUESTION = "Como funciona a demonstração?";
 
@@ -51,7 +36,7 @@ const FAQ_ITEMS = [
   {
     question: "Estou falando ao vivo com a Lia?",
     answer:
-      "Aqui você escolhe perguntas e ouve vídeos pré-gravados com a Lia, uma agente de IA. O teste ao vivo é uma reunião assistida, sujeita à confirmação da equipe. A Raissa é outra apresentadora virtual que ilustra os exemplos.",
+      "Na capa, a conversa da Raissa é um exemplo escrito. Os quatro vídeos da Lia são pré-gravados. Para conversar com a IA em português e fazer perguntas livres, peça um teste ao vivo. A equipe confirma a reunião por e-mail.",
   },
   {
     question: "O closer de IA fecha vendas sozinho?",
@@ -171,66 +156,51 @@ export default function LandingPage() {
       <main id="top">
         <section className="hero hero-premium closer-hero" aria-labelledby="closer-hero-title">
           <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-pulse" /> Closer de IA em vídeo · Português</div>
-            <h1 id="closer-hero-title">A IA apresenta. <em>Sua equipe fecha.</em></h1>
+            <div className="eyebrow"><span className="eyebrow-pulse" /> Closer de IA em vídeo · PT-BR</div>
+            <h1 id="closer-hero-title" aria-label="“Achei caro.” E agora?">
+              <span>“Achei caro.”</span>{" "}
+              <em aria-hidden="true">{"E agora?".split("").map((letter, i) => (
+                <span key={i} style={{animationDelay: (180 + i * 42) + "ms"}}>{letter}</span>
+              ))}</em>
+            </h1>
             <p className="hero-lead">
-              Deixe as dúvidas que se repetem com a Lia. Ela apresenta seu produto em vídeo com o roteiro que você aprova. Quando é hora de negociar, seu vendedor assume.
+              Antes de oferecer desconto, descubra o que travou a venda. O Closer da Axtro conversa em vídeo, responde com o que sua equipe aprova e deixa a negociação com seu vendedor.
             </p>
             <div className="hero-ctas hero-ctas-left">
               <a className="btn btn-primary btn-large" href="#agendar">Agendar teste ao vivo <ArrowIcon /></a>
               <a className="btn btn-ghost btn-large" href="#teste">Ver perguntas <ChevronIcon /></a>
             </div>
-            <p className="br-anchor"><a href="#implantacao">Piloto Brasil a partir de <strong>R$ 397/mês</strong></a><br />+ R$ 990 de implantação única. Sujeito à validação.</p>
+            <p className="br-anchor"><a href="#implantacao">Piloto Brasil a partir de <strong>R$ 397/mês</strong></a> + R$ 990 de implantação única.</p>
             <div className="hero-proof-row">
               <span><CheckIcon /> IA sempre identificada</span>
-              <span><CheckIcon /> Teste guiado sem cadastro</span>
+              <span><CheckIcon /> Teste assistido, sem cartão</span>
             </div>
           </div>
-          <LiaPreview />
+          <Studio>
+            <Image src="/assets/digital-human/raissa-closer-hero.png"
+              alt="Raissa no estúdio Axtro, identidade visual da experiência Closer AI Human"
+              width={1537} height={1023} sizes="(max-width: 980px) 100vw, (max-width: 1360px) 50vw, 660px" preload />
+          </Studio>
         </section>
 
-        <section className="landing-section closer-flow-section" id="como-funciona" aria-labelledby="closer-flow-title">
+        <SalesFlow />
+
+        <section className="landing-section studio-test" id="sistema" aria-labelledby="closer-system-title">
           <RevealOnScroll className="section-heading split-heading closer-section-heading">
             <div>
-              <span className="section-kicker">Como funciona</span>
-              <h2 id="closer-flow-title">O que a Lia pode dizer ao seu cliente?</h2>
+              <span className="section-kicker">Teste guiado · Sem cadastro</span>
+              <h2 id="closer-system-title">Qual pergunta seu cliente faria?</h2>
             </div>
-            <p>
-              Você define as respostas, as fontes e o momento de passar a conversa para uma pessoa.
-            </p>
+            <p>Explore três exemplos de roteiro e ouça a Lia em quatro vídeos pré-gravados. Na reunião ao vivo, a pergunta é sua.</p>
           </RevealOnScroll>
-          <div className="closer-flow-grid">
-            {OPERATING_STEPS.map((step, index) => (
-              <RevealOnScroll key={step.number} delay={index * 90} className="closer-flow-wrap">
-                <article className="closer-flow-card">
-                  <span className="closer-flow-number">{step.number}</span>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
-                </article>
-              </RevealOnScroll>
-            ))}
-          </div>
-        </section>
-
-        <section className="landing-section closer-system-section" id="sistema" aria-labelledby="closer-system-title">
-          <RevealOnScroll className="closer-system-layout">
-            <div className="closer-system-visual">
-              <Image
-                src="/assets/digital-human/raissa-closer-hero.png"
-                alt="Raissa no estúdio Axtro, identidade visual da experiência Closer AI Human"
-                width={1537}
-                height={1023}
-                sizes="(max-width: 980px) 100vw, 48vw"
-              />
-              <span className="closer-system-visual-label">Raissa · Apresentadora de IA</span>
-            </div>
-            <div className="closer-system-copy">
-              <span className="section-kicker">Exemplos de roteiro</span>
-              <h2 id="closer-system-title">Como a agente responderia?</h2>
+          <div className="studio-examples">
+            <RevealOnScroll className="studio-scripts">
+              <h3>Escolha o setor</h3>
               <ConversationExamples />
               <a className="text-link" href="/precos#implantacao">Ver planos para a minha empresa <ArrowIcon /></a>
-            </div>
-          </RevealOnScroll>
+            </RevealOnScroll>
+            <RevealOnScroll className="studio-video" delay={90}><LiaPreview /></RevealOnScroll>
+          </div>
         </section>
 
         <section className="insurance-sample" aria-labelledby="sample-title">
@@ -245,22 +215,18 @@ export default function LandingPage() {
           <a className="btn btn-ghost" href="/demo/mary">Simular com Mary <ArrowIcon /></a>
         </section>
 
-        <section className="landing-section governance-section closer-governance-section" id="governanca">
-          <RevealOnScroll className="governance-layout closer-governance-layout">
-            <div className="governance-copy">
-              <span className="section-kicker">Controle da empresa</span>
-              <h2>Quem decide o próximo passo?</h2>
-              <p>
-                O cliente pode parar a qualquer momento. A sua equipe define quando precisa aprovar uma ação
-                ou assumir a conversa.
-              </p>
-              <a className="text-link" href="/precos">Comparar os planos <ArrowIcon /></a>
+        <section className="landing-section studio-controls" id="governanca" aria-labelledby="controls-title">
+          <RevealOnScroll className="studio-brief">
+            <div>
+              <span className="section-kicker">O que a implantação inclui</span>
+              <h2 id="controls-title">Seu melhor vendedor já sabe o que dizer.</h2>
+              <p>Traga uma oferta e as dúvidas que ele ouve toda semana. Juntos, vamos transformar esse repertório no primeiro roteiro da agente.</p>
             </div>
-            <div className="closer-governance-list" role="group" aria-label="Princípios de governança do sistema">
-              <article><span>01</span><strong>Identificação</strong><p>A agente diz que é uma IA no início.</p></article>
-              <article><span>02</span><strong>Contexto</strong><p>A equipe define as fontes e os limites.</p></article>
-              <article><span>03</span><strong>Comprovantes</strong><p>A equipe pode conferir ações confirmadas.</p></article>
-            </div>
+            <ol>
+              <li><b>01</b><span><strong>Você aprova as respostas.</strong> Escolhe o que a IA pode explicar e de quais materiais ela pode tirar informações.</span></li>
+              <li><b>02</b><span><strong>Sua equipe ensaia.</strong> Testa as perguntas difíceis e decide quando uma pessoa deve assumir.</span></li>
+              <li><b>03</b><span><strong>O cliente escolhe continuar.</strong> A agente se identifica como IA e o cliente pode parar a conversa.</span></li>
+            </ol>
           </RevealOnScroll>
         </section>
 
@@ -289,10 +255,14 @@ export default function LandingPage() {
         <section className="landing-section closing-section closer-closing-section">
           <RevealOnScroll className="closing-panel closer-closing-panel">
             <div className="closing-panel-mark"><span className="eyebrow-pulse" /> Próxima conversa</div>
-            <h2>Conheça a sala Axtro</h2>
+            <h2>Que pergunta a sua equipe ouve todo dia?</h2>
+            <p>Traga uma objeção para a reunião e veja como a agente responde em português. Use um caso fictício, sem dados de clientes.</p>
+            <a className="btn btn-primary btn-large" href="#agendar">Pedir meu teste ao vivo <ArrowIcon /></a>
+          </RevealOnScroll>
+          <div className="studio-alternate">
             {demoEnabled ? (
               <>
-                <p>Conheça as etapas do atendimento em uma simulação isolada, com dados fictícios e sem efeitos reais.</p>
+                <p>Prefere explorar o portal por conta própria? Use a simulação com dados fictícios e sem efeitos reais.</p>
                 <form action="/demo/start" method="post">
                   <DemoSubmitButton className="btn btn-primary btn-large">Explorar a demonstração <ArrowIcon /></DemoSubmitButton>
                 </form>
@@ -305,7 +275,7 @@ export default function LandingPage() {
                 <span className="closing-note">Sem cartão para explorar a plataforma. Você escolhe o plano depois.</span>
               </>
             )}
-          </RevealOnScroll>
+          </div>
         </section>
       </main>
 

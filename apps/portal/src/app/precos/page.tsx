@@ -6,6 +6,7 @@ import { Brasil } from "../brasil";
 import { ScrollToHash } from "@/components/scroll-to-hash";
 import "../public-polish.css";
 import "../brasil.css";
+import "../studio.css";
 
 export const metadata = createPageMetadata({
   title: "Preços, Axtro Closer AI Human",
@@ -35,8 +36,8 @@ export default function PricingPage() {
       </nav>
       <header className="pricing-header">
         <span className="section-kicker">Piloto Brasil · Planos e preços</span>
-        <h1 id="pricing-title">Comece pelas conversas que já chegam.</h1>
-        <p>Veja o custo do primeiro mês, <a href="#simular">simule o retorno</a> e <a href="#agendar">peça uma reunião</a> para testar a agente em português na sala Axtro.</p>
+        <h1 id="pricing-title">Quantas vendas cobrem o seu piloto?</h1>
+        <p>Veja o custo do primeiro mês, <a href="#simular">calcule com sua margem</a> e <a href="#agendar">peça uma reunião</a> para testar a agente em português na sala Axtro.</p>
       </header>
       <Brasil pricing />
       <details className="br-usd">

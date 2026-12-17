@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { RevealOnScroll } from "@/components/reveal-on-scroll";
 import { ImplementationRequest } from "./precos/implantacao";
 
 // Solicitação comercial. Não representa limite, reserva ou preço do Stripe.
@@ -30,10 +31,10 @@ export function Brasil({ pricing = false }: { pricing?: boolean }) {
       <section id="implantacao" aria-labelledby={pricing ? "pricing-title" : "br-heading"}>
         {!pricing && <>
           <span className="section-kicker">Piloto Brasil · Preços em reais</span>
-          <h2 id="br-heading">Quanto cabe na sua operação?</h2>
+          <h2 id="br-heading">Quantas conversas você quer testar?</h2>
         </>}
-        <p className="br-intro">Uma agente, um produto e uma conversa por vez. A implantação de <strong>R$ 990, uma única vez</strong>, inclui roteiro, respostas aprovadas e um ensaio com a equipe.</p>
-        <div className="br-options">
+        <p className="br-intro">Comece com uma agente, um produto e uma conversa por vez. A implantação de <strong>R$ 990, uma única vez</strong>, inclui roteiro, respostas aprovadas e um ensaio com a equipe.</p>
+        <RevealOnScroll className="br-options">
           {OFFERS.map(item => (
             <article key={item.name} data-fit={item === offer}>
               <div><h3>{item.name}</h3>{item === offer && <span>{edited ? "Seu cenário" : "Exemplo inicial"}</span>}</div>
@@ -44,13 +45,13 @@ export function Brasil({ pricing = false }: { pricing?: boolean }) {
               <a href="#agendar" className="btn btn-ghost" onClick={() => setChosen(item.name)}>Consultar {item.name}</a>
             </article>
           ))}
-        </div>
+        </RevealOnScroll>
         <p className="br-legal">Valores de referência para piloto por proposta, sujeito à validação técnica e à disponibilidade de vídeo. O Essencial pode exibir a marca do fornecedor. Integrações, reuniões mais longas e volume adicional têm orçamento próprio. Sem cobrança automática no piloto.</p>
       </section>
       <section id="simular" className="br-calc" aria-labelledby="br-calc-title">
         <div>
           <span className="section-kicker">Simulador</span>
-          <h2 id="br-calc-title">Quando o plano se paga?</h2>
+          <h2 id="br-calc-title">Quantas vendas cobrem o plano?</h2>
           <label htmlFor="br-calls">Conversas por mês <b>{calls === 71 ? "Mais de 70" : calls}</b></label>
           <input type="range" id="br-calls" min="1" max="71" value={calls}
             aria-valuetext={calls === 71 ? "Mais de 70" : String(calls)}
