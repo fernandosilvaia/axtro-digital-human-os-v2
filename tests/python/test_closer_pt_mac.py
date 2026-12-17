@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import unittest
+from unittest.mock import AsyncMock, patch
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -10,6 +11,10 @@ HERE = Path(__file__).resolve().parents[2] / "experiments/realtime-lab/closer-pt
 spec = importlib.util.spec_from_file_location("local_sales", HERE / "script_pt.py")
 script = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(script)
+intent_spec = importlib.util.spec_from_file_location("local_intent", HERE / "intent.py")
+intent = importlib.util.module_from_spec(intent_spec)
+with patch.dict("sys.modules", {"script_pt": script}):
+    intent_spec.loader.exec_module(intent)
 
 
 class LocalTopics(unittest.TestCase):
@@ -35,3 +40,26 @@ class LocalTopics(unittest.TestCase):
         ]:
             self.assertEqual(script.classify(text), topic)
         self.assertIn("virtual", script.LINES["hello"])
+
+
+class LocalParaphrase(unittest.IsolatedAsyncioTestCase):
+    async def test_approved_label_only(self):
+        line = "Meu time de vendas já dá conta. Por que eu precisaria disso?"
+        self.assertNotEqual(script.classify(line), "team")
+        self.assertEqual(await intent.select_topic(line, AsyncMock(return_value="team")), "team")
+        for result in ["done", "stop", "hello", "A venda foi concluída", "price\nteam", None]:
+            self.assertEqual(await intent.select_topic(line, AsyncMock(return_value=result)), script.classify(line))
+
+    async def test_stop_priority_and_deterministic_fallback(self):
+        engine = AsyncMock(return_value="volume")
+        for line in ["pare", "Quero encerrar. Isso se paga?", "Tchau"]:
+            self.assertEqual(await intent.select_topic(line, engine), "stop")
+        self.assertEqual(await intent.select_topic(" ", engine), "unknown")
+        engine.assert_not_called()
+        for line, label in [
+            ("Já tenho vendedores.", "team"), ("Isso se paga em quanto tempo?", "return"),
+            ("E a implantação?", "setup"), ("Proteção de dados", "privacy"),
+            ("Quantos minutos?", "time"), ("Volume de conversas", "volume"),
+        ]:
+            self.assertEqual(await intent.select_topic(line), label)
+            self.assertEqual(await intent.select_topic(line, AsyncMock(side_effect=TimeoutError)), label)

@@ -24,6 +24,8 @@ if (!path.endsWith(".wav")) throw Error("Synthetic WAV required");
     await page.goto(origin);
     assert.ok(await page.locator("#begin").isDisabled());
     assert.equal((await page.request.post(origin+"/start",{headers:{Origin:"https://example.org","X-Lab-Consent":"synthetic-pt-v1"}})).status(),403);
+    const plain = {Origin:origin, "Content-Type":"text/plain"};
+    assert.equal((await page.request.post(origin+"/ask/1",{headers:plain,data:"oi"})).status(),403);
     await page.check("#ok");
     await page.click("#begin");
     try{
@@ -37,6 +39,14 @@ if (!path.endsWith(".wav")) throw Error("Synthetic WAV required");
       await page.click("#mic");
       await page.waitForFunction(()=>document.querySelector("video").src.endsWith("/price.mp4"));
       assert.ok(await page.evaluate(()=>window.audioTracks.every(track=>track.readyState==="ended")));
+      assert.equal((await page.request.post(origin+"/ask/1",{headers:plain,data:"oi"})).status(),400);
+      await page.fill("#question",process.argv.includes("--semantic")
+        ? "Meu time de vendas já dá conta. Por que eu precisaria disso?" : "Já tenho vendedores.");
+      await page.click("#send");
+      await page.waitForFunction(()=>document.querySelector("video").src.endsWith("/team.mp4") && document.querySelector("video").currentTime>0);
+      await page.fill("#question","Isso se paga em quanto tempo?");
+      await page.press("#question","Enter");
+      await page.waitForFunction(()=>document.querySelector("video").src.endsWith("/return.mp4") && document.querySelector("video").currentTime>0);
       await page.route("**/crm.mp4",r=>r.abort());
       await page.click('[data-topic="crm"]');
       await page.waitForFunction(()=>document.querySelector("video").src.endsWith("/crm.wav") && document.querySelector("video").currentTime>0);
@@ -54,7 +64,7 @@ if (!path.endsWith(".wav")) throw Error("Synthetic WAV required");
       await page.waitForTimeout(300);
       assert.equal(sends,0);
       assert.deepEqual(errors,[]);
-      console.log("PT-BR voice intent, video, interruption, fallback and microphone cleanup verified");
+      console.log("PT-BR voice and typed intents, price, team, ROI, video, interruption, fallback and microphone cleanup verified");
     } finally {
       if(await page.locator("#end").isVisible()) await Promise.all([page.waitForResponse(r=>r.url().endsWith("/close")),page.click("#end")]);
     }

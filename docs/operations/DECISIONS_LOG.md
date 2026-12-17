@@ -284,3 +284,7 @@
 ## D-V2-233. Piloto Brasil por proposta e teste guiado da Lia
 
 17/12/2026. [ADR 065](../adr/ADR-065-piloto-brasil.md). A oferta em reais limita sessões e duração, inclui implantação única obrigatória e exige validação técnica. Separar do catálogo de assinaturas em dólar. O simulador público usa margem por venda informada e arredonda para cima a quantidade de vendas adicionais. Nenhuma promessa de ganho. Expor quatro vídeos sintéticos estáticos por nomes exatos e identificados. Origem canônica, validação, recibo de e-mail, idempotência e limites em memória por processo para o formulário comercial. Um novo plano reinicia o formulário e o estado de envio. Os limites não garantem cota única entre réplicas ou reinícios. Reavaliar na borda antes de ampliar tráfego. Sem alteração do status de qualquer provedor ou cota real. Reverter com a versão anterior do Portal.
+
+## D-V2-234. Interpretação local de objeções comerciais
+
+17/12/2026. Ampliar a [ADR 064](../adr/ADR-064-closer-pt-lab.md) com classificação privada de perguntas em português. Reusar o binário e os pesos públicos com verificação de integridade já documentados na ADR 062. Processo independente por pergunta, apenas uma categoria do roteiro, sem texto gerado para o participante. Em ausência, falha ou tempo esgotado, manter palavras-chave e botões. A instalação permanece local e pode ser removida sem alterar o site. Disponibilizar lançador para o dublê Anam, mantendo a opção de custo isolada e explícita.

@@ -1,0 +1,46 @@
+#!/bin/zsh -f
+unsetopt XTRACE VERBOSE
+unset HISTFILE ANAM_API_KEY ANAM_LAB_PIN NODE_OPTIONS
+cd -- "${0:A:h}" || exit 1
+path+=(/opt/homebrew/bin /usr/local/bin)
+if ! command -v node >/dev/null || ! node -e 'process.exit([24,26].includes(Number(process.versions.node.split(".")[0])) ? 0 : 1)'; then
+  print -u2 'Instale ou selecione o Node.js 24 ou 26 para abrir este laboratório.'
+  exit 1
+fi
+
+print 'Axtro Closer • Ensaio em português'
+print '1   Simulação gratuita em texto, sem microfone (padrão)'
+print '2   Anam com vídeo e voz • sessão paga de até 120 segundos'
+read -r 'choice?Escolha 1 ou 2 e pressione Enter [1] ' || exit 1
+case "$choice" in
+  1|'') ;;
+  2)
+    if [[ ! -r node_modules/anam.js ]]; then
+      print -u2 'Prepare o SDK conforme o README antes de testar com a Anam.'
+      exit 1
+    fi
+    print 'Confira a tarifa da conta. As duas entradas a seguir ficam ocultas.'
+    read -rs 'ANAM_API_KEY?Chave de teste da Anam ' || exit 1
+    print
+    if [[ -z "${ANAM_API_KEY//[[:space:]]/}" ]]; then
+      print -u2 'Sem chave. Teste pago cancelado.'
+      exit 1
+    fi
+    print 'Gere um código descartável no seu gerenciador de senhas. Use de 16 a 64 letras, números, hífens ou sublinhados.'
+    read -rs 'ANAM_LAB_PIN?Código local descartável ' || exit 1
+    print
+    if [[ ! "$ANAM_LAB_PIN" =~ '^[A-Za-z0-9_-]{16,64}$' || "$ANAM_LAB_PIN" == "$ANAM_API_KEY" ]]; then
+      print -u2 'Use um código válido e diferente da chave. Teste pago cancelado.'
+      exit 1
+    fi
+    print 'Na página, digite apenas o código descartável. Para iniciar a chamada, autorize o custo e o uso do microfone na tela.'
+    export ANAM_API_KEY ANAM_LAB_PIN
+    ;;
+  *) print -u2 'Opção inválida. Nenhuma sessão iniciada.'; exit 1 ;;
+esac
+print 'Abra no Chrome o endereço local impresso abaixo. Mantenha este terminal aberto.'
+print 'Ao terminar, clique em Encerrar e pressione Ctrl+C aqui.'
+if [[ "$choice" == 2 ]]; then
+  exec node server.mjs --live
+fi
+exec node server.mjs

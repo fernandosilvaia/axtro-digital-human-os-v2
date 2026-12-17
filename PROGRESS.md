@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## IMP-03 · Objeções do piloto Brasil, 17/12/2026
+
+Início. Com a primeira prova local e M5-03 concluídas, melhorar o ensaio no Mac para testar objeções de venda e as novas condições com outras formulações. Limitar a experiments/realtime-lab/closer-pt/mac/, lançador local e README de anam/, tests/python/test_closer_pt_mac.py, ADR-064, decisões e progresso. Sem alterar o Office, o Portal ou usar um provedor pago. Parar com classificação local restrita, provas em navegador e falhas verificadas.
+
+Conclusão. [Lia](experiments/realtime-lab/closer-pt/mac/README.md) com 15 respostas sintéticas no Mac, interpretação em Qwen3 restrita a tópicos e alternativa por palavras-chave. Ensaio de cinco intenções passou após distinguir prazo de retorno e duração de conversa. Chrome com microfone sintético em português, preço, objeção indireta sobre equipe, retorno, interrupção, áudio alternativo, origem inválida, rejeição de pergunta sem sessão e liberação das trilhas. Lançador [Anam](experiments/realtime-lab/closer-pt/anam/README.md) validado sem chave por sintaxe, simulação e recusa de configuração incompleta. Passaram 11 testes Python de laboratório, lint e nove validadores. Sem prova de voz humana, livre geração, sessão paga ou inferência CUDA. Site não alterado nesta etapa.
+
 ## M5-03 · Piloto Brasil, 17/12/2026
 
 Início com M5-02 e IMP-03 concluídos. Escopo fechado no Portal em src/proxy.ts (lista exata de quatro vídeos públicos) e src/app/{page.tsx,public-polish.css,brasil.css,lia.tsx,brasil.tsx,contato/*,precos/page.tsx,precos/implantacao.tsx,privacidade/page.tsx,sitemap.ts}, public/{assets/digital-human/lia*,llms*.txt}, e2e/{portal,portal-local,public-discovery}.spec.ts, testes de UI de SEO, formulário e exposição pública. ADR-065, decisões, progresso e simulação privada em artifacts/local/economia-brasil.html. Entrega com prova de navegação móvel, teste guiado, preços em reais e pedido de contato com preferência de horário. Sem alteração de cobrança, credencial ou agenda. Publicar somente o Portal e verificar o domínio, sem envio de cadastro real.

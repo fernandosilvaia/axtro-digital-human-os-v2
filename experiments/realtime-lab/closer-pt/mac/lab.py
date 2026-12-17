@@ -7,7 +7,8 @@ import sys
 import time
 
 from aiohttp import web
-from script_pt import LINES, classify, response
+from script_pt import LINES, response
+from intent import offline, select_topic
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -19,7 +20,7 @@ FILES = {"index.html": HERE / "index.html", "lab.js": HERE / "lab.js",
          **{name + ext: MEDIA / (name + ext) for name in LINES for ext in [".wav", ".mp4"]}}
 
 
-def application(decode):
+def application(decode, engine=None):
     active = None
     end = 0
     generation = 0
@@ -69,24 +70,43 @@ def application(decode):
 
     async def hear(request):
         nonlocal busy, generation
-        if not authorized(request) or not decode:
+        typed = request.path.startswith("/ask/")
+        if not authorized(request) or (not typed and not decode):
             raise web.HTTPForbidden()
         if busy:
             raise web.HTTPConflict()
         seq = request.match_info["seq"]
+        size = request.content_length
+        if size is None or request.headers.get("Content-Encoding"):
+            raise web.HTTPBadRequest()
+        if typed:
+            if request.content_type != "text/plain" or not 1 <= size <= 1120:
+                raise web.HTTPBadRequest()
+        elif (request.content_type != "application/octet-stream"
+              or not 3200 <= size <= MAX_BYTES or size % 2):
+            raise web.HTTPBadRequest()
         if (not seq.isascii() or not seq.isdigit() or len(seq) > 4
-                or not generation < int(seq) <= 1000 or request.content_type != "application/octet-stream"
-                or request.content_length is None or not 3200 <= request.content_length <= MAX_BYTES
-                or request.content_length % 2):
+                or not generation < int(seq) <= 1000):
             raise web.HTTPBadRequest()
         generation = int(seq)
         busy = True
         try:
             async with asyncio.timeout(15):
-                pcm = await request.read()
+                body = await request.read()
                 if not authorized(request):
                     raise web.HTTPForbidden()
-                topic = classify(await decode(pcm))
+                if typed:
+                    try:
+                        line = body.decode("utf-8").strip()
+                    except UnicodeDecodeError:
+                        raise web.HTTPBadRequest() from None
+                    if not line or len(line) > 280 or not line.isprintable():
+                        raise web.HTTPBadRequest()
+                else:
+                    line = await decode(body)
+                if not authorized(request):
+                    raise web.HTTPForbidden()
+                topic = await select_topic(line, engine)
                 if not authorized(request):
                     raise web.HTTPForbidden()
                 return web.json_response(response(generation, topic))
@@ -102,6 +122,7 @@ def application(decode):
     app.router.add_post("/start", start)
     app.router.add_post("/close", close)
     app.router.add_post("/hear/{seq}", hear)
+    app.router.add_post("/ask/{seq}", hear)
     return app
 
 
@@ -115,4 +136,9 @@ if __name__ == "__main__":
     except Exception:
         print("Reconhecimento local indisponível. Use as perguntas na tela.")
         decoder = None
-    web.run_app(application(decoder), host="127.0.0.1", port=3187, access_log=None)
+    try:
+        engine = offline(Path.home() / ".local/share/axtro-office/mary-q4.gguf")
+    except Exception:
+        engine = None
+    print("Classificação local com regras" if engine is None else "Classificador local verificado")
+    web.run_app(application(decoder, engine), host="127.0.0.1", port=3187, access_log=None)

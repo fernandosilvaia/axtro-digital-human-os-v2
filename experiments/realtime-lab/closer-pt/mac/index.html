@@ -13,6 +13,7 @@ button:hover{background:#464446}button:focus-visible{outline:3px solid #fabf70}
 label{display:block;margin-block:20px}input{height:20px;width:20px;vertical-align:middle}
 #status{color:#ffb098}#line{min-height:6em}small{color:#cbc8c3}
 @media(max-width:700px){main{display:block}video{max-width:36vh;margin:1em auto}#line{min-height:0}}
+#ask{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#question{min-width:0;flex:1 1 170px;background:#202123;padding:13px;color:white;border:1px solid #777;border-radius:12px;font:inherit}
 </style>
 <strong>AXTRO  /  ENSAIO LOCAL</strong>
 <h1>Converse com a Lia em português.</h1>
@@ -20,7 +21,7 @@ label{display:block;margin-block:20px}input{height:20px;width:20px;vertical-alig
 <div><video id="screen" poster="lia.png" playsinline></video><p>Lia · Apresentadora virtual de IA</p></div>
 <section>
 <div id="entry">
-<p>Simulação de dois minutos com respostas de um roteiro. O reconhecimento de voz roda neste computador. Use informações fictícias.</p>
+<p>Simulação de dois minutos com respostas de um roteiro. A voz e as perguntas digitadas são interpretadas neste computador. A Lia seleciona vídeos preparados com os preços do piloto Brasil. Use informações fictícias.</p>
 <label><input type="checkbox" id="ok"> Entendi que é uma IA e aceito participar da simulação local.</label>
 <button id="begin" disabled>Começar ensaio</button>
 </div>
@@ -29,8 +30,11 @@ label{display:block;margin-block:20px}input{height:20px;width:20px;vertical-alig
 <p id="line" aria-live="polite"></p>
 <button id="mic">Falar com a Lia</button><button id="pause">Interromper</button>
 <p><small>Toque para falar e toque de novo ao terminar. Até 10 segundos. O áudio do microfone fica na memória local. Você também pode escolher uma pergunta.</small></p>
+<label for="question">Ou escreva uma pergunta sobre o Closer</label>
+<form id="ask" autocomplete="off"><input type="text" id="question" maxlength="280" required spellcheck="false" placeholder="Já tenho um vendedor…"><button id="send" type="submit">Perguntar</button></form>
 <div id="options">
 <button data-topic="offer">Como funciona?</button><button data-topic="price">Quanto custa?</button><button data-topic="cost">Achei caro</button>
+<button data-topic="team">Já tenho vendedor</button><button data-topic="return">Qual o retorno?</button>
 <button data-topic="crm">Integra com CRM?</button><button data-topic="test">Como testar?</button><button data-topic="human">Quero falar com alguém</button>
 </div>
 <button id="end">Encerrar ensaio</button>

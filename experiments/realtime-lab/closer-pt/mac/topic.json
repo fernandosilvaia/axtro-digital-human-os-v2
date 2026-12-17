@@ -2,10 +2,40 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
-  "required": ["generation", "topic"],
+  "required": [
+    "generation",
+    "topic"
+  ],
   "properties": {
-    "generation": {"type":"integer","minimum":1,"maximum":1000},
-    "topic": {"enum":["hello","price","cost","crm","human","test","offer","unknown","stop"]}
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "topic": {
+      "enum": [
+        "hello",
+        "price",
+        "cost",
+        "crm",
+        "human",
+        "test",
+        "offer",
+        "unknown",
+        "stop",
+        "team",
+        "setup",
+        "volume",
+        "time",
+        "privacy",
+        "return"
+      ]
+    }
   },
-  "examples": [{"generation":2,"topic":"cost"}]
+  "examples": [
+    {
+      "generation": 2,
+      "topic": "cost"
+    }
+  ]
 }

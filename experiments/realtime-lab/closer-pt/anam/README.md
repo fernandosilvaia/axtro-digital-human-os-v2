@@ -2,6 +2,12 @@
 
 Ensaio individual de IMP-03 conforme a [ADR 064](../../../../docs/adr/ADR-064-closer-pt-lab.md). A Lia usa uma persona de catálogo e um roteiro comercial reduzido. Não há acesso ao portal, CRM, agenda, ferramentas ou dados de clientes. Use apenas cenários fictícios. A finalidade é um teste funcional. Qualquer comparação de desempenho depende de autorização contratual específica.
 
+## Atalho no Mac
+
+Com Node.js 24 ou 26 instalado, dê um duplo clique em **Abrir.command**. Pressione **Enter** para simular gratuitamente ou **2** e **Enter** para usar a Anam após preparar o SDK abaixo. Abra no Chrome o endereço local impresso no Terminal e mantenha essa janela aberta.
+
+Na opção paga, informe a chave de teste e um código descartável diferente da chave. O lançador oculta ambos durante a digitação e não os grava em arquivo ou no histórico. No navegador, digite apenas o código descartável e autorize na tela o custo da sessão e o uso do microfone. Ao terminar, clique em **Encerrar** e pressione **Ctrl+C** no Terminal.
+
 ## Teste gratuito
 
 Na raiz do projeto, use Node 24 ou 26.

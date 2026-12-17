@@ -28,7 +28,7 @@ function finish() {
   session = null;
   clearTimeout(deadline);
   cancel();
-  $("line").textContent = "";
+  $("line").textContent = $("question").value = "";
   $("stage").hidden = true;
   $("entry").hidden = false;
   $("ok").checked = false;
@@ -66,14 +66,26 @@ async function processSpeech() {
   const audio = new Blob(chunks,{type:"application/octet-stream"});
   if (audio.size < 3200) return note("Fale um pouco mais e tente de novo.");
   note("Reconhecendo a pergunta neste computador…");
+  await ask("hear", seq, audio);
+}
+$("ask").onsubmit = event => {
+  event.preventDefault();
+  const text = $("question").value.trim();
+  if (!text || !session) return;
+  cancel();
+  $("question").value = "";
+  note("Interpretando a pergunta localmente…");
+  ask("ask", generation, text);
+};
+async function ask(route, seq, body) {
   pending = new AbortController();
   try {
-    const result = await fetch("/hear/" + seq, {method:"POST", signal:pending.signal, body:audio});
+    const result = await fetch("/" + route + "/" + seq, {method:"POST", signal:pending.signal, body});
     if (!result.ok) throw Error();
     const data = await result.json();
     if (data.generation === seq && generation === seq) play(data.topic);
   } catch {
-    if (generation === seq) note("Não consegui ouvir. Use uma pergunta abaixo.");
+    if (generation === seq) note("Não consegui responder. Tente outra vez ou escolha uma pergunta abaixo.");
   }
 }
 $("mic").onclick = async () => {
