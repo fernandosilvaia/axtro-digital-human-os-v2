@@ -2,11 +2,13 @@ import Link from "next/link";
 
 import { formatUsdCents, PLAN_CATALOG, PLAN_ORDER } from "@/lib/billing/plans";
 import { createPageMetadata } from "@/lib/site";
+import { ImplementationRequest } from "./implantacao";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import "../public-polish.css";
 
 export const metadata = createPageMetadata({
   title: "Preços, Axtro Closer AI Human",
-  description: "Planos do Axtro Closer AI Human com conversas de vídeo incluídas por mês e uso adicional transparente.",
+  description: "Compare os planos mensais do Axtro Closer AI Human e peça uma proposta de implantação com roteiro, testes e treinamento da sua equipe.",
   path: "/precos",
 });
 
@@ -19,6 +21,7 @@ const PLAN_PITCHES: Record<string, string> = {
 export default function PricingPage() {
   return (
     <main className="closer-public pricing-page">
+      <ScrollToHash />
       <nav className="pricing-nav" aria-label="Navegação de planos">
         <Link href="/" className="brand-lockup" aria-label="Axtro Closer AI Human, início">
           <span className="brand-mark" aria-hidden="true">A</span>
@@ -31,10 +34,10 @@ export default function PricingPage() {
       </nav>
       <header className="pricing-header">
         <span className="section-kicker">Planos e preços</span>
-        <h1>Planos de conversas em vídeo</h1>
+        <h1>Planos de vídeo e implantação</h1>
         <p>
-          A mensalidade inclui conversas e apresentações na sala Axtro.
-          Escolha o volume mensal que faz sentido para sua equipe.
+          Escolha o volume mensal de conversas na sala Axtro.
+          Para configurar sua primeira agente com a nossa equipe, <a href="#implantacao">peça uma proposta de implantação</a>.
         </p>
       </header>
 
@@ -42,10 +45,9 @@ export default function PricingPage() {
         {PLAN_ORDER.map((planId) => {
           const plan = PLAN_CATALOG[planId];
           return (
-            <section key={plan.id} className="pricing-plan" data-featured={planId === "crescimento"} aria-labelledby={plan.id}>
+            <section key={plan.id} className="pricing-plan" aria-labelledby={plan.id}>
               <header>
                 <h2 id={plan.id}>{plan.name}</h2>
-                {planId === "crescimento" && <span>Recomendado</span>}
               </header>
               <p>{PLAN_PITCHES[planId]}</p>
               <div className="pricing-amount">
@@ -54,7 +56,7 @@ export default function PricingPage() {
               </div>
               <div className="pricing-allowance">
                 <strong>{plan.includedConversationsPerMonth} conversas de vídeo</strong> incluídas por mês
-                <p>{formatUsdCents(plan.overageUsdCentsPerConversation)} por conversa extra, quando autorizada</p>
+                <p>{formatUsdCents(plan.overageUsdCentsPerConversation)} por conversa extra</p>
               </div>
               <Link href="/signup" className="btn" aria-describedby={plan.id}>Começar</Link>
             </section>
@@ -62,16 +64,18 @@ export default function PricingPage() {
         })}
       </div>
 
+      <ImplementationRequest />
+
       <div className="pricing-terms">
         <section>
           <h2>Em todos os planos</h2>
-          <p>Agentes, fontes de conhecimento e painel de uso e custos registrados. O vídeo precisa ser ativado na conta.</p>
+          <p>Agentes, fontes de conhecimento e painel de uso. O vídeo precisa ser ativado na conta. A implantação assistida é opcional e cobrada à parte.</p>
           <p>Zoom, Meet e Teams ainda indisponíveis. Reuniões externas exigem consentimento individual por participante.</p>
         </section>
         <section>
           <h2>Como funciona a cobrança</h2>
           <p>Crie a conta sem cartão e assine em Configurações. Preços em dólar americano. Troque ou cancele o plano a qualquer momento, sem multa.</p>
-          <p>Ao atingir o limite mensal, novas chamadas podem ficar indisponíveis mesmo quando há um preço para uso adicional.</p>
+          <p>Em assinaturas ativas, cada conversa além do volume incluído pode gerar cobrança automática. A disponibilidade de novas chamadas também depende dos limites da conta.</p>
         </section>
       </div>
       <footer className="pricing-contact">

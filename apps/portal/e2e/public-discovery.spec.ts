@@ -84,7 +84,7 @@ for (const viewport of [
       await expectCanonicalMetadata(page, "/");
       await expect(page).toHaveTitle("Axtro Closer AI Human | Closer de IA em vídeo com controle");
       await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Axtro Closer AI Human | Closer de IA em vídeo com controle");
-      await expect(page.getByRole("heading", { name: "Seu melhor closer não deveria caber na agenda." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Seu cliente pergunta. A IA responde em vídeo." })).toBeVisible();
       await expect(page.getByRole("button", { name: "Explorar a demonstração" })).toBeVisible();
       await expect(page.getByText("IA sempre identificada", { exact: true })).toBeVisible();
       const raissa = page.getByAltText("Raissa no estúdio Axtro, identidade visual da experiência Closer AI Human");
@@ -106,8 +106,70 @@ for (const viewport of [
       await expectNoHorizontalOverflow(page);
       await expect(page.getByRole("link", { name: "Começar" }).first()).toBeVisible();
     });
+
+    test("exemplos e pedido de implantação funcionam sem iniciar chamadas nem enviar dados", async ({ page, baseURL }) => {
+      const effects: string[] = [];
+      await page.context().route(/^https?:/, async route => {
+        const request = route.request();
+        if (new URL(request.url()).origin !== baseURL || request.method() !== "GET") {
+          effects.push(request.method());
+          return route.abort();
+        }
+        return route.continue();
+      });
+      await page.goto("/");
+      await page.getByRole("link", { name: "Exemplos", exact: true }).click();
+      const dialogue = page.locator(".example-dialogue");
+      await expect(dialogue).toContainText("Quanto vou economizar");
+      for (const [sector, answer] of [["Seguros", "profissional licenciado"], ["Software", "Qual CRM"]] as const) {
+        const button = page.getByRole("button", { name: sector, exact: true });
+        await button.press("Enter");
+        await expect(button).toHaveAttribute("aria-pressed", "true");
+        await expect(dialogue).toContainText(answer);
+      }
+      await expectNoHorizontalOverflow(page);
+      await page.getByRole("link", { name: "Pedir proposta", exact: true }).click();
+      await expect(page).toHaveURL(/\/precos#implantacao$/);
+      const proposal = page.getByRole("region", { name: /Sua primeira agente/ });
+      await expect(proposal).toBeInViewport();
+      const mail = proposal.getByRole("link", { name: "Abrir pedido no e-mail" });
+      const draft = async () => new URL((await mail.getAttribute("href")) ?? "");
+      expect((await draft()).searchParams.get("body")).not.toContain("meu CRM");
+      await proposal.getByLabel("Conversas por mês").selectOption({ label: "86 a 150" });
+      const includeCrm = proposal.getByRole("checkbox");
+      await includeCrm.press("Space");
+      await expect(proposal.getByText(/orçamento separado/)).toBeVisible();
+      const message = await draft();
+      expect(message.protocol).toBe("mailto:");
+      expect(message.pathname).toBe("fernando@axtroai.com");
+      expect(message.searchParams.get("subject")).toContain("implantação");
+      expect(message.searchParams.get("body")).toContain("86 a 150");
+      expect(message.searchParams.get("body")).toContain("meu CRM");
+      await includeCrm.uncheck();
+      await expect(proposal.getByText(/orçamento separado/)).toHaveCount(0);
+      expect((await draft()).searchParams.get("body")).not.toContain("meu CRM");
+      await expectNoHorizontalOverflow(page);
+      expect(effects).toEqual([]);
+    });
   });
 }
+
+test("sem JavaScript o pedido permanece disponível sem atribuir opções ao visitante", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.goto("/precos#implantacao");
+    const proposal = page.locator("#implantacao");
+    await expect(proposal.getByRole("checkbox")).toBeDisabled();
+    await expect(proposal.getByRole("combobox")).toBeDisabled();
+    const href = await proposal.getByRole("link", { name: "Abrir pedido no e-mail" }).getAttribute("href");
+    const draft = new URL(href ?? "");
+    expect(draft.protocol).toBe("mailto:");
+    expect(draft.searchParams.get("body")).toContain("proposta");
+    expect(draft.searchParams.get("body")).not.toMatch(/CRM|Volume mensal/);
+  } finally {
+    await page.close();
+  }
+});
 
 test("documentos e endpoints de descoberta são públicos, consistentes e sem superfície privada", async ({ request }) => {
   const documents = new Map<string, string>();

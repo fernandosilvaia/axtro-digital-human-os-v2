@@ -4,6 +4,7 @@ import "./public-polish.css";
 import { RevealOnScroll } from "@/components/reveal-on-scroll";
 import { ScrollToHash } from "@/components/scroll-to-hash";
 import { DemoSubmitButton } from "./demo-button";
+import { ConversationExamples } from "./exemplos";
 import { isPublicDemoEnabled } from "@/lib/public-demo/server-session";
 import { absoluteUrl, createPageMetadata, SITE_NAME } from "@/lib/site";
 
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata = createPageMetadata({
   title: "Axtro Closer AI Human | Closer de IA em vídeo com controle",
   description:
-    "Conheça o Axtro Closer AI Human: agentes de IA que conduzem conversas em vídeo com fontes autorizadas e supervisão da sua equipe.",
+    "Veja como uma agente de IA apresenta seu produto em vídeo, tira dúvidas com materiais aprovados e passa a conversa para sua equipe. Solicite uma proposta.",
   path: "/",
 });
 
@@ -34,12 +35,6 @@ const OPERATING_STEPS = [
     title: "Retome com contexto",
     body: "Consulte o histórico autorizado, confira as ações registradas e retome os pontos que precisam da atenção da sua equipe.",
   },
-] as const;
-
-const TRUST_POINTS = [
-  "IA identificada desde o início",
-  "Contexto e fontes autorizados",
-  "Registro operacional por conversa",
 ] as const;
 
 const DEMO_FAQ_QUESTION = "Como funciona a demonstração?";
@@ -64,6 +59,21 @@ const FAQ_ITEMS = [
     question: "Como a empresa mantém o controle da conversa?",
     answer:
       "A equipe escolhe os materiais, as permissões e as ações que exigem aprovação. Depois da conversa, pode conferir o que foi registrado com o consentimento do cliente.",
+  },
+  {
+    question: "O que a Axtro faz na implantação?",
+    answer:
+      "Preparamos o roteiro com sua equipe, organizamos as respostas aprovadas e ensaiamos quando um vendedor deve assumir. A implantação tem orçamento próprio. A mensalidade cobre o uso da plataforma conforme o plano escolhido.",
+  },
+  {
+    question: "Posso integrar o Closer ao meu CRM?",
+    answer:
+      "Avaliamos o sistema que você usa, quais dados podem ser enviados e quais ações precisam de aprovação. A proposta detalha o que é viável e quanto custa a integração.",
+  },
+  {
+    question: "Posso escolher a tecnologia do avatar?",
+    answer:
+      "A disponibilidade de vídeo depende da ativação da conta. A Anam e alternativas de código aberto estão em estudo. Ainda não são opções de contratação.",
   },
   {
     question: DEMO_FAQ_QUESTION,
@@ -143,7 +153,7 @@ export default function LandingPage() {
           </a>
           <nav className="landing-nav-links" aria-label="Navegação da página inicial">
             <a href="#como-funciona">Como funciona</a>
-            <a href="#sistema">Sistema</a>
+            <a href="#sistema">Exemplos</a>
             <a href="#governanca">Controle</a>
             <a href="/precos">Planos</a>
             <a href="#faq">FAQ</a>
@@ -158,11 +168,11 @@ export default function LandingPage() {
       <main id="top">
         <section className="hero hero-premium closer-hero" aria-labelledby="closer-hero-title">
           <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-pulse" /> Closer AI Human em vídeo</div>
-            <h1 id="closer-hero-title">Seu melhor closer não deveria caber na agenda.</h1>
+            <div className="eyebrow"><span className="eyebrow-pulse" /> Atendimento comercial com IA</div>
+            <h1 id="closer-hero-title">Seu cliente pergunta. A IA responde em vídeo.</h1>
             <p className="hero-lead">
-              Sua agente de IA apresenta o produto em vídeo e responde às dúvidas com os materiais
-              que você escolhe. Você define quando a equipe assume.
+              A agente apresenta seu produto com os materiais que você aprova.
+              Na implantação, definimos com sua equipe o que ela pode explicar e quando chamar um vendedor.
             </p>
             <div className="hero-ctas hero-ctas-left">
               {demoEnabled ? (
@@ -170,14 +180,18 @@ export default function LandingPage() {
                   <DemoSubmitButton className="btn btn-primary btn-large">Explorar a demonstração <ArrowIcon /></DemoSubmitButton>
                 </form>
               ) : (
-                <a className="btn btn-primary btn-large" href="/signup">Criar minha conta <ArrowIcon /></a>
+                <a className="btn btn-primary btn-large" href="/precos#implantacao">Pedir proposta <ArrowIcon /></a>
               )}
-              <a className="btn btn-ghost btn-large" href="#como-funciona">Como funciona <ChevronIcon /></a>
+              {demoEnabled ? (
+                <a className="btn btn-ghost btn-large" href="/precos#implantacao">Pedir proposta <ArrowIcon /></a>
+              ) : (
+                <a className="btn btn-ghost btn-large" href="#sistema">Ver exemplos <ChevronIcon /></a>
+              )}
             </div>
             <div className="hero-proof-row" role="group" aria-label="Como explorar a plataforma">
               <span><CheckIcon /> IA sempre identificada</span>
-              <span><CheckIcon /> {demoEnabled ? "Dados fictícios na demo" : "Vídeo sujeito à ativação"}</span>
-              <span><CheckIcon /> Sem cartão</span>
+              <span><CheckIcon /> Vídeo sujeito à ativação</span>
+              {demoEnabled && <span><CheckIcon /> Dados fictícios na demo</span>}
             </div>
           </div>
 
@@ -247,16 +261,10 @@ export default function LandingPage() {
               <span className="closer-system-visual-label">Apresentador digital</span>
             </div>
             <div className="closer-system-copy">
-              <span className="section-kicker">Fontes de conhecimento</span>
-              <h2 id="closer-system-title">O que a agente pode dizer?</h2>
-              <p>
-                Sua equipe define quais documentos e respostas podem orientar a apresentação.
-                Uma dúvida fora desse escopo pode seguir para uma pessoa.
-              </p>
-              <ul className="closer-trust-list">
-                {TRUST_POINTS.map((point) => <li key={point}><CheckIcon /> {point}</li>)}
-              </ul>
-              <a className="text-link" href="/signup">Criar uma conta <ArrowIcon /></a>
+              <span className="section-kicker">Exemplos de roteiro</span>
+              <h2 id="closer-system-title">Como a agente responderia?</h2>
+              <ConversationExamples />
+              <a className="text-link" href="/precos#implantacao">Planejar minha implantação <ArrowIcon /></a>
             </div>
           </RevealOnScroll>
         </section>
@@ -270,7 +278,7 @@ export default function LandingPage() {
                 O cliente pode parar a qualquer momento. A sua equipe define quando precisa aprovar uma ação
                 ou assumir a conversa.
               </p>
-              <a className="text-link" href="/signup">Configurar minha conta <ArrowIcon /></a>
+              <a className="text-link" href="/precos">Comparar os planos <ArrowIcon /></a>
             </div>
             <div className="closer-governance-list" role="group" aria-label="Princípios de governança do sistema">
               <article><span>01</span><strong>Identificação</strong><p>A agente diz que é uma IA no início.</p></article>

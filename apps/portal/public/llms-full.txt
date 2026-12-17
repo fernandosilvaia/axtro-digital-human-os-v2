@@ -34,13 +34,19 @@ rotas privadas ficam fora desta superfície.
 
 ## Recursos confirmados
 
-- Landing pública com acesso à demonstração do Axtro Closer AI Human.
+- Página pública com exemplos de roteiro e simulação guiada com Mary. A demonstração geral depende de disponibilidade.
 - Workspace autenticado com visão geral, agentes, conhecimento, configurações e equipe.
 - Criação de rascunhos de agentes de Sales Closer.
 - Registro de fontes de conhecimento pendentes.
 - Isolamento de tenant e papéis de administrador e operador.
 - Provedores fake determinísticos para testes e caminhos de fallback.
 - Integração de texto com provider real em superfície de teste do agente, quando configurada.
+
+## Implantação empresarial
+
+A equipe da Axtro prepara o roteiro para um produto, testa respostas e treina os vendedores para assumir a conversa. Esse serviço opcional recebe um orçamento separado da mensalidade. A assinatura inclui um volume de conversas na sala Axtro, com vídeo sujeito à ativação. Em assinaturas ativas, conversas extras podem gerar cobrança automática. Integrações com CRM dependem de análise técnica e orçamento separado.
+
+A Anam e as alternativas de código aberto estão em estudo e não são opções de contratação.
 
 ## O que não deve ser afirmado
 
@@ -53,7 +59,8 @@ A demonstração pública usa uma simulação isolada, dados sintéticos e estad
 ## Páginas oficiais
 
 - Home: https://closer.axtroai.com/
-- Demonstração isolada: https://closer.axtroai.com/demo
+- Planos e implantação empresarial em https://closer.axtroai.com/precos
+- Simulação guiada em https://closer.axtroai.com/demo/mary
 - Login: https://closer.axtroai.com/login
 - Criação de conta: https://closer.axtroai.com/signup
 - Política de indexação: https://closer.axtroai.com/robots.txt

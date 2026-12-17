@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## M5-03 · Implantação empresarial do Closer, 17/12/2026
+
+Início. Revisão do site após M5-02, M5-03 e QA-01. Escopo fechado no Portal em `src/app/{page.tsx,public-polish.css,exemplos.tsx,precos/page.tsx,precos/implantacao.tsx,sitemap.ts}`, `public/llms*.txt`, `e2e/{portal,portal-local,public-discovery}.spec.ts`, além de `tests/ui/portal-seo-surface.test.mjs`, decisões e progresso. Validar a jornada da página inicial até o pedido de proposta por e-mail, inclusive no celular. Preservar controle de demonstração, catálogo, cobrança e estado dos provedores.
+
+Validação local. Exemplos de três setores, implantação opcional sob proposta e pedido de orçamento no aplicativo de e-mail do visitante. Sem envio automático ou coleta no portal. D-V2-231 registra a revisão dos excedentes. Lint, tipos do repositório e do Portal, build do Next, 2.571 testes Node, 87 Python com dois ignorados, nove validadores e 20 testes públicos passaram. Chrome local em 320, 390, 768, 1024, 1280 e 1440 px sem rolagem horizontal ou erro de página. Conferidos cenários com e sem demo, teclado, acessibilidade automatizada e mensagem neutra sem JavaScript. Publicação e verificação do domínio em etapa separada.
+
 ## M2-13 · Estudo de vídeo em português, 17/12/2026
 
 Início. Revisão do marco já concluído, com M2-12 aprovado. Nove verificações iniciais passaram. Escopo fechado em `artifacts/m2/AVATAR_PILOT_PT_BR.md`, matriz de provedores, decisões e progresso. A simulação comercial de uso interno fica apenas em `artifacts/local/implantacao-closer.html`. Encerrar com roteiro reproduzível, fontes, custos e testes locais de falha. Sem escolher fornecedor, usar credenciais de mídia, contratar plano ou iniciar chamadas.

@@ -272,3 +272,7 @@
 ## D-V2-230. Ensaio de vídeo do Closer em português
 
 17/12/2026. Registrar Anam para teste funcional e OpenAvatarChat com MuseTalk 1.5 para pesquisa de renderização. Manter os dois fora da operação. A inclusão da Anam em comparação depende de permissão contratual. O [estudo de M2-13](../../artifacts/m2/AVATAR_PILOT_PT_BR.md) documenta as hipóteses de uso e licença. É possível descartar qualquer opção sem alterar contratos, reservas ou o piloto privado.
+
+## D-V2-231. Implantação assistida sob proposta
+
+17/12/2026. Oferecer a implantação separadamente da assinatura e avaliar integrações por projeto. O visitante escolhe volume e interesse em CRM no navegador, revisa e envia pelo próprio e-mail. Manter a simulação geral sob o controle existente. A Anam e as opções abertas aparecem apenas como pesquisa. Remover o selo de plano recomendado porque o excedente uniforme pode tornar um plano menor mais econômico. Explicitar que pode haver cobrança automática após o volume incluído em assinaturas ativas, conforme a reserva e a ativação em 0080 e 0040. Sem tabela nova, alteração de pagamento ou promoção de tecnologia. Reversão limitada às páginas, textos públicos, mapa do site e testes.

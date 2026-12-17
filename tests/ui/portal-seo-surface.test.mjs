@@ -69,7 +69,7 @@ test("landing positions the verified Closer AI Human experience without fabricat
   const raissaHero = join(portal, "public", "assets", "digital-human", "raissa-closer-hero.png");
 
   assert.match(landing, /title: "Axtro Closer AI Human \| Closer de IA em vídeo com controle"/);
-  assert.match(landing, /<h1 id="closer-hero-title">Seu melhor closer não deveria caber na agenda\.<\/h1>/);
+  assert.match(landing, /<h1 id="closer-hero-title">Seu cliente pergunta\. A IA responde em vídeo\.<\/h1>/);
   assert.match(landing, /<DemoSubmitButton className="btn btn-primary btn-large">Explorar a demonstração <ArrowIcon \/><\/DemoSubmitButton>/);
   assert.match(landing, /IA sempre identificada/);
   assert.match(landing, /IA IDENTIFICADA/);
@@ -125,7 +125,9 @@ test("portal sitemap, legal metadata and AI discovery policy remain internally c
   }
   assert.match(pricing, /sala Axtro/);
   assert.match(pricing, /ainda indisponíveis\. Reuniões externas exigem consentimento individual por participante/);
-  assert.match(pricing, /por conversa extra, quando autorizada/);
+  assert.match(pricing, /formatUsdCents\(plan\.overageUsdCentsPerConversation\)\} por conversa extra/);
+  assert.match(pricing, /cada conversa além do volume incluído pode gerar cobrança automática/);
+  assert.doesNotMatch(pricing, /quando autorizada|chamadas param/);
   assert.doesNotMatch(read("apps/portal/src/app/page.tsx"), /teste [^"]*antes de assinar/i);
   assert.doesNotMatch(pricing, /reunião externa \(Zoom\/Meet\/Teams\) inclusos/);
   assert.match(privacy, /finalidade for consentida especificamente/);
@@ -152,6 +154,24 @@ test("manifest and share icons exist with valid image signatures", () => {
     assert.equal(existsSync(absolutePath), true, `${file} should exist`);
     const signature = readFileSync(absolutePath).subarray(0, 8);
     assert.deepEqual([...signature], [137, 80, 78, 71, 13, 10, 26, 10]);
+  }
+});
+
+test("assisted implementation stays separate from billing, the live demo and avatar activation", () => {
+  const home = read("apps/portal/src/app/page.tsx");
+  const pricing = read("apps/portal/src/app/precos/page.tsx");
+  const proposal = read("apps/portal/src/app/precos/implantacao.tsx");
+  const examples = read("apps/portal/src/app/exemplos.tsx");
+  assert.match(home, /href="\/precos#implantacao"/);
+  assert.match(pricing, /PLAN_CATALOG\[planId\]/);
+  assert.match(pricing, /implantação assistida é opcional e cobrada à parte/);
+  assert.doesNotMatch(pricing, /Recomendado/);
+  assert.match(proposal, /id="implantacao"/);
+  assert.match(proposal, /mailto:/);
+  assert.doesNotMatch(proposal + examples, /\bfetch\(|localStorage|sessionStorage|<form|\/api\//);
+  for (const page of [home, read("apps/portal/public/llms.txt"), read("apps/portal/public/llms-full.txt")]) {
+    assert.match(page, /Anam e (?:as )?alternativas de código aberto estão em estudo/);
+    assert.match(page, /não são opções de contratação/);
   }
 });
 

@@ -6,7 +6,8 @@
 
 - Site: https://closer.axtroai.com/
 - Contexto completo do produto: https://closer.axtroai.com/llms-full.txt
-- Demonstração isolada: https://closer.axtroai.com/demo
+- Planos e implantação empresarial em https://closer.axtroai.com/precos
+- Exemplo de conversa com dados fictícios em https://closer.axtroai.com/demo/mary
 
 ## O que é o Axtro Closer AI Human?
 
@@ -25,6 +26,10 @@ O Axtro Closer AI Human é a experiência comercial do Axtro Digital Human OS. E
 - Ações governadas por intenção, política, aprovação quando exigida e receipt.
 - Handoff humano com contexto quando o fluxo exigir.
 - Workspace com agentes, fontes de conhecimento, configurações e equipe.
+
+## Implantação empresarial
+
+A implantação assistida é opcional e tem orçamento separado da assinatura mensal por volume de conversas. Inclui preparação do roteiro, testes e treinamento. A integração com CRM depende de análise técnica e proposta própria. A Anam e as alternativas de código aberto estão em estudo e não são opções de contratação.
 
 ## Limites importantes
 
