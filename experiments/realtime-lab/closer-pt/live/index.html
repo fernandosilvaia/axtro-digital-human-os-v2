@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lia ao vivo · Axtro</title>
+  <link rel="stylesheet" href="/live.css">
+  <script defer src="/live.js"></script>
+</head>
+<body>
+<header><strong>Axtro <span>Closer</span></strong><span>Sala privada · <time id="clock">05:00</time></span></header>
+<main>
+  <div class="portrait">
+    <div class="waiting" aria-hidden="true">Lia<span>Voz e vídeo em tempo real</span></div>
+    <img id="avatar" hidden alt="Referência visual da agente de IA">
+    <canvas id="face" width="540" height="540" aria-hidden="true" hidden></canvas>
+    <div class="badge" id="mode">Lia · Agente de IA</div>
+  </div>
+  <section aria-label="Ensaio de vendas">
+    <div id="intro">
+      <div class="label">Português do Brasil</div>
+      <h1>Vamos conversar?</h1>
+      <p>Sou a Lia, uma inteligência artificial da Axtro. Conte o que você vende e faça uma pergunta. Vou responder na hora.</p>
+      <p class="small">Até cinco minutos. A conversa fica na memória deste Mac durante o teste. Use exemplos fictícios. Sem câmera, gravação ou ações comerciais.</p>
+      <label class="check"><input type="checkbox" id="consent" autocomplete="off">Entendi que é uma IA e autorizo o processamento local das minhas perguntas e da voz se eu ligar o microfone.</label>
+      <button class="primary" id="start" disabled>Entrar na sala</button>
+    </div>
+    <div id="stage" hidden>
+      <div class="label">Conversa ao vivo · IA</div>
+      <p id="heard"></p>
+      <p id="reply" aria-live="polite"></p>
+      <p id="notice" class="small"></p>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="controls" hidden>
+      <button id="mic" class="primary" aria-pressed="false">Ligar microfone</button>
+      <p id="hint" class="small">Com o microfone ligado, fale e faça uma pausa para ouvir a resposta. Use fones para evitar eco.</p>
+      <form id="ask" autocomplete="off">
+        <label for="question">Ou digite sua pergunta</label>
+        <div class="row">
+          <input id="question" type="text" maxlength="420" required placeholder="Vendo energia solar…" spellcheck="false" autocorrect="off">
+          <button id="send">Enviar</button>
+        </div>
+      </form>
+    </div>
+    <div class="row" id="actions" hidden>
+      <button id="interrupt" disabled>Interromper</button>
+      <button id="end">Encerrar</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

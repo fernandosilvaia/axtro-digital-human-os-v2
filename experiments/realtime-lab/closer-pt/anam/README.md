@@ -1,12 +1,20 @@
 # Lia • Axtro Closer em português com a Anam
 
-Ensaio individual de IMP-03 conforme a [ADR 064](../../../../docs/adr/ADR-064-closer-pt-lab.md). A Lia usa uma persona de catálogo e um roteiro comercial reduzido. Não há acesso ao portal, CRM, agenda, ferramentas ou dados de clientes. Use apenas cenários fictícios. A finalidade é um teste funcional. Qualquer comparação de desempenho depende de autorização contratual específica.
+Ensaio individual de IMP-03 conforme a [ADR 064](../../../../docs/adr/ADR-064-closer-pt-lab.md). A Lia mantém a voz sintética do catálogo e pode usar um avatar autorizado da sua conta Anam. A conversa com vídeo é gerada durante a sessão. Não há acesso ao portal, CRM, agenda, ferramentas ou dados de clientes. Use apenas cenários fictícios. A finalidade é um teste funcional. Qualquer comparação de desempenho depende de autorização contratual específica.
+
+## Preparar a imagem e a chave
+
+1. Para o teste privado autorizado com a imagem da Pri, abra [Criar avatar na Anam](https://lab.anam.ai/build?action=create&tab=avatar). Em **Choose a photo**, selecione `artifacts/local/closer-pt/pri/portrait.png` na raiz do projeto. Confira o enquadramento, dê um nome e selecione **Create avatar**. Quando aparecer **Ready**, use **Copy avatar ID**. Esse é o UUID da Anam. O identificador do HeyGen pertence a outro serviço. O envio da imagem ocorre somente no painel da Anam. O lançador não envia o arquivo nem clona voz.
+2. Em [API Keys](https://lab.anam.ai/api-keys), selecione **New Key** ou **+** no celular. Escolha **Restricted**. Desative todas as permissões de recursos e mantenha apenas a criação de tokens de sessão. Clique em **Create key**, use **Copy key** e salve a chave no gerenciador de senhas antes de fechar a tela. Ela aparece apenas uma vez.
+3. Gere um código local descartável de 16 a 64 letras, números, hífens ou sublinhados no gerenciador de senhas. Use valores diferentes para código, chave e avatar. Nunca cole a chave no chat ou na página do teste.
+
+Consulte os guias oficiais de [avatares personalizados](https://anam.ai/docs/personas/avatars/custom-avatars) e [chaves de API](https://anam.ai/docs/javascript-sdk/api-key).
 
 ## Atalho no Mac
 
 Com Node.js 24 ou 26 instalado, dê um duplo clique em **Abrir.command**. Pressione **Enter** para simular gratuitamente ou **2** e **Enter** para usar a Anam após preparar o SDK abaixo. Abra no Chrome o endereço local impresso no Terminal e mantenha essa janela aberta.
 
-Na opção paga, informe a chave de teste e um código descartável diferente da chave. O lançador oculta ambos durante a digitação e não os grava em arquivo ou no histórico. No navegador, digite apenas o código descartável e autorize na tela o custo da sessão e o uso do microfone. Ao terminar, clique em **Encerrar** e pressione **Ctrl+C** no Terminal.
+Na opção **2**, informe o UUID do avatar da Anam, a chave e o código descartável, nessa ordem. Deixe somente o UUID vazio se preferir o rosto do catálogo. O lançador oculta os três durante a digitação e não os grava em arquivo ou no histórico. No navegador, digite apenas o código descartável e autorize na tela o custo da sessão e o uso do microfone. Ao terminar, clique em **Encerrar** e pressione **Ctrl+C** no Terminal.
 
 ## Teste gratuito
 
@@ -36,17 +44,10 @@ O SDK oficial [@anam-ai/js-sdk 4.31.0](https://www.npmjs.com/package/@anam-ai/js
 )
 ```
 
-Use uma chave exclusiva de teste e um código local aleatório e descartável de 16 a 64 letras, números, hífens ou sublinhados. Gere e guarde o código em um gerenciador de senhas. No zsh, leia ambos sem eco e sem gravá-los no histórico.
+Como alternativa ao duplo clique, execute o lançador no Terminal a partir desta pasta e escolha **2**.
 
 ```zsh
-(
-  read -rs 'ANAM_API_KEY?Chave de teste da Anam '
-  echo
-  read -rs 'ANAM_LAB_PIN?Código local descartável '
-  echo
-  export ANAM_API_KEY ANAM_LAB_PIN
-  node server.mjs --live
-)
+./Abrir.command
 ```
 
 O modo pago recusa configuração incompleta. Abra a URL local, confirme a identificação de IA, o uso da voz e o gasto de uma sessão. Digite somente o código local e permita o microfone. A chave permanece no servidor. A câmera do participante fica desabilitada. Converse em português, interrompa uma resposta e use **Encerrar** antes de sair. A voz será processada pela Anam. Solicitamos gravação e armazenamento de transcrições desativados. Isso não garante retenção zero de metadados.

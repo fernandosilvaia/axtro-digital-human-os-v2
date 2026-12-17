@@ -1,0 +1,12 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$defs":{"g":{"type":"integer","minimum":1,"maximum":10000}},
+  "oneOf":[
+    {"const":{"type":"start","consent":true,"version":1}},
+    {"const":{"type":"end"}},
+    {"type":"object","additionalProperties":false,"required":["type","g"],"properties":{"type":{"const":"cancel"},"g":{"$ref":"#/$defs/g"}}},
+    {"type":"object","additionalProperties":false,"required":["type","g","text"],"properties":{"type":{"const":"text"},"g":{"$ref":"#/$defs/g"},"text":{"type":"string","minLength":1,"maxLength":420}}},
+    {"type":"object","additionalProperties":false,"required":["type","g","pcm"],"properties":{"type":{"const":"audio"},"g":{"$ref":"#/$defs/g"},"pcm":{"type":"string","minLength":4268,"maxLength":640000,"contentEncoding":"base64"}}}
+  ],
+  "examples":[{"type":"start","consent":true,"version":1},{"type":"text","g":1,"text":"Vendo painéis solares."},{"type":"cancel","g":2},{"type":"end"}]
+}

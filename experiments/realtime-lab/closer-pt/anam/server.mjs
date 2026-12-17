@@ -7,6 +7,8 @@ import session from "./session.schema.json" with { type: "json" };
 
 const seconds = session.properties.seconds.const;
 const pinFormat = /^[A-Za-z0-9_-]{16,64}$/;
+const catalogAvatar = "071b0286-4cce-4808-bee2-e642f1062de3";
+const avatarFormat = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const read = file => readFileSync(new URL(file, import.meta.url));
 
 function verifiedSdk() {
@@ -18,7 +20,7 @@ function verifiedSdk() {
   return bundle;
 }
 
-async function issue(request, key) {
+async function issue(request, key, avatarId) {
   const result = await request("https://api.anam.ai/v1/auth/session-token", {
     method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
@@ -27,7 +29,7 @@ async function issue(request, key) {
       sessionOptions: { dataRetention: { recording: false, transcripts: false } },
       personaConfig: {
         name: "Lia",
-        avatarId: "071b0286-4cce-4808-bee2-e642f1062de3",
+        avatarId,
         avatarModel: "cara-4.1-express",
         voiceId: "de23e340-1416-4dd8-977d-065a7ca11697",
         llmId: "a7cf662c-2ace-4de1-a21e-ef0fbf144bb7",
@@ -53,8 +55,11 @@ async function issue(request, key) {
   return sessionToken;
 }
 
-export function createLab({ live = false, key, pin, request = fetch, sdk = verifiedSdk } = {}) {
-  if (live && (!key?.trim() || !pin || !pinFormat.test(pin))) throw new Error("Configuração incompleta");
+export function createLab({ live = false, key, pin, avatarId = catalogAvatar, request = fetch, sdk = verifiedSdk } = {}) {
+  if (live && (!key?.trim() || !pin || !pinFormat.test(pin) || pin === key ||
+      typeof avatarId !== "string" || !avatarFormat.test(avatarId) || avatarId === key || avatarId === pin)) {
+    throw new Error("Configuração incompleta");
+  }
   const mode = live ? "anam" : "local";
   const files = new Map([
     ["/", ["text/html", read("index.html").toString().replace("LAB_MODE", mode)]],
@@ -99,7 +104,7 @@ export function createLab({ live = false, key, pin, request = fetch, sdk = verif
       // Reserve before the first remote await. Ambiguous failures also consume this run.
       attempts = 0;
       console.info(JSON.stringify({ event: "disclosure_record", id: randomUUID(), at: new Date(), ...expected }));
-      const sessionToken = live ? await issue(request, key) : "simulation-only";
+      const sessionToken = live ? await issue(request, key, avatarId) : "simulation-only";
       res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ mode, sessionToken, seconds }));
     } catch {
       reject(attempts === 0 ? 502 : 400);
@@ -111,7 +116,8 @@ export function createLab({ live = false, key, pin, request = fetch, sdk = verif
 if (import.meta.main) {
   try {
     const live = process.argv.includes("--live");
-    const server = createLab({ live, key: process.env.ANAM_API_KEY, pin: process.env.ANAM_LAB_PIN });
+    const server = createLab({ live, key: process.env.ANAM_API_KEY, pin: process.env.ANAM_LAB_PIN,
+      avatarId: process.env.ANAM_AVATAR_ID });
     server.listen(0, "127.0.0.1", () => {
       console.info(live ? "Anam · custo autorizado somente na tela" : "Simulação local");
       console.info("http://127.0.0.1:" + server.address().port);

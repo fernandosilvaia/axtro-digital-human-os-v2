@@ -68,8 +68,35 @@ test("single atomic admission, authorized request only", async t => {
   assert.equal(sent.maxSessions, 1);
   assert.equal(sent.expiresInSeconds, 120);
   assert.equal(sent.personaConfig.maxSessionLengthSeconds, 120);
+  assert.equal(sent.personaConfig.avatarId, "071b0286-4cce-4808-bee2-e642f1062de3");
   assert.equal(sent.personaConfig.languageCode, "pt");
   assert.deepEqual(sent.sessionOptions.dataRetention, { recording: false, transcripts: false });
+});
+
+test("custom Anam avatar is server-only and never changes the voice, identity or consent", async t => {
+  const avatarId = "effd6e38-7cec-4e6b-8607-9b69e5d19650";
+  for (const invalid of ["", null, 0, [avatarId], "a".repeat(32), avatarId + " ", "https://example.org"]) {
+    assert.throws(() => createLab({ ...fake, avatarId: invalid }), /Configuração incompleta/);
+  }
+  assert.throws(() => createLab({ ...fake, key: avatarId, avatarId }));
+  assert.throws(() => createLab({ ...fake, pin: avatarId, avatarId }));
+  assert.throws(() => createLab({ ...fake, pin: key }));
+  let sent;
+  const { origin, post } = await launch(t, {
+    ...fake, avatarId, request(_, options) {
+      sent = JSON.parse(options.body);
+      return fake.request();
+    },
+  });
+  assert.equal((await post({ ...real, avatarId })).status, 400);
+  assert.equal(sent, undefined);
+  assert.ok(!(await (await fetch(origin)).text()).includes(avatarId));
+  assert.deepEqual(await (await post(real)).json(), { mode: "anam", seconds: 120, sessionToken: "fake-token-never-valid" });
+  assert.equal(sent.personaConfig.avatarId, avatarId);
+  assert.equal(sent.personaConfig.name, "Lia");
+  assert.equal(sent.personaConfig.voiceId, "de23e340-1416-4dd8-977d-065a7ca11697");
+  assert.deepEqual(sent.sessionOptions.dataRetention, { recording: false, transcripts: false });
+  assert.equal((await post(real)).status, 409);
 });
 
 test("wrong codes exhaust the attempt budget and unused admissions expire", async t => {

@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## IMP-03 · Conversa local generativa, 17/12/2026
+
+Início após nove validadores verdes. Escopo em experiments/realtime-lab/closer-pt/{live/,anam/{Abrir.command,README.md,server.mjs,lab.test.mjs}}, tests/python/test_lia_live*.py, ADR-066, decisões e progresso. A solicitação de conversa espontânea substitui o menu de respostas na nova sala privada. Validar geração em português contextual, entrada por voz e texto, síntese, sincronização e interrupção com dados sintéticos. Conferir o caminho oficial de credenciais da Anam sem usar chave. Não alterar o kernel, o Office nem usar um serviço pago. A revisão do site virá em M5-03.
+
+Conclusão. [Sala privada](experiments/realtime-lab/closer-pt/live/README.md) validada no Chrome com imagem autorizada, contexto de produto e cidade, dois turnos por texto, áudio sintético de microfone reconhecido em português, novos quadros, corte e liberação das trilhas. Sem acesso pela URL nua. Kokoro enviou áudio após 9,2 s e 14,4 s nos exemplos de texto e voz. Na última execução com voz do Mac, áudio em 795 e 939 ms por texto e 2.582 ms após a pergunta falada completa. Primeiro quadro em 2.966 ms na fala. Interrupção em 46 ms no navegador. São amostras locais, sem prova de qualidade com pessoa real. Passaram 17 testes Python e o teste opcional de áudio no ambiente de voz, seis testes da Anam sem sessão externa, lint e nove validadores. Anam aceita ID de avatar da própria conta. Sem criação externa, clonagem, custo de mídia ou publicação da referência.
+
 ## IMP-03 · Objeções do piloto Brasil, 17/12/2026
 
 Início. Com a primeira prova local e M5-03 concluídas, melhorar o ensaio no Mac para testar objeções de venda e as novas condições com outras formulações. Limitar a experiments/realtime-lab/closer-pt/mac/, lançador local e README de anam/, tests/python/test_closer_pt_mac.py, ADR-064, decisões e progresso. Sem alterar o Office, o Portal ou usar um provedor pago. Parar com classificação local restrita, provas em navegador e falhas verificadas.

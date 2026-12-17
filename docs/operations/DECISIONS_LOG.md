@@ -288,3 +288,7 @@
 ## D-V2-234. Interpretação local de objeções comerciais
 
 17/12/2026. Ampliar a [ADR 064](../adr/ADR-064-closer-pt-lab.md) com classificação privada de perguntas em português. Reusar o binário e os pesos públicos com verificação de integridade já documentados na ADR 062. Processo independente por pergunta, apenas uma categoria do roteiro, sem texto gerado para o participante. Em ausência, falha ou tempo esgotado, manter palavras-chave e botões. A instalação permanece local e pode ser removida sem alterar o site. Disponibilizar lançador para o dublê Anam, mantendo a opção de custo isolada e explícita.
+
+## D-V2-235. Conversa privada em português com geração por turno
+
+17/12/2026. [ADR 066](../adr/ADR-066-lia-conversa-local.md). A sala local isola a memória e exige autorização de lançamento, divulgação de IA e consentimento. Gerar resposta, voz e movimento a cada pergunta. O perfil visual autorizado permanece fora do Git e do Portal. A opção nativa do Mac reduz a espera observada e o lançador permite escolher Kokoro. Nenhum clone vocal ou envio entre provedores. O teste independente na Anam permite informar o identificador de avatar próprio da Anam e exige acesso, autorização e aceite do custo no momento do uso.

@@ -1,6 +1,6 @@
 #!/bin/zsh -f
 unsetopt XTRACE VERBOSE
-unset HISTFILE ANAM_API_KEY ANAM_LAB_PIN NODE_OPTIONS
+unset HISTFILE ANAM_API_KEY ANAM_LAB_PIN ANAM_AVATAR_ID NODE_OPTIONS
 cd -- "${0:A:h}" || exit 1
 path+=(/opt/homebrew/bin /usr/local/bin)
 if ! command -v node >/dev/null || ! node -e 'process.exit([24,26].includes(Number(process.versions.node.split(".")[0])) ? 0 : 1)'; then
@@ -19,7 +19,21 @@ case "$choice" in
       print -u2 'Prepare o SDK conforme o README antes de testar com a Anam.'
       exit 1
     fi
-    print 'Confira a tarifa da conta. As duas entradas a seguir ficam ocultas.'
+    print 'Confira a tarifa da conta. As entradas a seguir ficam ocultas.'
+    print 'Para usar a imagem autorizada da Pri, copie o Avatar ID da Anam quando estiver Ready.'
+    read -rs 'ANAM_AVATAR_ID?Avatar ID da Anam (Enter usa o rosto de catálogo) ' || exit 1
+    print
+    if [[ -n "$ANAM_AVATAR_ID" ]]; then
+      if [[ ! "$ANAM_AVATAR_ID" =~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' ]]; then
+        print -u2 'ID inválido. Copie o Avatar ID da Anam em formato UUID. Teste cancelado.'
+        exit 1
+      fi
+      export ANAM_AVATAR_ID
+      print 'Rosto personalizado da Anam selecionado. Voz sintética de catálogo.'
+    else
+      unset ANAM_AVATAR_ID
+      print 'Rosto e voz de catálogo selecionados.'
+    fi
     read -rs 'ANAM_API_KEY?Chave de teste da Anam ' || exit 1
     print
     if [[ -z "${ANAM_API_KEY//[[:space:]]/}" ]]; then
