@@ -296,3 +296,7 @@
 ## D-V2-236. Mostrar uma objeção antes de pedir o teste
 
 17/12/2026. M5-03. O retrato público de Raissa acompanha um exemplo escrito navegável. A seção de roteiro mostra três setores e a de Lia mantém os quatro vídeos gravados e suas transcrições, com legendas temporizadas. Identidade de IA, preferência de movimento, preço da implantação, duração, restrições, confirmação humana e separação do catálogo em dólar permanecem explícitas. A animação depende de CSS e do navegador. Sem mídia externa, rastreador ou alteração de contrato. A proposta de conversão deve ser avaliada com pedidos válidos e reuniões realizadas. Reversão pelo deploy anterior do Portal.
+
+## D-V2-237. Identidade do Closer e demonstração em uma reunião
+
+17/12/2026. M5-03, [ADR 065](../adr/ADR-065-piloto-brasil.md). Atualizar a parte de vídeo de D-V2-233 e D-V2-236. Uma cena sintética de 18 segundos na segunda seção permite acompanhar os dois lados da objeção de preço. Produção editorial com Seedance 2.5 via OpenRouter, a US$ 4,17 pela geração concluída. Origem própria para reprodução, legendas em português e transcrição. O acesso público a vídeo e legenda fica limitado aos dois caminhos exatos. Os três atalhos posicionam o vídeo e começam na pausa anterior à respectiva fala. Nenhuma sessão externa é criada ao assistir. Manter o piloto e o formulário de contato separados do filme. O símbolo vetorial do Closer identifica o Portal e seus ícones. Reversão pelo pacote anterior do Portal, sem migração.

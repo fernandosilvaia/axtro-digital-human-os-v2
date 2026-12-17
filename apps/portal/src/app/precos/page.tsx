@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatUsdCents, PLAN_CATALOG, PLAN_ORDER } from "@/lib/billing/plans";
 import { createPageMetadata } from "@/lib/site";
 import { Brasil } from "../brasil";
+import { CloserMark } from "../brand";
 import { ScrollToHash } from "@/components/scroll-to-hash";
 import "../public-polish.css";
 import "../brasil.css";
@@ -26,7 +27,7 @@ export default function PricingPage() {
       <ScrollToHash />
       <nav className="pricing-nav" aria-label="Navegação de planos">
         <Link href="/" className="brand-lockup" aria-label="Axtro Closer AI Human, início">
-          <span className="brand-mark" aria-hidden="true">A</span>
+          <CloserMark />
           <span>
             <span className="brand-word">Axtro</span>
             <span className="brand-subword">Closer AI Human</span>

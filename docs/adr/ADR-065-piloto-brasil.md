@@ -1,6 +1,8 @@
 # ADR 065. Teste guiado e solicitação do piloto Brasil
 
-17/12/2026. M5-03. Publicar somente o retrato sintético da Lia e vídeos finais de respostas aprovadas. Não publicar modelos, voz isolada, entradas de participante ou rotas de laboratório. Uma reprodução por vez, sob demanda, com equivalente textual. Apresentar como teste guiado de IA. Separar cadastro para teste ao vivo assistido, sujeito a confirmação.
+17/12/2026. M5-03, revisão D-V2-237. O retrato da capa acompanha um exemplo escrito. A segunda seção apresenta uma reunião fictícia em português gerada por IA. A cena substitui os quatro clipes de respostas. Identificar a simulação, manter o início da reprodução sob demanda e oferecer legendas e equivalente textual. Publicar apenas o vídeo final, a capa e as legendas da cena. Não publicar modelos, voz isolada, entradas de participante ou rotas de laboratório. Separar o cadastro para teste ao vivo assistido, sujeito a confirmação.
+
+O uso editorial de um gerador de vídeo não decide o provedor das reuniões. O cliente fictício pede uma proposta. Nenhuma venda, reserva ou execução de ferramenta decorre da cena. Para reverter a edição, restaurar o pacote anterior do Portal com as regras de acesso correspondentes.
 
 A oferta em reais é comercial, por proposta, condicionada à validação de qualidade, custo e disponibilidade. Sem assinatura, excedente automático ou nova permissão de vídeo ao cadastrar. Manter preços do catálogo de assinaturas em dólar identificados separadamente.
 

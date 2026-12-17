@@ -28,8 +28,8 @@ export default function PrivacyPage() {
         dados do workspace que você cadastra (nome da empresa, agentes, fontes de conhecimento),
         transcrições persistentes somente quando essa finalidade for consentida especificamente e
         registros de uso (tokens de IA, conversas de vídeo) para medição e limites do plano.</p>
-        <p><strong>Teste guiado e pedido de contato.</strong> Os vídeos da Lia na página inicial
-        são pré-gravados e não usam sua câmera ou microfone. Quando você solicita informações ou um
+        <p><strong>Vídeo de exemplo e pedido de contato.</strong> A reunião na página inicial é uma simulação
+        pré-gravada com personagens fictícios gerados por IA. Assistir não ativa sua câmera ou microfone. Quando você solicita informações ou um
         teste ao vivo, usamos seu nome, empresa, e-mail, interesse e eventuais preferências de plano
         e horário para responder ao pedido. A mensagem segue pelo serviço de e-mail Resend para a
         caixa comercial da Axtro, onde permanece até exclusão manual. O Portal usa limites temporários

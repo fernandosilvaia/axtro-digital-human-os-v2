@@ -5,7 +5,8 @@ import "./studio.css";
 import { Studio } from "./studio";
 import { SalesFlow } from "./fluxo";
 import { Brasil } from "./brasil";
-import { LiaPreview } from "./lia";
+import { MeetingDemo } from "./reuniao";
+import { CloserMark } from "./brand";
 
 import { RevealOnScroll } from "@/components/reveal-on-scroll";
 import { ScrollToHash } from "@/components/scroll-to-hash";
@@ -36,7 +37,7 @@ const FAQ_ITEMS = [
   {
     question: "Estou falando ao vivo com a Lia?",
     answer:
-      "Na capa, a conversa da Raissa é um exemplo escrito. Os quatro vídeos da Lia são pré-gravados. Para conversar com a IA em português e fazer perguntas livres, peça um teste ao vivo. A equipe confirma a reunião por e-mail.",
+      "Na capa, a conversa da Raissa é um exemplo escrito. O vídeo da Lia é uma cena fictícia criada com IA para ilustrar uma negociação. Não é a gravação de uma reunião com cliente. Para conversar com a IA em português e fazer perguntas livres, peça um teste ao vivo. A equipe confirma a reunião por e-mail.",
   },
   {
     question: "O closer de IA fecha vendas sozinho?",
@@ -133,7 +134,7 @@ export default function LandingPage() {
       <header className="landing-nav">
         <div className="landing-nav-inner">
           <a className="brand-lockup" href="#top" aria-label="Axtro Closer AI Human, início">
-            <span className="brand-mark" aria-hidden="true">A</span>
+            <CloserMark />
             <span>
               <span className="brand-word">Axtro</span>
               <span className="brand-subword">Closer AI Human</span>
@@ -168,7 +169,7 @@ export default function LandingPage() {
             </p>
             <div className="hero-ctas hero-ctas-left">
               <a className="btn btn-primary btn-large" href="#agendar">Agendar teste ao vivo <ArrowIcon /></a>
-              <a className="btn btn-ghost btn-large" href="#teste">Ver perguntas <ChevronIcon /></a>
+              <a className="btn btn-ghost btn-large" href="#teste"><PlayIcon /> Ver reunião</a>
             </div>
             <p className="br-anchor"><a href="#implantacao">Piloto Brasil a partir de <strong>R$ 397/mês</strong></a> + R$ 990 de implantação única.</p>
             <div className="hero-proof-row">
@@ -183,24 +184,22 @@ export default function LandingPage() {
           </Studio>
         </section>
 
+        <MeetingDemo />
+
         <SalesFlow />
 
         <section className="landing-section studio-test" id="sistema" aria-labelledby="closer-system-title">
-          <RevealOnScroll className="section-heading split-heading closer-section-heading">
-            <div>
-              <span className="section-kicker">Teste guiado · Sem cadastro</span>
-              <h2 id="closer-system-title">Qual pergunta seu cliente faria?</h2>
-            </div>
-            <p>Explore três exemplos de roteiro e ouça a Lia em quatro vídeos pré-gravados. Na reunião ao vivo, a pergunta é sua.</p>
-          </RevealOnScroll>
-          <div className="studio-examples">
-            <RevealOnScroll className="studio-scripts">
-              <h3>Escolha o setor</h3>
-              <ConversationExamples />
+          <RevealOnScroll className="studio-examples">
+            <div className="closer-section-heading">
+              <span className="section-kicker">Exemplos por setor</span>
+              <h2 id="closer-system-title">E se fosse o seu cliente?</h2>
+              <p>Escolha um setor. Veja o que a agente pode explicar e quando precisa trazer um especialista para a conversa.</p>
               <a className="text-link" href="/precos#implantacao">Ver planos para a minha empresa <ArrowIcon /></a>
-            </RevealOnScroll>
-            <RevealOnScroll className="studio-video" delay={90}><LiaPreview /></RevealOnScroll>
-          </div>
+            </div>
+            <div className="studio-scripts">
+              <ConversationExamples />
+            </div>
+          </RevealOnScroll>
         </section>
 
         <section className="insurance-sample" aria-labelledby="sample-title">
@@ -280,7 +279,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="landing-footer">
-        <div className="brand-lockup"><span className="brand-mark" aria-hidden="true">A</span><span><span className="brand-word">Axtro</span><span className="brand-subword">Closer AI Human</span></span></div>
+        <div className="brand-lockup"><CloserMark /><span><span className="brand-word">Axtro</span><span className="brand-subword">Closer AI Human</span></span></div>
         <span>© 2026 Axtro AI</span>
         <a href="/precos">Planos e preços</a>
         <a href="/termos">Termos de Uso</a>
@@ -296,8 +295,8 @@ function ArrowIcon() {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-function ChevronIcon() {
-  return <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+function PlayIcon() {
+  return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2.9a1 1 0 0 1 1.5-.87l9 5.1a1 1 0 0 1 0 1.74l-9 5.1A1 1 0 0 1 3 13.1Z" /></svg>;
 }
 
 function CheckIcon() {

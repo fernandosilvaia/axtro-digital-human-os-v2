@@ -143,18 +143,40 @@ for (const viewport of [
         await expect(dialogue).toContainText(answer);
       }
       await expectNoHorizontalOverflow(page);
-      await page.getByRole("link", { name: "Ver perguntas" }).click();
-      const video = page.locator("#teste video");
-      expect(await video.getAttribute("src")).toBeNull();
-      for (const [question, key] of [["O que você faz?", "offer"], ["Achei caro", "cost"], ["E o meu CRM?", "crm"], ["Como testar?", "test"]] as const) {
-        await page.getByRole("button", { name: question, exact: true }).click();
-        await expect(video).toHaveAttribute("src", "/assets/digital-human/lia-" + key + ".mp4");
-        await expect.poll(() => video.evaluate(el => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
-        await expect(page.locator("#lia-transcript")).not.toBeEmpty();
-        await expect(page.locator(".lia-caption")).toBeVisible();
-      }
-      await page.getByRole("button", { name: "Pausar" }).click();
+      await expect(page.locator(".landing-nav .closer-symbol")).toBeVisible();
+      await page.getByRole("link", { name: "Ver reunião" }).click();
+      await expect(page.locator("main > section:nth-of-type(2)")).toHaveAttribute("id", "teste");
+      const meeting = page.locator("#teste");
+      const video = meeting.locator("video");
+      await expect(video).toHaveAttribute("preload", "none");
       expect(await video.evaluate(el => (el as HTMLVideoElement).paused)).toBe(true);
+      await expect(meeting).toContainText("Personagens fictícios");
+      await meeting.getByRole("button", { name: "Assistir à reunião" }).click();
+      await expect.poll(() => video.evaluate(el => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+      await expect.poll(() => video.evaluate(el => (el as HTMLVideoElement).textTracks[0]?.cues?.length ?? 0)).toBeGreaterThan(4);
+      expect(await video.evaluate(el => (el as HTMLVideoElement).videoWidth)).toBeGreaterThanOrEqual(1280);
+      const chapters = meeting.locator(".meeting-steps button");
+      await expect(chapters).toHaveCount(3);
+      const caption = () => video.evaluate(el => {
+        const cue = (el as HTMLVideoElement).textTracks[0]?.activeCues?.[0];
+        return cue instanceof VTTCue ? cue.text : "";
+      });
+      await chapters.first().press("Enter");
+      await expect.poll(caption).toContain("Achei caro");
+      await chapters.nth(1).click();
+      await expect.poll(caption).toContain("treinamento");
+      await expect(chapters.nth(1)).toHaveAttribute("aria-current","step");
+      await meeting.locator("summary").click();
+      await expect(meeting.locator("dl")).toContainText("proposta");
+      if (viewport.name === "mobile") await page.setViewportSize({ width: 390, height: 667 });
+      await chapters.last().click();
+      await expect(video).toBeInViewport();
+      await expect.poll(caption).toContain("Pode mandar a proposta");
+      if (viewport.name === "mobile") await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await expectNoHorizontalOverflow(page);
+      await page.locator("#sistema").scrollIntoViewIfNeeded();
+      await page.locator("#implantacao").scrollIntoViewIfNeeded();
+      await expect.poll(() => video.evaluate(el => (el as HTMLVideoElement).paused)).toBe(true);
       await page.getByRole("link", { name: "Ver planos para a minha empresa" }).click();
       await expect(page).toHaveURL(/\/precos#implantacao$/);
       const cards = page.locator(".br-options article");
@@ -196,9 +218,28 @@ for (const viewport of [
   });
 }
 
+test("a reunião mantém a transcrição se o vídeo falhar e permite tentar outra vez", async ({ page }) => {
+  await page.route("**/digital-human/reuniao.mp4", route => route.abort());
+  await page.goto("/#teste");
+  const scene = page.locator("#teste");
+  await scene.getByRole("button", {name:"Assistir à reunião"}).click();
+  await expect(scene.getByRole("alert")).toContainText("O vídeo não carregou");
+  await scene.locator("summary").click();
+  await expect(scene.locator("dd").last()).toContainText("proposta");
+  await page.unroute("**/digital-human/reuniao.mp4");
+  await scene.getByRole("button", {name:"tente novamente"}).click();
+  await expect.poll(() => scene.locator("video").evaluate(el => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+  await expect(scene.getByRole("alert")).toHaveCount(0);
+});
+
 test("sem JavaScript o pedido permanece disponível sem atribuir opções ao visitante", async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   try {
+    await page.goto("/#teste");
+    await expect(page.locator("#teste video")).toHaveAttribute("controls","");
+    await expect(page.locator("#teste .meeting-steps")).toBeHidden();
+    await page.locator("#teste summary").click();
+    await expect(page.locator("#teste dd").last()).toContainText("proposta");
     await page.goto("/precos#implantacao");
     const proposal = page.locator("#agendar");
     await expect(proposal.getByRole("checkbox")).not.toBeChecked();

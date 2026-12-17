@@ -1,4 +1,4 @@
-/* A capa é uma conversa ilustrada. O som depende da escolha de um clipe. */
+/* A capa é uma conversa ilustrada. O áudio da reunião só começa por escolha do visitante. */
 .landing.closer-public {
   background: radial-gradient(ellipse 65% 660px at 82% 330px,#44171365,transparent), #0b0b0e;
 }
@@ -100,15 +100,19 @@
   border-radius: 50%;
 }
 .studio button:hover, .studio button:focus-visible { color: #291410; background: #fff3ef; }
-.closer-public.landing .sales-flow { padding-top: clamp(22px,4vw,54px); }
+
 .studio-examples, .studio-brief {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(0,510px);
   gap: clamp(36px,7vw,95px);
   align-items: center;
 }
-.studio-examples { margin-block: 42px 48px; }
-.studio-scripts h3 { font: 400 1.8rem/1.2 var(--closer-display); letter-spacing: -.03em; margin: 0 0 20px; }
+.studio-examples { margin-bottom: 48px; }
+.studio-examples .closer-section-heading p { margin: 20px 0; max-width: 45ch; color: var(--closer-muted); }
+.closer-public .brand-lockup .closer-symbol { flex: none; }
+@media (max-width: 420px) {
+  .closer-public .brand-lockup .closer-symbol { width: 32px; height: 32px; }
+}
 .studio-scripts .example-dialogue { margin: 25px 0; padding: 24px 0 4px; border-block: 1px solid var(--closer-line); }
 .studio-scripts .example-dialogue dt { font-weight: 600; }
 .studio-scripts .example-dialogue dd:first-of-type { font-size: clamp(1.4rem,2vw,1.8rem); letter-spacing: -.025em; }
@@ -172,7 +176,6 @@
   .closer-public .closer-hero p.br-anchor { margin: 0; }
   .closer-public.landing .closer-hero .hero-proof-row { margin-top: -12px; }
   .studio-examples, .studio-brief { grid-template-columns: minmax(0,1fr); gap: 30px; }
-  .studio-video { width: min(100%,510px); justify-self: center; min-width: 0; }
   .studio-brief p { max-width: 64ch; }
 }
 @media (max-width:600px) {

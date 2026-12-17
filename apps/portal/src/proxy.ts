@@ -8,7 +8,8 @@ export async function proxy(request: NextRequest) {
   // This keeps the landing static and makes `/demo` a structurally separate
   // browser-carried simulation. Prefix lookalikes remain protected.
   // The exact appointment route authenticates a single-use invite in its action.
-  if (/^\/assets\/digital-human\/lia-(offer|cost|crm|test)\.mp4$/.test(pathname)) return NextResponse.next();
+  if (pathname === "/assets/digital-human/reuniao.mp4" ||
+      pathname === "/assets/digital-human/reuniao.vtt") return NextResponse.next();
   if (pathname === "/atendimento/mary") return NextResponse.next();
   if (pathname === "/" || pathname === "/demo" || pathname.startsWith("/demo/")) {
     return NextResponse.next();

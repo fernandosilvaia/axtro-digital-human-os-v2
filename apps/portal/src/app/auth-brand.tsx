@@ -1,4 +1,5 @@
 import { SITE_NAME } from "@/lib/site";
+import { CloserMark } from "./brand";
 
 /**
  * Marca compartilhada das 6 telas de pré-login (login, signup,
@@ -13,7 +14,7 @@ import { SITE_NAME } from "@/lib/site";
 export function AuthBrand({ centered = false }: { readonly centered?: boolean }) {
   return (
     <div className="auth-brand" style={centered ? { justifyContent: "center" } : undefined}>
-      <span className="brand-mark" aria-hidden="true">A</span>
+      <CloserMark />
       <span className="brand-word">{SITE_NAME}</span>
     </div>
   );

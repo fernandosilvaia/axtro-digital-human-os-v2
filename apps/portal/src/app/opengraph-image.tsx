@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
+import { SITE_NAME } from "@/lib/site";
+import { CloserMark } from "./brand";
 
-export const alt = "Axtro Closer AI Human, closer de IA em vídeo com presença identificada e operação sob controle";
+export const alt = `${SITE_NAME}. “Achei caro.” E agora? Veja como a IA responde em vídeo.`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -9,35 +11,27 @@ export default function OpenGraphImage() {
     (
       <div
         style={{
-          alignItems: "stretch",
-          background: "#08090d",
-          color: "#f5f4f1",
+          background: "linear-gradient(110deg, #090a0d 40%, #331310 100%)",
+          color: "#f7f3ed",
           display: "flex",
           flexDirection: "column",
           fontFamily: "Arial, sans-serif",
           height: "100%",
           justifyContent: "space-between",
-          overflow: "hidden",
-          padding: "56px 68px",
+          padding: "60px 72px",
           position: "relative",
           width: "100%",
         }}
       >
-        <div style={{ background: "#ef3639", borderRadius: 22, height: 360, opacity: 0.26, position: "absolute", right: -120, top: -140, transform: "rotate(18deg)", width: 640 }} />
-        <div style={{ background: "#ff6b57", borderRadius: 999, bottom: -210, height: 420, opacity: 0.13, position: "absolute", right: 180, width: 420 }} />
-        <div style={{ alignItems: "center", display: "flex", gap: 16, position: "relative" }}>
-          <div style={{ alignItems: "center", background: "linear-gradient(135deg, #ff5e5e, #bd171d)", borderRadius: 16, display: "flex", fontSize: 26, fontWeight: 800, height: 58, justifyContent: "center", width: 58 }}>A</div>
-          <div style={{ display: "flex", flexDirection: "column", fontSize: 25, fontWeight: 700 }}>
-            <span>Axtro</span>
-            <span style={{ color: "#b7a4a5", fontSize: 13, letterSpacing: 3, marginTop: 4 }}>CLOSER AI HUMAN</span>
-          </div>
+        <div style={{ display: "flex", position: "absolute", right: 52, top: 96 }}>
+          <CloserMark size={438} />
         </div>
-        <div style={{ display: "flex", flexDirection: "column", maxWidth: 840, position: "relative" }}>
-          <span style={{ color: "#ff8c82", fontSize: 17, fontWeight: 700, letterSpacing: 4 }}>CLOSER DE IA EM VÍDEO</span>
-          <div style={{ fontSize: 60, fontWeight: 800, letterSpacing: -3, lineHeight: 1.04, marginTop: 20 }}>Presença em vídeo para a conversa que importa.</div>
-          <div style={{ color: "#c5bfc0", fontSize: 23, lineHeight: 1.35, marginTop: 22 }}>Contexto autorizado, identificação de IA e controle operacional para a sua equipe comercial.</div>
+        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: -1 }}>{SITE_NAME}</span>
+        <div style={{ display: "flex", flexDirection: "column", fontWeight: 700, fontSize: 105, lineHeight: 1.04, letterSpacing: -6 }}>
+          <span>“Achei caro.”</span>
+          <span style={{ color: "#ff9787" }}>E agora?</span>
         </div>
-        <div style={{ color: "#ff9a91", fontSize: 15, letterSpacing: 2, position: "relative" }}>IA IDENTIFICADA · CONHECIMENTO AUTORIZADO · HANDOFF COM CONTEXTO</div>
+        <span style={{ color: "#d1c9c4", fontSize: 30 }}>Veja como a IA responde em vídeo.</span>
       </div>
     ),
     size,
