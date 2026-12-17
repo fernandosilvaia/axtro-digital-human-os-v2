@@ -16,11 +16,12 @@
     <div>
       <small id="mode"></small>
       <h1>Teste uma objeção em até dois minutos.</h1>
-      <p>Você dirige uma loja fictícia que recebe 80 contatos por mês. Experimente dizer “Já tenho um vendedor. Por que usaria IA?”</p>
+      <p>Experimente dizer “Vendo energia solar em Recife e meu cliente achou caro. Como você responderia?”</p>
       <p>A Lia é uma assistente de inteligência artificial. Use dados fictícios. Nenhuma reunião será marcada.</p>
       <fieldset>
         <label><input type="checkbox" id="consent"> Entendi que falo com IA e aceito participar do teste.</label>
         <div id="paid" hidden>
+          <p>O tempo em silêncio também conta. No Starter, o minuto extra custa US$ 0,16. Confira a tarifa e o saldo da sua conta antes de iniciar.</p>
           <label><input type="checkbox" id="mic"> Autorizo enviar minha voz à Anam para gerar a conversa. A gravação e a transcrição armazenada serão desativadas na solicitação.</label>
           <label><input type="checkbox" id="cost"> Autorizo o custo de uma sessão de até 120 segundos conforme o contrato da conta Anam.</label>
           <label>Código local do ensaio <input id="pin" type="password" autocomplete="off" maxlength="64"></label>
@@ -33,6 +34,7 @@
         <button id="objection" hidden>Já tenho um vendedor</button>
       </div>
       <p role="status" id="status">Leia e autorize para começar.</p>
+      <p id="estimate" aria-live="polite"></p>
     </div>
   </section>
 </main>

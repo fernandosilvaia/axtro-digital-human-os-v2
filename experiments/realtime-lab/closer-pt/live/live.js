@@ -5,6 +5,13 @@ const face = $("face");
 const draw = face.getContext("2d");
 const note = text => { $("status").textContent = text; };
 const hint = $("hint").textContent;
+const kokoro = location.origin === "http://127.0.0.1:3189";
+const voice = kokoro ? " · Kokoro" : "";
+if (kokoro) {
+  document.title = "Lia ao vivo · Kokoro";
+  $("mode").textContent += voice;
+  document.querySelector("#intro .label").textContent += " · Voz Kokoro";
+}
 let session;
 
 function send(run, data) {
@@ -58,7 +65,7 @@ function finish(run, message) {
   session = null;
   $("avatar").hidden = true;
   $("avatar").removeAttribute("src");
-  $("mode").textContent = "Lia · Agente de IA";
+  $("mode").textContent = "Lia · Agente de IA" + voice;
   clearInterval(run.clock);
   clearTimeout(run.limit);
   clearTimeout(run.connect);
@@ -179,7 +186,7 @@ function receive(run, data) {
     if (/^\/[a-f0-9]{40}\.png$/.test(event.image)) {
       $("avatar").src = event.image;
       $("avatar").hidden = false;
-      $("mode").textContent = event.privatePortrait ? "Lia · IA com avatar da Pri" : "Lia · Agente de IA";
+      $("mode").textContent = (event.privatePortrait ? "Lia · IA com avatar da Pri" : "Lia · Agente de IA") + voice;
     }
     clearTimeout(run.connect);
     $("controls").hidden = false;
@@ -283,14 +290,14 @@ const access = location.hash.slice(1);
 history.replaceState(null, "", "/");
 if (!/^[a-f0-9]{64}$/.test(access)) {
   $("consent").disabled = true;
-  note("Abra a sala pelo arquivo Abrir.command do Mac para ter acesso ao teste privado.");
+  note("Abra a sala pelo arquivo " + (kokoro ? "Abrir-Kokoro.command" : "Abrir.command") + " do Mac para ter acesso ao teste privado.");
 }
 $("consent").onchange = () => { $("start").disabled = !$("consent").checked; };
 $("start").onclick = () => {
   if (session || !$("consent").checked) return;
   $("start").disabled = true;
   let ws;
-  try { ws = new WebSocket("ws://127.0.0.1:3188/live", access); }
+  try { ws = new WebSocket(kokoro ? "ws://127.0.0.1:3189/live" : "ws://127.0.0.1:3188/live", access); }
   catch { note("Sala indisponível. Reinicie a Lia."); $("start").disabled = false; return; }
   const run = session = {ws, g:0};
   try {

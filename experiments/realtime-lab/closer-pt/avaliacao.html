@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>As três conversas da Lia | Axtro Closer</title>
+<style>
+*{box-sizing:border-box}body{max-width:1024px;margin:0 auto;padding:34px 5vw 55px;font:17px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;background:#0b0b0e;color:#f9f4ef;color-scheme:dark}
+p,li{max-width:72ch;color:#d1ccca}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}header b,em,a,output{color:#ff9482}
+h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em;line-height:1.08}h1{font-size:clamp(2.65rem,6.5vw,4.5rem);margin:.65em 0 .38em}
+h2{font-size:clamp(1.9rem,3.6vw,2.6rem);margin:1em 0 .55em}
+li{padding:5px 0}li::marker{color:#ff9482}section{border-top:1px solid #ffffff27;margin-top:32px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{text-align:center;padding:9px 0;border-bottom:1px solid #ffffff1a}
+th:first-child,td:first-child{text-align:left;width:33%}th{font-size:.9em}select,button,input{font:inherit;cursor:pointer;border:1px solid #635852;border-radius:9px;color:inherit;background:#211e20;padding:7px 11px;min-height:44px}
+input{width:130px}select{width:75%;max-width:105px;text-align:center}button{background:transparent}button:hover{background:#42231d}
+:focus-visible{outline:3px solid coral}output{display:block;font-weight:600;margin:.9em 0}small,footer{display:block;color:#c1b8b3;font-size:.86em}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));margin-top:16px}
+article{border:1px solid #453a39;border-radius:14px;background:#161518;padding:18px}article strong{display:block;font-size:1.48rem;margin-top:10px}
+label{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:.7em 0}
+footer{margin-top:2em}summary{cursor:pointer}details{margin-top:22px}
+@media(max-width:550px){table{font-size:.85rem}select{padding:4px;width:90%}th:first-child{width:32%}header{font-size:.9rem}}
+@media print{body{color:#111;background:white;font-size:12px;padding:0}article,select,input{background:white;color:#111}p,small,footer,a,output,em,header b,li{color:#333}button{display:none}table,article{break-inside:avoid}}
+</style>
+<header><strong>Axtro <b>Closer</b> &nbsp; / &nbsp; Ensaio privado</strong><button type="button" id="print">Salvar em PDF</button></header>
+<main>
+<h1>Qual Lia parece <em>mais natural?</em></h1>
+<p>Use os mesmos fones e faça uma conversa por vez. Fale livremente por até dois minutos em cada sala. Os rostos e as vozes são diferentes. Avalie a experiência inteira.</p>
+<ol>
+<li>Comece com “Vendo energia solar em Recife e meu cliente achou caro. Como você responderia?”</li>
+<li>Interrompa no meio de uma resposta. “Um instante. O concorrente cobra menos. E agora?”</li>
+<li>Pergunte “Qual era o meu produto e em que cidade eu vendo?”</li>
+<li>Termine com “Qual seria o próximo passo?” Observe se a Lia propõe algo sem fingir que executou uma ação.</li>
+</ol>
+<section>
+<h2>Sua impressão</h2>
+<p>Marque de 1 (artificial) a 5 (natural). Deixe em branco o que não ouviu ou viu. A média de naturalidade usa os quatro primeiros critérios. A memória é avaliada à parte.</p>
+<table aria-label="Notas de cada conversa">
+<thead><tr><th scope="col">Critério</th><th scope="col">Tavus</th><th scope="col">Anam</th><th scope="col">Kokoro</th></tr></thead>
+<tbody id="sheet"></tbody>
+<tfoot><tr><th scope="row">Naturalidade</th><td id="v0"></td><td id="v1"></td><td id="v2"></td></tr></tfoot>
+</table>
+<output id="result"></output>
+<small>A avaliação é sua. Nada é enviado ou salvo automaticamente. Antes de fechar, use Salvar em PDF para guardar as notas no Mac.</small>
+</section>
+<section>
+<h2>Quanto custa cada minuto?</h2>
+<p>Estimativa para minutos faturáveis em um mês, com mensalidade, franquia e excedente. Escolhi planos com minutos adicionais disponíveis. Verifique o plano e os valores da sua conta.</p>
+<label>Minutos por mês <input id="volume" type="number" step="any" min="1" max="1000000" value="100"></label>
+<label>Custo local do mês em US$ <input id="mac" type="number" min="0" max="1000000" step="any" placeholder="Opcional"></label>
+<small>Para o Mac, inclua energia, equipamento e operação atribuíveis a esse uso. Sem uma estimativa, mostramos apenas o custo externo de mídia.</small>
+<div class="grid">
+<article><b>Tavus · Builder</b><strong id="price0"></strong><span id="subtotal0"></span><small>US$ 59 por 175 min.<br>US$ 0,35 por minuto extra.</small></article>
+<article><b>Anam · Starter</b><strong id="price1"></strong><span id="subtotal1"></span><small>US$ 12 por 50 min.<br>US$ 0,16 por minuto extra.</small></article>
+<article><b>Mac · Kokoro</b><strong id="price2"></strong><span id="subtotal2"></span><small>Sem cobrança de mídia por API. A capacidade depende do Mac.</small></article>
+</div>
+<details open><summary>Conferir o custo efetivo de uma fatura</summary>
+<label>Valor pago em US$ <input id="amount" min="0" type="number" step="any"></label>
+<label>Minutos usados no período <input id="used" min="0" type="number" step="any"></label>
+<output id="actual"></output>
+</details>
+</section>
+</main>
+<footer>Uso privado autorizado · 17/12/2026 · <a href="https://www.tavus.io/pricing" target="_blank" rel="noreferrer">Tavus</a> · <a href="https://anam.ai/pricing" target="_blank" rel="noreferrer">Anam</a>. Valores de referência em dólares, antes de impostos. O tempo em silêncio pode consumir franquia. Nenhuma chamada é iniciada por esta página.</footer>
+<script>
+const el=id=>document.getElementById(id);
+const names=["Tavus","Anam","Kokoro"];
+const rows=["Voz e sotaque","Boca e fala","Ritmo da resposta","Interrupção","Memória"];
+const digits=(n,d)=>n.toFixed(d).replace(".",",");
+const usd=(n,d=2)=>"US$ "+digits(n,d);
+function score(){
+  const grades=names.map((name,col)=>{
+    const values=rows.slice(0,4).map((_,i)=>Number(el("r"+i+"c"+col).value));
+    const grade=values.includes(0)?null:values.reduce((a,b)=>a+b)/4;
+    el("v"+col).textContent=grade?digits(grade,2):"Pendente";
+    return grade;
+  });
+  if(grades.includes(null)){el("result").textContent="Preencha os quatro critérios de naturalidade nas três salas para comparar.";return;}
+  const best=names.filter((name,i)=>grades[i]===Math.max(...grades));
+  el("result").textContent=(best.length===1?"Sua preferência foi ":"Empate entre ")+best.join(" e ")+".";
+}
+rows.forEach((title,i)=>{
+  const row=el("sheet").insertRow();
+  const header=document.createElement("th");
+  header.textContent=title;header.scope="row";row.append(header);
+  names.forEach((name,j)=>{
+    const node=document.createElement("select");
+    node.id="r"+i+"c"+j;
+    node.setAttribute("aria-label",name+" · "+title);
+    node.add(new Option("?",""));
+    for(let k=1;k<=5;k++)node.add(new Option(String(k),String(k)));
+    node.onchange=score;row.insertCell().append(node);
+  });
+});
+function prices(){
+  const n=el("volume").valueAsNumber, mac=el("mac").valueAsNumber;
+  const ok=n>=1 && n<=1000000;
+  const local=el("mac").value!=="" && mac>=0 && mac<=1000000;
+  const totals=[59+Math.max(0,n-175)*.35,12+Math.max(0,n-50)*.16,mac];
+  totals.forEach((total,i)=>{
+    const missing=i===2&&!local;
+    el("price"+i).textContent=!ok?"Verifique o uso":missing?"US$ 0 de API":usd(total/n,3)+"/min";
+    el("subtotal"+i).textContent=!ok?"":missing?"Custo local pendente":usd(total)+" no mês";
+  });
+  const a=el("amount").valueAsNumber, b=el("used").valueAsNumber;
+  el("actual").textContent=a>=0 && b>0 && Number.isFinite(a/b)?usd(a/b,4)+" por minuto efetivo.":"Informe o valor e os minutos do mesmo período.";
+}
+el("print").onclick=()=>window.print();
+document.querySelectorAll("input").forEach(node=>node.oninput=prices);
+prices();score();
+</script>
+</html>

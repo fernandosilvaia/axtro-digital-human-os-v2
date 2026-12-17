@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
-import { createLab } from "./server.mjs";
+import { createLab, openPrivateRoom } from "./server.mjs";
 import admission from "./admission.schema.json" with { type: "json" };
 import session from "./session.schema.json" with { type: "json" };
 
@@ -11,6 +12,40 @@ const [local, real] = admission.examples;
 const pin = "synthetic-pin-only";
 const key = "synthetic-api-only";
 const fake = { live: true, key, pin, sdk: () => "", request: async () => Response.json({ sessionToken: "fake-token-never-valid" }) };
+
+test("Mac launcher transfers just one key privately and refuses an empty entry", { skip: process.platform !== "darwin" }, () => {
+  const run = input => spawnSync("/bin/zsh", ["-fc", `
+    node() {
+      if [[ $1 == "-e" ]]; then return 0; fi
+      [[ "$*" == "server.mjs --live --open" ]] || return 1
+      [[ -z "$(env | grep '^ANAM_')" ]] || return 1
+      [[ "$(cat)" == "${key}" ]] || return 1
+    }
+    source ./Abrir.command --live`], {
+    cwd: new URL(".", import.meta.url), env: { PATH: "/usr/bin:/bin" }, encoding: "utf8", input,
+  });
+  const ok = run(key + "\n");
+  assert.equal(ok.status, 0);
+  assert.ok(!(ok.stdout + ok.stderr).includes(key));
+  assert.equal(run("\n").status, 1);
+});
+
+test("Mac opens only the fixed local origin, carrying the disposable fragment by stdin", () => {
+  const token = "a".repeat(64);
+  const run = (file, args, options) => {
+    assert.equal(file, "/usr/bin/osascript");
+    assert.deepEqual(args, ["-"]);
+    assert.equal(options.input, `open location "http://127.0.0.1:43210/#${token}"\n`);
+    assert.deepEqual(options.stdio, ["pipe", "ignore", "ignore"]);
+    assert.deepEqual(Object.keys(options.env), ["PATH"]);
+    return { status: 0 };
+  };
+  assert.ok(openPrivateRoom(43210, token, run));
+  assert.equal(openPrivateRoom(43210, token, () => ({ status: null })), false);
+  for (const [port, code] of [[0, token], ["43210", token], [43210, token + '"'], [43210, token + '\n'], [43210, key]]) {
+    assert.equal(openPrivateRoom(port, code, assert.fail), false);
+  }
+});
 
 async function launch(t, config) {
   const server = createLab(config);
@@ -156,11 +191,26 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
   await page.click("#end");
   assert.ok(await page.isDisabled("#start"));
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
-  for (const scenario of ["ok", "denied", "playback", "late"]) {
+  for (const scenario of ["ok", "auto", "denied", "playback", "late"]) {
     let requests = 0;
     const config = { ...fake, sdk: () => stub, request: () => { requests++; return fake.request(); } };
-    await page.goto((await launch(t, config)).origin);
+    const automatic = scenario === "auto";
+    const code = automatic ? "b".repeat(64) : pin;
+    const { origin } = await launch(t, { ...config, pin: code });
+    await page.goto(origin + (automatic ? "/#" + code : "/"));
+    if (automatic) {
+      assert.equal(page.url(), origin + "/");
+      assert.equal(await page.locator("#pin").count(), 0);
+      assert.ok(!(await page.content()).includes(code));
+      assert.ok(!(await page.content()).includes(key));
+      assert.equal(await page.isChecked("#consent"), false);
+      assert.equal(await page.isChecked("#mic"), false);
+      assert.equal(await page.isChecked("#cost"), false);
+      assert.equal(requests, 0);
+    }
     await page.evaluate(s => {
+      window.elapsed = 0;
+      performance.now = () => 1000 + window.elapsed;
       navigator.mediaDevices.getUserMedia = async () => {
         if (s === "denied") throw new Error();
         const stream = { getTracks: () => [{ stop() { window.released = true; } }] };
@@ -171,7 +221,7 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
     }, scenario);
     await page.check("#consent");
     await page.check("#mic");
-    await page.fill("#pin", pin);
+    if (!automatic) await page.fill("#pin", pin);
     assert.ok(await page.isDisabled("#start"));
     await page.check("#cost");
     await page.click("#start");
@@ -180,12 +230,20 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
       assert.ok(await page.evaluate(() => window.interrupted));
       await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
     }
+    if (automatic) {
+      await page.waitForSelector("text=Microfone ligado.");
+      await page.evaluate(() => { window.elapsed = 60000; });
+      await page.click("#end");
+      assert.match(await page.innerText("#estimate"), /60 s.*Se todo.*Starter.*US\$ 0,16.*consumo real/);
+      assert.ok(await page.isDisabled("#start"));
+    }
     if (scenario === "late") {
       await page.click("#end");
       await page.evaluate(() => window.resume());
     }
     await page.waitForSelector("text=Reinicie o servidor");
     assert.equal(requests, ["denied", "late"].includes(scenario) ? 0 : 1);
+    if (!requests) assert.equal(await page.innerText("#estimate"), "");
     if (scenario !== "denied") assert.ok(await page.evaluate(() => window.released));
     if (requests) assert.ok(await page.evaluate(() => window.stopped));
   }

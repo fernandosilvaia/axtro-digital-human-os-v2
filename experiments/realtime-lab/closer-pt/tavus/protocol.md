@@ -1,0 +1,7 @@
+# Sala individual da Tavus
+
+O perfil segue pal.schema.json. O valor integral de const é o exemplo aceito. Os exemplos recusados estão em not.enum. A criação é manual pelo lançador, uma vez por instalação. O servidor relê o perfil antes de cada ensaio. Voz, geração de texto e sincronização da imagem são serviços da Tavus. O rosto escolhido vem do catálogo e não depende de um arquivo local de outra pessoa.
+
+O navegador envia POST /control conforme control.schema.json, com origem de loopback, JSON e autorização efêmera por cabeçalho. Start recebe o contrato [PrivateVideoAccess](../../../../contracts/schemas/private_video_access.schema.json). End não aceita identificador do cliente e só encerra a criação vinculada a esse processo. Sucesso em End retorna 204. Se a confirmação do provedor faltar, informar ao participante e não gerar outra sessão. Todo o fluxo admite uma única criação e nenhuma repetição automática.
+
+A API do provedor recebe um perfil com percepção desligada e uma conversa privada de dois participantes, idioma pt e limite de 120 segundos. O servidor pede encerramento quando o cliente sair, após o limite local ou em caso de erro. Antes de entrar e depois de sair, não há microfone aberto pelo laboratório. Sem gravação do áudio ou da imagem pelo aplicativo. A Tavus e a Daily podem processar voz e reter informações da sessão, inclusive texto, conforme a política da conta. Usar dados fictícios. A duração conectada é uma medida da interface, não é uma fatura.

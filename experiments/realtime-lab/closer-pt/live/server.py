@@ -10,6 +10,7 @@ from pathlib import Path
 import secrets
 import struct
 import time
+from typing import NamedTuple
 import webbrowser
 
 from aiohttp import web, WSMsgType
@@ -18,11 +19,26 @@ from brain import Brain
 from media import Media, approved, LOCAL
 
 HERE = Path(__file__).resolve().parent
-HOST = "127.0.0.1:3188"
-ORIGIN = "http://" + HOST
 SECONDS = 300
 PUBLIC = {"index.html", "live.css", "live.js", "capture.js"}
 CONSENT = {"type": "start", "version": 1, "consent": True}
+
+
+class Profile(NamedTuple):
+    port: int
+    lock_name: str
+
+    @property
+    def host(self):
+        return f"127.0.0.1:{self.port}"
+
+    @property
+    def origin(self):
+        return "http://" + self.host
+
+
+MAC = Profile(3188, ".room")
+KOKORO = Profile(3189, ".room-kokoro")
 
 
 def packet(raw, previous):
@@ -142,19 +158,19 @@ class Room:
             print(json.dumps({"room": self.id, "g": g, **marks}), flush=True)
 
 
-def permitted(headers, access):
+def permitted(headers, access, profile=MAC):
     value = headers.get("Sec-WebSocket-Protocol", "")
-    return (headers.get("Origin") == ORIGIN and len(value) == 64 and value.isascii()
+    return (headers.get("Origin") == profile.origin and len(value) == 64 and value.isascii()
             and secrets.compare_digest(value, access))
 
 
-def application(media, private, access, factory=Brain):
+def application(media, private, access, factory=Brain, *, profile=MAC):
     active = False
     portrait = None
 
     @web.middleware
     async def guard(request, handler):
-        if (request.headers.get("Host") != HOST or request.headers.get("Sec-Fetch-Site")
+        if (request.headers.get("Host") != profile.host or request.headers.get("Sec-Fetch-Site")
                 not in (None, "same-origin", "none") or request.query_string):
             raise web.HTTPForbidden()
         return await handler(request)
@@ -171,19 +187,20 @@ def application(media, private, access, factory=Brain):
             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin",
             "Permissions-Policy": "camera=(), microphone=(self)",
-            "Content-Security-Policy": "default-src 'self'; connect-src 'self' ws://" + HOST +
+            "Content-Security-Policy": "default-src 'self'; connect-src 'self' ws://" + profile.host +
                                        "; object-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
         })
 
     async def live(request):
         nonlocal active, portrait
-        if not permitted(request.headers, access):
+        if not permitted(request.headers, access, profile):
             raise web.HTTPForbidden()
         if active:
             raise web.HTTPConflict()
         ws = web.WebSocketResponse(protocols=(access,), max_msg_size=645000, compress=False, heartbeat=16, timeout=2)
         brain = factory()
         room = Room(ws, media, brain)
+        ready_at = None
         active = True
         try:
             await ws.prepare(request)
@@ -202,6 +219,7 @@ def application(media, private, access, factory=Brain):
                 portrait = secrets.token_hex(20) + ".png"
                 await ws.send_json({"type":"ready", "seconds":SECONDS, "mic":bool(media.decoder),
                                     "video":bool(media.video), "privatePortrait":private, "image":"/"+portrait})
+                ready_at = time.monotonic()
                 count = 0
                 async for event in ws:
                     if event.type != WSMsgType.TEXT:
@@ -217,6 +235,7 @@ def application(media, private, access, factory=Brain):
         except (TimeoutError, ValueError, TypeError, ConnectionError, RecursionError):
             pass
         finally:
+            connected = 0 if ready_at is None else time.monotonic() - ready_at
             portrait = None
             try:
                 await room.advance("end", -1, None)
@@ -230,7 +249,8 @@ def application(media, private, access, factory=Brain):
                     await asyncio.wait_for(media.clear(), 2)
             finally:
                 active = False
-                print(json.dumps({"room":room.id, "connected_s":round(time.monotonic()-room.started,2),
+                print(json.dumps({"room":room.id, "connected_s":round(connected,2),
+                                  "total_s":round(time.monotonic()-room.started,2),
                                   "synthesized_s":round(room.spoken,2), "external_usd":0}), flush=True)
         return ws
 
@@ -241,18 +261,22 @@ def application(media, private, access, factory=Brain):
 
 
 async def start(args, access):
+    profile = KOKORO if args.kokoro else MAC
     private = not args.synthetic and (HERE.parents[3] / "artifacts/local/closer-pt/pri/portrait.png").exists()
     media = Media(approved(private), kokoro=args.kokoro)
     await media.start()
-    app = application(media, private, access)
+    if args.kokoro and (not media.voice or media.native):
+        media.close()
+        raise SystemExit("Voz Kokoro indisponível. Confira os modelos locais antes de abrir a sala.")
+    app = application(media, private, access, profile=profile)
     async def close(_):
         media.close()
     app.on_cleanup.append(close)
-    print("Lia · sala privada", ORIGIN, "· reconhecimento", bool(media.decoder),
+    print("Lia · sala privada", profile.origin, "· reconhecimento", bool(media.decoder),
           "· voz", "macOS" if media.native else ("Kokoro" if media.voice else False),
           "· vídeo", bool(media.video), "· avatar autorizado", private, flush=True)
     if args.open:
-        asyncio.get_running_loop().call_later(.5, webbrowser.open, ORIGIN + "/#" + access)
+        asyncio.get_running_loop().call_later(.5, webbrowser.open, profile.origin + "/#" + access)
     return app
 
 
@@ -262,20 +286,21 @@ if __name__ == "__main__":
     parser.add_argument("--synthetic", action="store_true")
     parser.add_argument("--kokoro", action="store_true")
     args = parser.parse_args()
+    profile = KOKORO if args.kokoro else MAC
     # Reopening the launcher on the same Mac reuses this process. No URL is printed.
-    with os.fdopen(os.open(LOCAL / ".room", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600), "r+") as lock:
+    with os.fdopen(os.open(LOCAL / profile.lock_name, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600), "r+") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             saved = lock.read(65)
             if args.open and len(saved) == 64 and all(ch in "0123456789abcdef" for ch in saved):
-                webbrowser.open(ORIGIN + "/#" + saved)
+                webbrowser.open(profile.origin + "/#" + saved)
             raise SystemExit("Sala já iniciada. Para mudar o perfil, encerre o servidor anterior.")
         access = secrets.token_hex(32)
         lock.truncate(0)
         lock.write(access)
         lock.flush()
         try:
-            web.run_app(start(args, access), host="127.0.0.1", port=3188, access_log=None, shutdown_timeout=4)
+            web.run_app(start(args, access), host="127.0.0.1", port=profile.port, access_log=None, shutdown_timeout=4)
         finally:
             lock.truncate(0)

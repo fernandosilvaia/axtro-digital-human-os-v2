@@ -9,3 +9,9 @@ Definir os esquemas privados e exemplos válidos e inválidos antes do código d
 ## Perguntas espontâneas em português
 
 Reutilizar os pesos públicos verificados e o processo isolado de classificação de assunto descrito na ADR 062. Criar instância exclusiva da Lia sem credencial, ferramenta, memória de usuário ou sala do Office. Encerrar o subprocesso após a pergunta. Aceitar somente um tema do roteiro fechado. Se indisponível, manter a escolha local por palavras. O modo local aceita também entrada textual em UTF-8 de até 280 caracteres e 1.120 bytes, sob as mesmas regras de autorização, geração e tempo do áudio. Nenhum conteúdo do modelo é reproduzido diretamente. A reprodução vem dos clipes sintéticos. Não há geração de vídeo sob demanda ou garantia de latência.
+
+## Perfil individual da Tavus e impressão do participante
+
+17/12/2026, IMP-03. Uma [sala da Tavus](../../experiments/realtime-lab/closer-pt/tavus/README.md) usa o adaptador existente, contrato privado de acesso, verificação do perfil nativo em português, rosto de catálogo, autorização de áudio, câmera e percepção desativadas, e uma tentativa de até 120 segundos. Nenhum uso da mídia pessoal fora do escopo já aprovado. Sem alteração do Portal, perfil de cliente, roteamento de produção ou limites de conta.
+
+A Anam ganha entrada oculta com chave restrita e abertura com código local aleatório. A [ficha privada](../../experiments/realtime-lab/closer-pt/avaliacao.html) permite notas do participante e estimativas a partir dos preços públicos. O operador declara autorização contratual para a comparação interna que solicitou. Essa declaração não concede autorização para publicação, outro participante ou adoção comercial. A nota não constitui promoção de provedor. Custos observados exigem dados de faturamento.

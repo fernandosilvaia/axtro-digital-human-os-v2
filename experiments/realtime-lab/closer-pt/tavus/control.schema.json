@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Comandos privados da Lia na Tavus",
+  "oneOf": [
+    {"const":{"version":1,"action":"start","disclosure":true,"voice":true,"cost":true,"seconds":120}},
+    {"const":{"version":1,"action":"end"}}
+  ],
+  "examples":[
+    {"version":1,"action":"start","disclosure":true,"voice":true,"cost":true,"seconds":120},
+    {"version":1,"action":"end"}
+  ],
+  "not":{"enum":[
+    {"version":1,"action":"start","disclosure":true,"voice":true,"cost":false,"seconds":120},
+    {"version":1,"action":"start","disclosure":true,"voice":false,"cost":true,"seconds":120},
+    {"version":1,"action":"end","conversationId":"other"}
+  ]}
+}

@@ -9,9 +9,21 @@ if ! command -v node >/dev/null || ! node -e 'process.exit([24,26].includes(Numb
 fi
 
 print 'Axtro Closer • Ensaio em português'
-print '1   Simulação gratuita em texto, sem microfone (padrão)'
-print '2   Anam com vídeo e voz • sessão paga de até 120 segundos'
-read -r 'choice?Escolha 1 ou 2 e pressione Enter [1] ' || exit 1
+if [[ "${1-}" == --live ]]; then
+  choice=2
+else
+  print '1   Simulação gratuita em texto, sem microfone (padrão)'
+  print '2   Anam com vídeo e voz • até 120 segundos do seu plano'
+  read -r 'choice?Escolha 1 ou 2 e pressione Enter [1] ' || exit 1
+fi
+read_key() {
+  read -rs 'ANAM_API_KEY?Chave de teste da Anam (entrada oculta) ' || exit 1
+  print
+  if [[ -z "$ANAM_API_KEY" || "$ANAM_API_KEY" == *[[:space:]]* ]]; then
+    print -u2 'Chave ausente ou com espaços. Nenhuma sessão iniciada.'
+    exit 1
+  fi
+}
 case "$choice" in
   1|'') ;;
   2)
@@ -20,6 +32,15 @@ case "$choice" in
       exit 1
     fi
     print 'Confira a tarifa da conta. As entradas a seguir ficam ocultas.'
+    if [[ "${1-}" == --live ]]; then
+      print 'Rosto e voz de catálogo. Uma sessão de até dois minutos, somente após o seu aceite na página.'
+      print 'https://lab.anam.ai/api-keys • New Key • Restricted • permita apenas criar tokens de sessão.'
+      read_key
+      print 'Mantenha este Terminal aberto. Ao terminar, selecione Encerrar na página e pressione Control+C aqui.'
+      # A chave passa pela entrada padrão. Não exportar para o ambiente dos processos.
+      builtin print -rn -- "$ANAM_API_KEY" | node server.mjs --live --open
+      exit $?
+    fi
     print 'Para usar a imagem autorizada da Pri, copie o Avatar ID da Anam quando estiver Ready.'
     read -rs 'ANAM_AVATAR_ID?Avatar ID da Anam (Enter usa o rosto de catálogo) ' || exit 1
     print
@@ -34,12 +55,7 @@ case "$choice" in
       unset ANAM_AVATAR_ID
       print 'Rosto e voz de catálogo selecionados.'
     fi
-    read -rs 'ANAM_API_KEY?Chave de teste da Anam ' || exit 1
-    print
-    if [[ -z "${ANAM_API_KEY//[[:space:]]/}" ]]; then
-      print -u2 'Sem chave. Teste pago cancelado.'
-      exit 1
-    fi
+    read_key
     print 'Gere um código descartável no seu gerenciador de senhas. Use de 16 a 64 letras, números, hífens ou sublinhados.'
     read -rs 'ANAM_LAB_PIN?Código local descartável ' || exit 1
     print

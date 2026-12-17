@@ -6,7 +6,8 @@ const path = realpathSync(process.argv[2]);
 if (!path.endsWith(".wav")) throw Error("Synthetic WAV required");
 (async()=>{
   const b = await chromium.launch({channel:"chrome",args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--use-file-for-fake-audio-capture="+path+"%noloop"]});
-  const origin = "http://127.0.0.1:3188";
+  const kokoro = process.argv.includes("--kokoro");
+  const origin = kokoro ? "http://127.0.0.1:3189" : "http://127.0.0.1:3188";
   try {
     const p = await b.newPage();
     p.setDefaultTimeout(46000);
@@ -28,23 +29,42 @@ if (!path.endsWith(".wav")) throw Error("Synthetic WAV required");
         return stream;
       };
       const play=AudioBufferSourceNode.prototype.start;
+      const send=WebSocket.prototype.send;
+      WebSocket.prototype.send=function(message) {
+        if (JSON.parse(message).type==="audio") window.audioSentAt=performance.now();
+        return send.call(this, message);
+      };
+      window.addEventListener("DOMContentLoaded",()=>{
+        const face=document.querySelector("#face");
+        new MutationObserver(()=>{
+          if (window.audioSentAt && face.dataset.frame!==undefined) {
+            window.frameAt??=performance.now();
+          }
+        }).observe(face,{attributes:true,attributeFilter:["data-frame"]});
+      });
       window.plays=0;
+      window.played=0;
       AudioBufferSourceNode.prototype.start=function(...args) {
         window.plays++;
         window.startedAt=performance.now()+(args[0]-this.context.currentTime)*1000;
         window.playing=true;
-        this.addEventListener("ended",()=>{window.playing=false;window.endedAt=performance.now()});
+        this.addEventListener("ended",()=>{
+          window.playing=false;
+          window.endedAt=performance.now();
+          window.played+=Math.max(0,Math.min(this.buffer.duration,this.context.currentTime-args[0]));
+        });
         return play.apply(this,args);
       };
     });
     await p.goto(origin);
     assert.equal(await p.isDisabled("#consent"),true);
     assert.equal(await p.evaluate(()=>new Promise(resolve=>{
-      const ws = new WebSocket("ws://127.0.0.1:3188/live");
+      const ws = new WebSocket("ws://"+location.host+"/live");
       ws.onopen=()=>resolve(false);
       ws.onerror=()=>resolve(true);
     })),true);
-    const access = require("node:fs").readFileSync(require("node:path").resolve(__dirname,"../../../../artifacts/local/closer-pt/.room"),"utf8");
+    const access = require("node:fs").readFileSync(require("node:path").resolve(__dirname,
+      "../../../../artifacts/local/closer-pt",kokoro?".room-kokoro":".room"),"utf8");
     assert.ok(/^[a-f0-9]{64}$/.test(access));
     await p.goto("about:blank");
     await p.goto(origin+"/#"+access).catch(()=>{throw Error("Private launch failed")});
@@ -58,6 +78,7 @@ if (!path.endsWith(".wav")) throw Error("Synthetic WAV required");
       assert.equal(await p.evaluate(()=>!!window.audioTracks),false);
       const privateMode=(await p.textContent("#mode")).includes("Pri");
       if(process.argv.includes("--private"))assert.ok(privateMode);
+      assert.equal((await p.textContent("#mode")).includes("Kokoro"),kokoro);
       const ask=async text=>{
         const before=await p.evaluate(()=>window.plays);
         await p.fill("#question",text);
@@ -79,7 +100,15 @@ if (!path.endsWith(".wav")) throw Error("Synthetic WAV required");
       await p.click("#mic");
       await p.waitForFunction(()=>document.querySelector("#mic").getAttribute("aria-pressed")==="true");
       await p.waitForFunction(()=>window.plays>=3 && document.querySelector("#face").dataset.frame!==undefined);
-      assert.match(await p.textContent("#heard"),/cust|preço|valor/i);
+      assert.ok(/cust|preço|valor/i.test(await p.textContent("#heard")),"Unexpected synthetic transcription");
+      const timing=await p.evaluate(()=>({
+        scheduledAudioMs: Math.round(window.startedAt-window.audioSentAt),
+        firstCanvasMs: Math.round(window.frameAt-window.audioSentAt),
+      }));
+      assert.ok(timing.scheduledAudioMs>0 && timing.firstCanvasMs>0);
+      console.log("Browser ms after completed audio submission",timing);
+      await p.waitForFunction(()=>!window.playing && document.querySelector("#face").hidden);
+      console.log("Approximate Web Audio playback ms across turns",await p.evaluate(()=>Math.round(window.played*1000)));
       console.log("Avatar, context, rendered frames, real local STT on synthetic mic, new voice and interruption passed");
     } finally {
       await p.click("#end");

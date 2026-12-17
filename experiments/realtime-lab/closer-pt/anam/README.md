@@ -2,15 +2,22 @@
 
 Ensaio individual de IMP-03 conforme a [ADR 064](../../../../docs/adr/ADR-064-closer-pt-lab.md). A Lia mantém a voz sintética do catálogo e pode usar um avatar autorizado da sua conta Anam. A conversa com vídeo é gerada durante a sessão. Não há acesso ao portal, CRM, agenda, ferramentas ou dados de clientes. Use apenas cenários fictícios. A finalidade é um teste funcional. Qualquer comparação de desempenho depende de autorização contratual específica.
 
-## Preparar a imagem e a chave
+## Conversar com a Lia no Mac
+
+1. Em [API Keys](https://lab.anam.ai/api-keys), selecione **New Key** ou **+** no celular. Escolha **Restricted**, marque **None** em todos os recursos e habilite somente a criação de tokens de sessão. Clique em **Create key** e **Copy key**. Salve no gerenciador de senhas antes de fechar a tela. A [documentação da Anam](https://anam.ai/docs/javascript-sdk/api-key) explica as permissões.
+2. No Mac preparado, dentro desta pasta, rode `./Abrir.command --live`. Cole só a chave na entrada oculta do Terminal e pressione **Enter**. Não a envie pelo chat nem a digite na página. O navegador padrão abrirá a sala com rosto e voz de catálogo. O código de acesso é aleatório e sai do endereço assim que o aplicativo carrega. Mantenha o Terminal aberto. Evite recarregar a página.
+3. Confira a [tarifa e o saldo da conta](https://lab.anam.ai/subscription). Aceite a identificação de IA, o envio da voz e o consumo do plano. Clique em **Iniciar**, permita o microfone e converse em português. Para concluir, clique em **Encerrar** e pressione **Control+C** no Terminal.
+
+Em 17/12/2026, o [Starter](https://anam.ai/pricing) incluía 50 minutos por US$ 12 mensais. Dois minutos inteiros fora da franquia a US$ 0,16/min equivaleriam a US$ 0,32. A estimativa ao encerrar usa o intervalo entre a conexão observada no navegador e o fim local, incluindo o silêncio. A abertura da sessão e o desligamento remoto podem ter outros horários. Confirme o consumo real no [faturamento da Anam](https://anam.ai/docs/resources/billing-and-limits). O atalho não compra nem altera planos.
+
+## Avatar personalizado e código manual
 
 1. Para o teste privado autorizado com a imagem da Pri, abra [Criar avatar na Anam](https://lab.anam.ai/build?action=create&tab=avatar). Em **Choose a photo**, selecione `artifacts/local/closer-pt/pri/portrait.png` na raiz do projeto. Confira o enquadramento, dê um nome e selecione **Create avatar**. Quando aparecer **Ready**, use **Copy avatar ID**. Esse é o UUID da Anam. O identificador do HeyGen pertence a outro serviço. O envio da imagem ocorre somente no painel da Anam. O lançador não envia o arquivo nem clona voz.
-2. Em [API Keys](https://lab.anam.ai/api-keys), selecione **New Key** ou **+** no celular. Escolha **Restricted**. Desative todas as permissões de recursos e mantenha apenas a criação de tokens de sessão. Clique em **Create key**, use **Copy key** e salve a chave no gerenciador de senhas antes de fechar a tela. Ela aparece apenas uma vez.
-3. Gere um código local descartável de 16 a 64 letras, números, hífens ou sublinhados no gerenciador de senhas. Use valores diferentes para código, chave e avatar. Nunca cole a chave no chat ou na página do teste.
+2. Para a opção manual, use a chave restrita acima e gere um código local descartável de 16 a 64 letras, números, hífens ou sublinhados no gerenciador de senhas. Use valores diferentes para código, chave e avatar.
 
 Consulte os guias oficiais de [avatares personalizados](https://anam.ai/docs/personas/avatars/custom-avatars) e [chaves de API](https://anam.ai/docs/javascript-sdk/api-key).
 
-## Atalho no Mac
+## Menu manual no Mac
 
 Com Node.js 24 ou 26 instalado, dê um duplo clique em **Abrir.command**. Pressione **Enter** para simular gratuitamente ou **2** e **Enter** para usar a Anam após preparar o SDK abaixo. Abra no Chrome o endereço local impresso no Terminal e mantenha essa janela aberta.
 

@@ -11,3 +11,7 @@ HTTP e WebSocket apenas em 127.0.0.1:3188, origem exata e uma conexão admitida 
 Autorização explícita para ensaio privado no Mac e na Anam com a imagem do avatar de vídeo da conta HeyGen. Extrair um único quadro, conferir integridade na inicialização, manter vídeo e referência exclusivamente em diretório local privado fora do Git. O renderizador gera novos movimentos condicionados ao áudio. Não usar áudio de origem ou clonar voz. Não publicar a imagem no Portal. A opção Anam requer criação manual de avatar autorizado na conta do operador e uso do ID daquele provedor, sem compartilhamento automático entre serviços.
 
 Para reduzir a latência local, preferir a voz sintética brasileira Luciana quando o auxiliar Swift compilado estiver disponível. É um componente proprietário do macOS. A API AVSpeechSynthesizer do sistema entrega amostras na memória, sem abrir o alto-falante. Em falha, encerrar o processo antes de recorrer a Kokoro. A opção `--kokoro` dispensa o auxiliar e mantém o caminho original.
+
+## Voz aberta em paralelo
+
+17/12/2026. Separar o perfil de voz do Mac em 127.0.0.1:3188 do perfil Kokoro em 127.0.0.1:3189. Cada processo aceita sua própria origem e tem arquivo de autorização distinto, respectivamente .room e .room-kokoro. A segunda porta exige Kokoro e nunca inicia Luciana. A separação evita reutilizar silenciosamente outra voz ao reabrir um lançador. Usar uma sala por vez no teste. Mesmo protocolo de geração, cancelamento e encerramento.

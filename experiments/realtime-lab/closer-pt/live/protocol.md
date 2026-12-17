@@ -1,6 +1,6 @@
 # Sessão de loopback, v1
 
-Conexão a ws://127.0.0.1:3188/live somente após consentimento. Enviar JSON conforme control.schema.json. Eventos de resposta JSON com campo type. O primeiro é ready com seconds (300), mic e video (booleanos). Começar ouvindo o visitante. O servidor envia error com g=0 e text em caso de falha inicial. A identidade de IA é explícita na entrada. Geração g começa em 1 no cliente. Toda nova entrada com g maior substitui a anterior, inclusive cancel. Para enviar áudio, usar JSON com pcm em base64 puro de 0,1 a 15 segundos de PCM16 LE mono 16 kHz. A saída monotônica de cada geração usa:
+Conexão a ws://127.0.0.1:3188/live para o perfil do Mac ou ws://127.0.0.1:3189/live para Kokoro, somente após consentimento. As duas origens usam autorizações independentes. Enviar JSON conforme control.schema.json. Eventos de resposta JSON com campo type. O primeiro é ready com seconds (300), mic e video (booleanos). Começar ouvindo o visitante. O servidor envia error com g=0 e text em caso de falha inicial. A identidade de IA é explícita na entrada. Geração g começa em 1 no cliente. Toda nova entrada com g maior substitui a anterior, inclusive cancel. Para enviar áudio, usar JSON com pcm em base64 puro de 0,1 a 15 segundos de PCM16 LE mono 16 kHz. A saída monotônica de cada geração usa os pacotes seguintes.
 
 - heard com g e text para a fala reconhecida.
 - status com g e text opcional de processamento ou degradação.

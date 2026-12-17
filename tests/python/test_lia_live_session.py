@@ -31,11 +31,20 @@ with patch.dict(sys.modules, {"brain": load("brain"), "media": media,
 
 class Controls(unittest.TestCase):
     def test_only_this_launch_and_origin(self):
-        good = {"Origin":server.ORIGIN, "Sec-WebSocket-Protocol":"a"*64}
+        good = {"Origin":server.MAC.origin, "Sec-WebSocket-Protocol":"a"*64}
         self.assertTrue(server.permitted(good, "a"*64))
         self.assertFalse(server.permitted(good, "b"*64))
-        self.assertFalse(server.permitted({"Origin":server.ORIGIN}, "a"*64))
+        self.assertFalse(server.permitted({"Origin":server.MAC.origin}, "a"*64))
         self.assertFalse(server.permitted({**good, "Origin":"https://example.org"}, "a"*64))
+
+    def test_profiles_cannot_reuse_a_socket_or_launch_secret(self):
+        self.assertEqual(server.MAC, (3188, ".room"))
+        self.assertEqual(server.KOKORO, (3189, ".room-kokoro"))
+        for profile, other in ((server.MAC, server.KOKORO), (server.KOKORO, server.MAC)):
+            headers = {"Origin":profile.origin, "Sec-WebSocket-Protocol":"b"*64}
+            self.assertTrue(server.permitted(headers, "b"*64, profile))
+            self.assertFalse(server.permitted(headers, "a"*64, profile))
+            self.assertFalse(server.permitted(headers, "b"*64, other))
 
     def test_contract_and_packet_limits(self):
         schema = json.loads((HERE / "control.schema.json").read_text())
@@ -65,6 +74,19 @@ class Controls(unittest.TestCase):
 
 
 class NativeSlotTests(unittest.IsolatedAsyncioTestCase):
+    async def test_kokoro_room_rejects_missing_or_substituted_voice(self):
+        args = SimpleNamespace(kokoro=True, synthetic=True, open=False)
+        for voice, native in ((None, None), (Mock(), Mock())):
+            player = Mock(start=AsyncMock(), voice=voice, native=native)
+            with patch.object(server, "approved", return_value=None), \
+                    patch.object(server, "Media", return_value=player) as build, \
+                    patch.object(server, "application") as serve:
+                with self.assertRaisesRegex(SystemExit, "Kokoro"):
+                    await server.start(args, "a"*64)
+                build.assert_called_once_with(None, kokoro=True)
+                player.close.assert_called_once()
+                serve.assert_not_called()
+
     @unittest.skipUnless(hasattr(asyncio, "timeout"), "requires Python 3.11")
     async def test_only_one_voice_per_response_even_on_failure(self):
         player = media.Media(None)
@@ -186,13 +208,19 @@ class RoomTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(PermissionError):
                 await live(request)
             socket.prepare.assert_not_awaited()
-            request.headers["Origin"] = server.ORIGIN
+            request.headers["Origin"] = server.MAC.origin
             request.headers["Sec-WebSocket-Protocol"] = "a"*64
             socket.receive_json.return_value = dict(server.CONSENT, consent=1)
             await live(request)
             self.brain.start.assert_not_awaited()
+            self.assertEqual(json.loads(self.log.call_args.args[0])["connected_s"], 0)
             socket.receive_json.return_value = dict(server.CONSENT)
-            await live(request)
+            clock = SimpleNamespace(monotonic=Mock(side_effect=[1, 4, 7.5, 9]), time=lambda: 0)
+            with patch.object(server, "time", clock):
+                await live(request)
+            stats = json.loads(self.log.call_args.args[0])
+            self.assertEqual(stats["connected_s"], 3.5)
+            self.assertEqual(stats["total_s"], 8)
             self.brain.start.assert_awaited_once()
             self.assertEqual(socket.close.await_count, 2)
             self.assertEqual(self.brain.close.await_count, 2)

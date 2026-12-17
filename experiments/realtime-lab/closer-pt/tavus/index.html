@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lia ao vivo · Tavus</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header><img src="/icon.svg" width="44" height="44" alt=""><strong>Axtro Closer</strong><span>Tavus · Phoenix 4.5</span></header>
+  <main>
+    <div class="label">Lia · Assistente de IA &nbsp; / &nbsp; Português</div>
+    <section id="intro">
+      <h1>Traga uma objeção.<br><em>A Lia responde ao vivo.</em></h1>
+      <p>A Lia usa um rosto e uma voz do catálogo. Use fones e um cenário fictício. A câmera fica bloqueada.</p>
+      <blockquote>“Vendo energia solar em Recife e meu cliente achou caro. Como você responderia?”</blockquote>
+      <label><input id="consent" type="checkbox" autocomplete="off" disabled>Entendi que a Lia é uma IA e autorizo o uso da minha voz pela Tavus e pela Daily nesta conversa. A Tavus pode reter a transcrição e dados da sessão conforme a conta.</label>
+      <label><input id="cost" type="checkbox" autocomplete="off" disabled>Autorizo uma chamada de até 2 minutos, com consumo de franquia ou cobrança conforme o plano. No Builder, 2 minutos extras custariam US$ 0,70.</label>
+      <button id="start" type="button" disabled>Conversar com a Lia</button>
+    </section>
+    <section id="stage" hidden>
+      <div id="frame"></div>
+      <div class="toolbar">
+        <time id="clock">02:00</time>
+        <button type="button" id="end">Encerrar chamada</button>
+      </div>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="summary" hidden>
+      <h2>Seu ensaio</h2>
+      <p id="elapsed"></p>
+      <p>Para descobrir o valor real, confira o consumo da chamada na conta Tavus. A duração no navegador pode ser diferente da duração faturada. Um minuto de franquia disponível pode não gerar cobrança extra.</p>
+      <details>
+        <summary>Calcular o custo com a fatura</summary>
+        <p>Use apenas o consumo desta chamada. Para uma média mensal, informe o total pago e o tempo do mês inteiro.</p>
+        <label>Segundos cobrados <input type="number" min="0" step="any" id="seconds" inputmode="decimal"></label>
+        <label>Total em US$ <input type="number" min="0" step="any" id="usd" inputmode="decimal"></label>
+        <output id="rate" aria-live="polite"></output>
+      </details>
+    </section>
+    <footer>Ensaio privado · Sem CRM ou agenda · <a href="https://www.tavus.io/pricing" target="_blank" rel="noopener noreferrer">Tarifas da Tavus</a></footer>
+  </main>
+</body>
+</html>

@@ -1,4 +1,5 @@
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { isDeepStrictEqual } from "node:util";
@@ -113,14 +114,32 @@ export function createLab({ live = false, key, pin, avatarId = catalogAvatar, re
   return server;
 }
 
+export function openPrivateRoom(port, pin, run = spawnSync) {
+  if (!Number.isInteger(port) || port < 1 || port > 65535 || !/^[a-f0-9]{64}$/.test(pin)) return false;
+  // Only digits and a hex capability enter the AppleScript. Never include the API key.
+  const result = run("/usr/bin/osascript", ["-"], {
+    input: `open location "http://127.0.0.1:${port}/#${pin}"\n`,
+    stdio: ["pipe", "ignore", "ignore"], env: { PATH: "/usr/bin:/bin" }, timeout: 8_000,
+  });
+  return result.status === 0;
+}
+
 if (import.meta.main) {
   try {
     const live = process.argv.includes("--live");
-    const server = createLab({ live, key: process.env.ANAM_API_KEY, pin: process.env.ANAM_LAB_PIN,
-      avatarId: process.env.ANAM_AVATAR_ID });
+    const open = live && process.argv.includes("--open");
+    const pin = open ? randomBytes(32).toString("hex") : process.env.ANAM_LAB_PIN;
+    const server = createLab({ live, pin, key: open ? readFileSync(0, "utf8") : process.env.ANAM_API_KEY,
+      avatarId: open ? catalogAvatar : process.env.ANAM_AVATAR_ID });
     server.listen(0, "127.0.0.1", () => {
       console.info(live ? "Anam · custo autorizado somente na tela" : "Simulação local");
-      console.info("http://127.0.0.1:" + server.address().port);
+      const { port } = server.address();
+      if (!open) return console.info("http://127.0.0.1:" + port);
+      if (!openPrivateRoom(port, pin)) {
+        console.error("Não foi possível abrir o navegador. Abra Abrir.command e use a opção 2.");
+        server.close();
+        process.exitCode = 1;
+      }
     });
   } catch {
     console.error("Confira a configuração e a integridade do SDK no README do laboratório.");

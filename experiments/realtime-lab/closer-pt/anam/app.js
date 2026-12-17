@@ -1,3 +1,5 @@
+let access = location.hash.slice(1);
+if (location.hash) history.replaceState(null, "", location.pathname);
 const byId = id => document.getElementById(id);
 const mode = document.documentElement.dataset.mode;
 const live = mode === "anam";
@@ -5,13 +7,15 @@ const start = byId("start"), end = byId("end"), interrupt = byId("interrupt");
 const objection = byId("objection"), consent = byId("consent"), mic = byId("mic");
 const cost = byId("cost"), pin = byId("pin"), status = byId("status"), line = byId("line");
 const video = document.querySelector("video"), fields = document.querySelector("fieldset");
+if (!live || !/^[a-f0-9]{64}$/.test(access)) access = "";
+if (access) pin.parentElement.remove();
 byId("paid").hidden = !live;
-byId("mode").textContent = live ? "Anam · vídeo e voz · uso pago" : "Simulação local · só texto · sem custo";
+byId("mode").textContent = live ? "Anam · vídeo e voz · conforme seu plano" : "Simulação local · só texto · sem custo";
 let active;
 
 function ready() {
   start.disabled = fields.disabled || !consent.checked ||
-    (live && !(mic.checked && cost.checked && /^[A-Za-z0-9_-]{16,64}$/.test(pin.value)));
+    (live && !(mic.checked && cost.checked && /^[A-Za-z0-9_-]{16,64}$/.test(access || pin.value)));
 }
 fields.oninput = ready;
 
@@ -66,6 +70,13 @@ function finish(run, text) {
   end.disabled = interrupt.disabled = objection.hidden = true;
   status.textContent = text + " Reinicie o servidor para outro teste.";
   line.textContent = "Teste encerrado";
+  if (live && run.connectedAt != null) {
+    const seconds = Math.round((performance.now() - run.connectedAt) / 1000);
+    const amount = (seconds / 60 * 0.16).toFixed(2).replace(".", ",");
+    byId("estimate").textContent = `O navegador estimou ${seconds} s de conexão. ` +
+      `Se todo esse tempo fosse excedente do Starter, custaria cerca de US$ ${amount}. ` +
+      "Confira o consumo real no painel da Anam.";
+  }
 }
 
 start.onclick = async () => {
@@ -74,8 +85,8 @@ start.onclick = async () => {
   fields.disabled = start.disabled = true;
   end.disabled = false;
   const headers = { "Content-Type": "application/json", "X-Lab": "closer-pt" };
-  if (live) headers["X-Lab-Pin"] = pin.value;
-  pin.value = "";
+  if (live) headers["X-Lab-Pin"] = access || pin.value;
+  access = pin.value = "";
   const run = active = { controller: new AbortController() };
   run.timeout = setTimeout(() => finish(run, "Tempo de conexão esgotado."), 25_000);
   status.textContent = live ? "Autorize o microfone no navegador." : "Preparando o roteiro…";
@@ -103,7 +114,8 @@ start.onclick = async () => {
       const events = window.anam.AnamEvent;
       run.client.addListener(events.CONNECTION_CLOSED, () => finish(run, "Conexão encerrada."));
       run.client.addListener(events.CONNECTION_ESTABLISHED, () => {
-        if (active !== run) void stop(run.client);
+        if (active !== run) return void stop(run.client);
+        run.connectedAt ??= performance.now();
       });
     }
     const streams = await run.client.stream(run.input);
@@ -112,6 +124,7 @@ start.onclick = async () => {
       return stop(run.client);
     }
     if (live) {
+      run.connectedAt ??= performance.now();
       video.srcObject = new MediaStream(streams.flatMap(stream => stream.getTracks()));
       video.hidden = false;
       line.textContent = "";
@@ -137,5 +150,9 @@ interrupt.onclick = () => {
   }
 };
 end.onclick = () => finish(active, "Teste encerrado.");
-window.addEventListener("pagehide", end.onclick);
+window.addEventListener("pagehide", () => {
+  access = pin.value = "";
+  end.onclick();
+  ready();
+});
 video.onerror = () => finish(active, "Falha de reprodução.");
