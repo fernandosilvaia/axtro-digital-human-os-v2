@@ -29,7 +29,9 @@ O Axtro Closer AI Human é a experiência comercial do Axtro Digital Human OS. E
 
 ## Implantação empresarial
 
-A implantação assistida é opcional e tem orçamento separado da assinatura mensal por volume de conversas. Inclui preparação do roteiro, testes e treinamento. A integração com CRM depende de análise técnica e proposta própria. A Anam e as alternativas de código aberto estão em estudo e não são opções de contratação.
+O piloto Brasil funciona por proposta e validação de disponibilidade. Para uma agente e um produto, a implantação única de R$ 990 inclui roteiro, respostas aprovadas e ensaio. As referências mensais são Essencial por R$ 397 com 15 conversas de até 5 minutos cada, Comercial por R$ 897 com 35 de até 7 minutos e Equipe por R$ 1.597 com 70 de até 7 minutos. Uma conversa por vez. A integração com CRM exige avaliação e orçamento à parte. As assinaturas em dólar no portal são independentes e podem ter cobrança automática de excedentes.
+
+O teste guiado em https://closer.axtroai.com/#teste usa respostas de IA pré-gravadas em vídeo. Para informações ou teste ao vivo assistido, o formulário em https://closer.axtroai.com/#agendar envia uma solicitação de contato. A equipe precisa confirmar o horário. O cadastro não gera cobrança. A Anam e as alternativas de código aberto estão em testes isolados e não são opções de contratação.
 
 ## Limites importantes
 

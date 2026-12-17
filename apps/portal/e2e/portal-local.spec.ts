@@ -102,7 +102,7 @@ test.afterAll(() => {
 test("landing pública renderiza e aponta para login", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("Axtro Closer AI Human | Closer de IA em vídeo com controle");
-  await expect(page.getByRole("heading", { name: "Seu cliente pergunta. A IA responde em vídeo." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A IA apresenta. Sua equipe fecha." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Explorar a demonstração" })).toBeVisible();
   await expect(page.locator('a[href="/login"]').first()).toBeVisible();
 });
@@ -561,13 +561,15 @@ test("visitante compara planos, explora as perguntas e valida os formulários se
     await expect(item.locator("p")).toBeHidden();
   }
   await page.getByRole("link", { name: "Planos e preços" }).click();
-  const plans = page.getByRole("link", { name: "Começar" });
+  const plans = page.getByRole("link", { name: /^Consultar / });
   await expect(plans).toHaveCount(3);
-  for (let i = 0; i < 3; i++) {
-    await plans.nth(i).click();
-    await expect(page).toHaveURL(/\/signup$/);
-    if (i < 2) await page.goBack();
+  for (const plan of ["Essencial", "Comercial", "Equipe"]) {
+    await page.getByRole("link", {name: "Consultar " + plan}).click();
+    await expect(page.locator('#agendar [name=plan]')).toHaveValue(plan);
   }
+  await page.locator(".br-usd summary").click();
+  await page.getByRole("link",{name: "Criar conta no portal"}).first().click();
+  await expect(page).toHaveURL(/\/signup$/);
   for (const link of ["Entrar", "Esqueceu a senha?", "Entrar", "Criar conta"]) {
     const email = page.locator('input[type="email"]');
     await email.fill("incompleto");
@@ -698,7 +700,7 @@ test("administrador percorre o painel, simula proposta, confere histórico e enc
     await page.getByRole("link", { name: "Ver todos os planos" }).click();
     const tab = await pricing;
     await expect(tab).toHaveURL(/\/precos$/);
-    await expect(tab.getByRole("link", { name: "Começar" })).toHaveCount(3);
+    await expect(tab.getByRole("link", { name: /^Consultar / })).toHaveCount(3);
     await tab.close();
     await visit("/dashboard");
     await page.getByRole("button", { name: "Sair da conta" }).click();

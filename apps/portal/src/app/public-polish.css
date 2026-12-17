@@ -198,53 +198,6 @@
 .pricing-page .pricing-allowance p { margin-top: 6px; font-size: .86rem; }
 .pricing-page .pricing-plan .btn { margin-top: 8px; border: 1px solid #5b5854; color: var(--closer-ink); }
 .pricing-page .pricing-plan .btn:hover { background: #262628; }
-.pricing-page .implementation {
-  margin-block: clamp(40px, 6vw, 80px);
-  padding: clamp(24px, 4vw, 50px);
-  scroll-margin-top: 24px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, .82fr);
-  align-items: center;
-  gap: clamp(28px, 6vw, 78px);
-  background: linear-gradient(125deg, #261b1b, #161517 68%);
-  border-radius: 18px;
-  border: 1px solid #573630;
-}
-.pricing-page .implementation h2 {
-  margin-block: 12px 20px;
-  font: 400 clamp(2rem, 3.5vw, 3.25rem)/1.08 var(--closer-display);
-  letter-spacing: -.04em;
-  text-wrap: balance;
-}
-.pricing-page .implementation ol { margin: 24px 0 0; padding-left: 24px; list-style: decimal-leading-zero; }
-.pricing-page .implementation li { margin-top: 12px; padding-left: 10px; }
-.pricing-page .implementation li::marker { color: var(--closer-coral); font-size: .85rem; }
-.pricing-page .proposal {
-  padding: clamp(18px, 2.5vw, 32px);
-  background: #100f12;
-  border: 1px solid var(--closer-line);
-  border-radius: 12px;
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.pricing-page .proposal h3 { margin: 0 0 4px; font-size: 1.35rem; letter-spacing: -.03em; }
-.pricing-page .proposal label { font-size: .95rem; }
-.pricing-page .proposal select {
-  min-height: 48px;
-  padding: 8px 12px;
-  width: 100%;
-  border: 1px solid #86817b;
-  border-radius: 8px;
-  font: inherit;
-  color: var(--closer-ink);
-  background-color: #201f22;
-}
-.pricing-page .proposal-crm { display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 44px; }
-.pricing-page .proposal-crm input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--closer-red); }
-.pricing-page .proposal .btn { background: var(--closer-red); color: white; white-space: normal; text-align: center; min-height: 48px; }
-.pricing-page .proposal p { font-size: .85rem; line-height: 1.55; overflow-wrap: anywhere; }
-.pricing-page .proposal strong { color: var(--closer-ink); }
 .pricing-page .pricing-terms { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 54px; margin-block: 32px; }
 .pricing-page .pricing-terms h2 { font-size: 1.1rem; }
 .pricing-page .pricing-terms p { margin-top: 8px; font-size: .9rem; }
@@ -262,7 +215,7 @@
   .closer-public.landing section[id] { scroll-margin-top: 110px; }
   .closer-public .insurance-sample { flex-wrap: wrap; width: calc(100% - 48px); gap: 14px; }
   .closer-public .insurance-sample p { order: 1; max-width: none; }
-  .pricing-page .pricing-options, .pricing-page .pricing-terms, .pricing-page .implementation { grid-template-columns: minmax(0, 1fr); }
+  .pricing-page .pricing-options, .pricing-page .pricing-terms { grid-template-columns: minmax(0, 1fr); }
   .closer-public .closer-system-copy { grid-row: 1; }
   .closer-public .example-dialogue { min-height: 0; }
 }
@@ -288,8 +241,6 @@
   .closer-public .sample-identity .section-kicker { font-size: .66rem; }
   .closer-public .closer-flow-grid { margin-top: 22px; }
   .closer-public .example-sectors button { padding-inline: 10px; font-size: .82rem; }
-  .pricing-page .implementation { padding: 22px 16px 16px; }
-  .pricing-page .proposal { padding: 16px; }
 }
 @media (max-width: 370px) {
   .closer-public.landing .landing-nav-inner { padding-inline: 12px; }

@@ -1,0 +1,104 @@
+import { createHmac } from "node:crypto";
+import { SITE_NAME, SITE_URL } from "../../lib/site.ts";
+import { contact, fields, periods, plans, preferredDates, type ContactStatus, type Field } from "./contract.ts";
+
+function parse(form: FormData, now: Date) {
+  const data = new Map<Field, string>();
+  if (!(form instanceof FormData)) return "invalid";
+  for (const [key, value] of form.entries()) {
+    if (typeof value !== "string") return "invalid";
+    if (key.startsWith("$ACTION_")) continue;
+    const field = key as Field;
+    if (!fields.includes(field) || data.has(field) || value.length > 254 || /\p{C}/u.test(value)) return "invalid";
+    data.set(field, value.trim());
+  }
+  const name = data.get("name") ?? "";
+  const company = data.get("company") ?? "";
+  const email = data.get("email")?.toLowerCase() ?? "";
+  const plan = data.get("plan") ?? "";
+  const intent = data.get("intent");
+  const date = data.get("date");
+  const period = data.get("period");
+  if (data.get("website") !== "" || data.get("consent") !== "contact"
+    || !/^[\p{L}][\p{L}\p{M} ’'.-]{1,79}$/u.test(name)
+    || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} &’'.,()-]{0,99}$/u.test(company)
+    || !/^[a-z0-9_+.'-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,63}$/.test(email)
+    || email.startsWith(".") || email.includes(".@") || email.includes("..")
+    || email.split("@")[1]?.split(".").some(label => label.length > 63 || label.startsWith("-") || label.endsWith("-"))
+    || (plan && !plans.some(item => item === plan))
+    || (intent !== "test" && intent !== "info")) return "invalid";
+
+  let preference = "";
+  if (intent === "test") {
+    const { min, max } = preferredDates(now);
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < min || date > max
+      || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date
+      || [0, 6].includes(new Date(date).getUTCDay()) || (period !== "morning" && period !== "afternoon")) return "date";
+    preference = date.split("-").reverse().join("/") + " · " + periods[period] + " (Brasília), a confirmar";
+  } else if (date !== undefined || period !== undefined) return "invalid";
+  return { name, company, email, plan, preference };
+}
+
+type Delivery = {
+  origin: string | null;
+  site: string | null;
+  key: string | undefined;
+  fake: boolean;
+  now: Date;
+  send: typeof fetch;
+};
+
+const hour = 3_600_000;
+
+// Each warm process retains at most 100 keyed fingerprints. The reservation
+// is synchronous before the first await. Errors still consume the rate budget.
+export function createDelivery() {
+  let attempts: { at: number; address: string; fingerprint: string; accepted: boolean }[] = [];
+  return async (form: FormData, { origin, site, key, fake, now, send }: Delivery): Promise<ContactStatus> => {
+    const local = !key && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(origin ?? "");
+    if ((origin !== SITE_URL && !local) || site !== "same-origin") return "unavailable";
+    const data = parse(form, now);
+    if (typeof data === "string") return data;
+    if (fake || !key?.trim()) return "unavailable";
+
+    const hash = (input: string) => createHmac("sha256", key).update(input).digest("hex");
+    const address = hash(data.email);
+    const fingerprint = hash(JSON.stringify(data));
+    const at = now.getTime();
+    attempts = attempts.filter(entry => at - entry.at < 24 * hour);
+    const recent = attempts.filter(entry => at - entry.at < hour);
+    if (attempts.some(entry => entry.fingerprint === fingerprint && (entry.accepted || at - entry.at < 30_000))
+      || attempts.length >= 100 || recent.length >= 20
+      || recent.filter(entry => entry.address === address).length >= 2) return "unavailable";
+    const attempt = { at, address, fingerprint, accepted: false };
+    attempts.push(attempt);
+    try {
+      const response = await send("https://api.resend.com/emails", {
+        method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + key,
+          "Idempotency-Key": "closer-br/" + fingerprint,
+        },
+        body: JSON.stringify({
+          from: SITE_NAME + " <no-reply@axtroai.com>",
+          to: [contact],
+          subject: data.preference ? "Closer Brasil · Solicitação de teste" : "Closer Brasil · Pedido de informações",
+          text: [
+            "Pedido pelo site do Closer Brasil. Contato autorizado apenas para este pedido.",
+            "Nome: " + data.name, "Empresa: " + data.company, "E-mail: " + data.email,
+            "Plano de interesse: " + (data.plan || "A definir"),
+            data.preference ? "Preferência: " + data.preference : "Solicita informações por e-mail.",
+          ].join("\n"),
+        }),
+      });
+      if (!response.ok) return "unavailable";
+      const result = await response.json();
+      if (typeof result?.id !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(result.id) || result.error) return "unavailable";
+      attempt.accepted = true;
+      return "accepted";
+    } catch {
+      return "unavailable";
+    }
+  };
+}

@@ -1,53 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { ContactForm } from "../contato/form";
 
-const VOLUMES = ["Ainda não sei", "Até 7", "8 a 30", "31 a 85", "86 a 150", "Mais de 150"] as const;
-const CONTACT = "fernando@axtroai.com";
-
-export function ImplementationRequest() {
-  const [ready, setReady] = useState(false);
-  const [volume, setVolume] = useState<string>(VOLUMES[0]);
-  const [crm, setCrm] = useState(false);
-  // Before hydration the e-mail must not claim an unconfirmed volume or CRM preference.
-  useEffect(() => setReady(true), []);
-  const subject = "Proposta de implantação do Axtro Closer";
-  const body = [
-    "Olá, equipe Axtro!",
-    "",
-    "Gostaria de uma proposta para implantar uma agente de IA em vídeo na minha empresa.",
-    ...(volume === VOLUMES[0] ? [] : [`Volume mensal estimado de ${volume.toLowerCase()} conversas.`]),
-    ...(crm ? ["Gostaria de avaliar também a integração com meu CRM."] : []),
-    "",
-    "Como funciona o primeiro teste com a minha equipe?",
-  ].join("\r\n");
-  const href = `mailto:${CONTACT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
+export function ImplementationRequest({ plan }: { plan?: string | undefined }) {
   return (
-    <section className="implementation" id="implantacao" aria-labelledby="implementation-title">
+    <section id="agendar" className="br-meeting" aria-labelledby="meeting-title">
       <div>
-        <span className="section-kicker">Implantação sob proposta</span>
-        <h2 id="implementation-title">Sua primeira agente, com o roteiro da sua empresa.</h2>
-        <p>O orçamento separa a implantação inicial da mensalidade. Você escolhe o plano depois de definir o volume de conversas.</p>
+        <span className="section-kicker">Reunião com a Axtro</span>
+        <h2 id="meeting-title">Traga a pergunta que mais trava suas vendas.</h2>
+        <p>Peça um teste ao vivo em português. Na reunião, você faz o papel do cliente e testa como a agente lida com uma objeção.</p>
         <ol>
-          <li>Selecionamos um produto e as dúvidas mais comuns dos clientes.</li>
-          <li>Montamos o roteiro e testamos as respostas com sua equipe.</li>
-          <li>Treinamos os vendedores para assumir a conversa no momento combinado.</li>
+          <li>Escolha uma data ou peça só as informações.</li>
+          <li>Nossa equipe confirma o horário e o formato por e-mail.</li>
+          <li>No teste, use um exemplo fictício, sem dados de clientes.</li>
         </ol>
+        <p>Sem cartão ou compromisso de compra. O pedido não reserva um horário automaticamente.</p>
+        {plan && <p className="br-chosen">Interesse selecionado · <strong>{plan}</strong></p>}
       </div>
-      <div className="proposal">
-        <h3>Peça uma proposta</h3>
-        <label htmlFor="monthly-volume">Conversas por mês</label>
-        <select id="monthly-volume" disabled={!ready} value={volume} onChange={(event) => setVolume(event.target.value)}>
-          {VOLUMES.map((option) => <option key={option}>{option}</option>)}
-        </select>
-        <label className="proposal-crm">
-          <input type="checkbox" disabled={!ready} checked={crm} onChange={(event) => setCrm(event.target.checked)} />
-          Incluir avaliação do meu CRM
-        </label>
-        {crm && <p>A integração depende de análise técnica e orçamento separado.</p>}
-        <a className="btn btn-primary" href={href} aria-describedby="proposal-help">Abrir pedido no e-mail</a>
-        <p id="proposal-help">Revise a mensagem no seu aplicativo de e-mail antes de enviar. Você também pode escrever para <strong>{CONTACT}</strong>.</p>
+      <div>
+        <ContactForm key={plan ?? "none"} plan={plan} />
+        <noscript><a href="mailto:fernando@axtroai.com?subject=Proposta%20Axtro%20Closer&amp;body=Gostaria%20de%20uma%20proposta.">Abrir pedido no e-mail</a></noscript>
       </div>
     </section>
   );

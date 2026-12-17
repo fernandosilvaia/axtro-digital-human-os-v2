@@ -1,0 +1,62 @@
+.card {
+  display: grid;
+  gap: 12px;
+  color-scheme: dark;
+  background: #131416;
+  border: 1px solid #363639;
+  border-radius: 22px;
+  color: #f7f3ed;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 32px);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.card fieldset, .card label { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; gap: 14px; }
+.card legend { font-weight: 600; margin-bottom: 10px; }
+.card label { font-size: .9rem; font-weight: 500; gap: 6px; }
+.pair { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr)); }
+.card :is(input:not([type=radio],[type=checkbox]),select) {
+  box-sizing: border-box;
+  appearance: auto;
+  height: 48px;
+  width: 100%;
+  min-width: 0;
+  border-radius: 9px;
+  border: 1px solid #75757b;
+  background: #0e0f11;
+  color: #fff;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 1rem;
+}
+.card .choice, .card .permission { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.card .choice {
+  min-height: 48px;
+  padding: 8px 12px;
+  background: #1c1d21;
+  border: 1px solid #77777f;
+  border-radius: 9px;
+}
+.card .choice:has(:checked) { color: #ffad9e; background: #341e1d; border-color: #ff8c7b; }
+.card input:is([type=radio],[type=checkbox]) { flex: none; margin: 0; width: 19px; height: 19px; accent-color: #ff8c7b; }
+.card .permission, .hint, .feedback { color: #cecccb; font-size: .875rem; font-weight: 400; }
+.card .permission { align-items: flex-start; padding-block: 4px; }
+.card button {
+  min-height: 50px;
+  color: white;
+  background: #bc382d;
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  padding: 12px;
+}
+.card button:hover { background: #a83026; }
+.card button:disabled { cursor: wait; }
+.card a { color: #ffab9e; text-decoration: underline; text-underline-offset: 3px; }
+.card .trap { position: absolute; clip-path: inset(100%); pointer-events: none; max-width: 1px; max-height: 1px; }
+.feedback:empty { display: none; }

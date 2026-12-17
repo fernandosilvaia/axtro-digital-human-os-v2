@@ -280,3 +280,7 @@
 ## D-V2-232. Três ensaios independentes em português
 
 17/12/2026. [ADR 064](../adr/ADR-064-closer-pt-lab.md). Separar o teste de voz interativo do Mac, a renderização CUDA e a sessão funcional da Anam. Não há escolha de provedor ou alteração no kernel. A palavra de interrupção e uma nova pergunta invalidam a reprodução anterior. O limite do microfone conta desde a aquisição da trilha, inclusive durante a carga do módulo de áudio.
+
+## D-V2-233. Piloto Brasil por proposta e teste guiado da Lia
+
+17/12/2026. [ADR 065](../adr/ADR-065-piloto-brasil.md). A oferta em reais limita sessões e duração, inclui implantação única obrigatória e exige validação técnica. Separar do catálogo de assinaturas em dólar. O simulador público usa margem por venda informada e arredonda para cima a quantidade de vendas adicionais. Nenhuma promessa de ganho. Expor quatro vídeos sintéticos estáticos por nomes exatos e identificados. Origem canônica, validação, recibo de e-mail, idempotência e limites em memória por processo para o formulário comercial. Um novo plano reinicia o formulário e o estado de envio. Os limites não garantem cota única entre réplicas ou reinícios. Reavaliar na borda antes de ampliar tráfego. Sem alteração do status de qualquer provedor ou cota real. Reverter com a versão anterior do Portal.

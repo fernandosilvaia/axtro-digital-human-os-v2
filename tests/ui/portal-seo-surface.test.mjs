@@ -69,10 +69,19 @@ test("landing positions the verified Closer AI Human experience without fabricat
   const raissaHero = join(portal, "public", "assets", "digital-human", "raissa-closer-hero.png");
 
   assert.match(landing, /title: "Axtro Closer AI Human \| Closer de IA em vídeo com controle"/);
-  assert.match(landing, /<h1 id="closer-hero-title">Seu cliente pergunta\. A IA responde em vídeo\.<\/h1>/);
+  assert.match(landing, /<h1 id="closer-hero-title">A IA apresenta\. <em>Sua equipe fecha\.<\/em><\/h1>/);
   assert.match(landing, /<DemoSubmitButton className="btn btn-primary btn-large">Explorar a demonstração <ArrowIcon \/><\/DemoSubmitButton>/);
   assert.match(landing, /IA sempre identificada/);
-  assert.match(landing, /IA IDENTIFICADA/);
+  const player = read("apps/portal/src/app/lia.tsx");
+  assert.match(player, /Agente de IA/);
+  assert.match(player, /Vídeos pré-gravados/);
+  assert.doesNotMatch(player, /getUserMedia|autoPlay|fetch\(/);
+  assert.match(landing, /<LiaPreview/);
+  for (const name of ["offer", "cost", "crm", "test"]) {
+    assert.match(player, new RegExp('key: "' + name + '"'));
+    const video = readFileSync(join(portal, "public", "assets", "digital-human", "lia-" + name + ".mp4"));
+    assert.equal(video.subarray(4, 8).toString(), "ftyp");
+  }
   assert.match(landing, /src="\/assets\/digital-human\/raissa-closer-hero\.png"/);
   assert.match(landing, /alt="Raissa no estúdio Axtro, identidade visual da experiência Closer AI Human"/);
   assert.equal(existsSync(raissaHero), true, "A imagem local autorizada da Raissa deve existir");
@@ -166,11 +175,19 @@ test("assisted implementation stays separate from billing, the live demo and ava
   assert.match(pricing, /PLAN_CATALOG\[planId\]/);
   assert.match(pricing, /implantação assistida é opcional e cobrada à parte/);
   assert.doesNotMatch(pricing, /Recomendado/);
-  assert.match(proposal, /id="implantacao"/);
+  const pilot = read("apps/portal/src/app/brasil.tsx");
+  assert.match(pilot, /id="implantacao"/);
+  assert.match(pilot, /SETUP = 990/);
+  for (const [name, price, number, length] of [["Essencial",397,15,5],["Comercial",897,35,7],["Equipe",1597,70,7]]) {
+    assert.ok(pilot.includes(`name: "${name}", monthly: ${price}, calls: ${number}, minutes: ${length}`));
+  }
+  assert.match(proposal, /id="agendar"/);
+  assert.match(proposal, /<ContactForm key=\{plan/);
   assert.match(proposal, /mailto:/);
-  assert.doesNotMatch(proposal + examples, /\bfetch\(|localStorage|sessionStorage|<form|\/api\//);
+  assert.match(pilot, /Sem cobrança automática no piloto/);
+  assert.doesNotMatch(pilot + proposal + examples, /\bfetch\(|localStorage|sessionStorage|<form|\/api\/|\/signup/);
   for (const page of [home, read("apps/portal/public/llms.txt"), read("apps/portal/public/llms-full.txt")]) {
-    assert.match(page, /Anam e (?:as )?alternativas de código aberto estão em estudo/);
+    assert.match(page, /Anam e (?:as )?alternativas de código aberto estão em testes isolados/);
     assert.match(page, /não são opções de contratação/);
   }
 });

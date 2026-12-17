@@ -1,0 +1,7 @@
+# ADR 065. Teste guiado e solicitação do piloto Brasil
+
+17/12/2026. M5-03. Publicar somente o retrato sintético da Lia e vídeos finais de respostas aprovadas. Não publicar modelos, voz isolada, entradas de participante ou rotas de laboratório. Uma reprodução por vez, sob demanda, com equivalente textual. Apresentar como teste guiado de IA. Separar cadastro para teste ao vivo assistido, sujeito a confirmação.
+
+A oferta em reais é comercial, por proposta, condicionada à validação de qualidade, custo e disponibilidade. Sem assinatura, excedente automático ou nova permissão de vídeo ao cadastrar. Manter preços do catálogo de assinaturas em dólar identificados separadamente.
+
+Contrato privado do formulário via Server Action do próprio Portal. Entrada restrita a nome, empresa, e-mail de contato, interesse em informações ou teste, plano opcional, data e período preferidos em Brasília para o teste e autorização específica de contato. Apenas pedido direto do visitante. Origem aprovada, proteção contra robôs e limites em memória. Não ingerir anexos, mensagens livres, metadados de tenant ou dados de clientes. Uma mensagem de texto ao contato comercial fixo da Axtro via Resend, sem resposta automática ao endereço informado, sem persistência adicional. Informar na política o tratamento do pedido. Só exibir aceite se houver recibo do provedor. Nunca afirmar reserva de horário. Erros orientam contato manual. Não há ação de modelo, API de integração ou tabela nova. Reversível removendo a ação e a interface.

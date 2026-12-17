@@ -17,7 +17,7 @@ export default function PrivacyPage() {
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 24px", lineHeight: 1.65 }}>
       <h1 style={{ fontSize: "1.5rem", marginBottom: 8 }}>Aviso de Privacidade</h1>
       <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: 24 }}>
-        Versão 1 · 11/08/2026 · Este aviso descreve a prática real da plataforma e passará por
+        Versão 2 · 17/12/2026 · Este aviso descreve a prática real da plataforma e passará por
         revisão jurídica formal; a versão revisada substituirá esta.
       </p>
       <section style={{ display: "grid", gap: 16, fontSize: "0.95rem" }}>
@@ -28,6 +28,12 @@ export default function PrivacyPage() {
         dados do workspace que você cadastra (nome da empresa, agentes, fontes de conhecimento),
         transcrições persistentes somente quando essa finalidade for consentida especificamente e
         registros de uso (tokens de IA, conversas de vídeo) para medição e limites do plano.</p>
+        <p><strong>Teste guiado e pedido de contato.</strong> Os vídeos da Lia na página inicial
+        são pré-gravados e não usam sua câmera ou microfone. Quando você solicita informações ou um
+        teste ao vivo, usamos seu nome, empresa, e-mail, interesse e eventuais preferências de plano
+        e horário para responder ao pedido. A mensagem segue pelo serviço de e-mail Resend para a
+        caixa comercial da Axtro, onde permanece até exclusão manual. O Portal usa limites temporários
+        de envio para evitar abuso. O pedido não cria uma conta nem inscreve você em campanhas.</p>
         <p><strong>Conversas com as agentes.</strong> As agentes se identificam sempre como IA.
         A conversa em texto opera sem exigir nenhuma finalidade opcional. A conversa em vídeo (voz
         e imagem processadas em tempo real para realizar a conversa) hoje exige consentimento

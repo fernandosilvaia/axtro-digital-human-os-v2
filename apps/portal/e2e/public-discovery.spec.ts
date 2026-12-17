@@ -26,7 +26,7 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 async function expectKeyboardReachableCta(page: Page) {
-  const demoCta = page.getByRole("button", { name: "Explorar a demonstração" });
+  const demoCta = page.getByRole("link", { name: "Agendar teste ao vivo" });
   await page.locator("body").focus();
 
   for (let index = 0; index < 20; index += 1) {
@@ -84,7 +84,7 @@ for (const viewport of [
       await expectCanonicalMetadata(page, "/");
       await expect(page).toHaveTitle("Axtro Closer AI Human | Closer de IA em vídeo com controle");
       await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Axtro Closer AI Human | Closer de IA em vídeo com controle");
-      await expect(page.getByRole("heading", { name: "Seu cliente pergunta. A IA responde em vídeo." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "A IA apresenta. Sua equipe fecha." })).toBeVisible();
       await expect(page.getByRole("button", { name: "Explorar a demonstração" })).toBeVisible();
       await expect(page.getByText("IA sempre identificada", { exact: true })).toBeVisible();
       const raissa = page.getByAltText("Raissa no estúdio Axtro, identidade visual da experiência Closer AI Human");
@@ -104,7 +104,7 @@ for (const viewport of [
       await page.goto("/precos");
       await expectCanonicalMetadata(page, "/precos");
       await expectNoHorizontalOverflow(page);
-      await expect(page.getByRole("link", { name: "Começar" }).first()).toBeVisible();
+      await expect(page.getByRole("link", { name: /^Consultar / })).toHaveCount(3);
     });
 
     test("exemplos e pedido de implantação funcionam sem iniciar chamadas nem enviar dados", async ({ page, baseURL }) => {
@@ -128,26 +128,52 @@ for (const viewport of [
         await expect(dialogue).toContainText(answer);
       }
       await expectNoHorizontalOverflow(page);
-      await page.getByRole("link", { name: "Pedir proposta", exact: true }).click();
+      await page.getByRole("link", { name: "Ver perguntas" }).click();
+      const video = page.locator("#teste video");
+      expect(await video.getAttribute("src")).toBeNull();
+      for (const [question, key] of [["O que você faz?", "offer"], ["Achei caro", "cost"], ["E o meu CRM?", "crm"], ["Como testar?", "test"]] as const) {
+        await page.getByRole("button", { name: question, exact: true }).click();
+        await expect(video).toHaveAttribute("src", "/assets/digital-human/lia-" + key + ".mp4");
+        await expect.poll(() => video.evaluate(el => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+        await expect(page.locator("#lia-transcript")).not.toBeEmpty();
+      }
+      await page.getByRole("button", { name: "Pausar" }).click();
+      expect(await video.evaluate(el => (el as HTMLVideoElement).paused)).toBe(true);
+      await page.getByRole("link", { name: "Ver planos para a minha empresa" }).click();
       await expect(page).toHaveURL(/\/precos#implantacao$/);
-      const proposal = page.getByRole("region", { name: /Sua primeira agente/ });
-      await expect(proposal).toBeInViewport();
-      const mail = proposal.getByRole("link", { name: "Abrir pedido no e-mail" });
-      const draft = async () => new URL((await mail.getAttribute("href")) ?? "");
-      expect((await draft()).searchParams.get("body")).not.toContain("meu CRM");
-      await proposal.getByLabel("Conversas por mês").selectOption({ label: "86 a 150" });
-      const includeCrm = proposal.getByRole("checkbox");
-      await includeCrm.press("Space");
-      await expect(proposal.getByText(/orçamento separado/)).toBeVisible();
-      const message = await draft();
-      expect(message.protocol).toBe("mailto:");
-      expect(message.pathname).toBe("fernando@axtroai.com");
-      expect(message.searchParams.get("subject")).toContain("implantação");
-      expect(message.searchParams.get("body")).toContain("86 a 150");
-      expect(message.searchParams.get("body")).toContain("meu CRM");
-      await includeCrm.uncheck();
-      await expect(proposal.getByText(/orçamento separado/)).toHaveCount(0);
-      expect((await draft()).searchParams.get("body")).not.toContain("meu CRM");
+      const cards = page.locator(".br-options article");
+      await expect(cards).toHaveCount(3);
+      for (const [index, total] of ["1.387", "1.887", "2.587"].entries()) {
+        await expect(cards.nth(index)).toContainText("R$ " + total);
+      }
+      const result = page.locator(".br-result");
+      const range = page.getByRole("slider", { name: /Conversas por mês/ });
+      await expect(result).toContainText("1 venda adicional");
+      await range.press("ArrowRight");
+      await expect(result).toContainText("Comercial");
+      await expect(result).toContainText("2 vendas adicionais");
+      const margin = page.getByLabel("Margem por venda");
+      await margin.fill("0");
+      await expect(result).toContainText("Informe a margem");
+      await margin.fill("250");
+      await expect(result).toContainText("4 vendas adicionais");
+      await range.press("End");
+      await expect(result).toContainText("sob medida");
+      await range.press("ArrowLeft");
+      await expect(result).toContainText("Equipe");
+      await page.getByLabel("Duração por conversa").selectOption("8");
+      await expect(result).toContainText("sob medida");
+      await page.getByRole("link", { name: "Conversar sobre este cenário" }).click();
+      const form = page.getByRole("form", { name: "Contato com a Axtro" });
+      await expect(form.locator("input[name=plan]")).toHaveValue("Sob medida");
+      await page.getByRole("link", { name: "Consultar Comercial" }).click();
+      await expect(form.locator("input[name=plan]")).toHaveValue("Comercial");
+      await expect(form.getByLabel("Data preferida")).toBeVisible();
+      await form.getByLabel("Informações").check();
+      await expect(form.getByLabel("Data preferida")).toHaveCount(0);
+      await expect(form.getByRole("checkbox")).not.toBeChecked();
+      await form.getByRole("button", { name: "Pedir informações" }).click();
+      await expect(form.getByLabel("Seu nome")).toBeFocused();
       await expectNoHorizontalOverflow(page);
       expect(effects).toEqual([]);
     });
@@ -158,9 +184,8 @@ test("sem JavaScript o pedido permanece disponível sem atribuir opções ao vis
   const page = await browser.newPage({ javaScriptEnabled: false });
   try {
     await page.goto("/precos#implantacao");
-    const proposal = page.locator("#implantacao");
-    await expect(proposal.getByRole("checkbox")).toBeDisabled();
-    await expect(proposal.getByRole("combobox")).toBeDisabled();
+    const proposal = page.locator("#agendar");
+    await expect(proposal.getByRole("checkbox")).not.toBeChecked();
     const href = await proposal.getByRole("link", { name: "Abrir pedido no e-mail" }).getAttribute("href");
     const draft = new URL(href ?? "");
     expect(draft.protocol).toBe("mailto:");

@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## M5-03 · Piloto Brasil, 17/12/2026
+
+Início com M5-02 e IMP-03 concluídos. Escopo fechado no Portal em src/proxy.ts (lista exata de quatro vídeos públicos) e src/app/{page.tsx,public-polish.css,brasil.css,lia.tsx,brasil.tsx,contato/*,precos/page.tsx,precos/implantacao.tsx,privacidade/page.tsx,sitemap.ts}, public/{assets/digital-human/lia*,llms*.txt}, e2e/{portal,portal-local,public-discovery}.spec.ts, testes de UI de SEO, formulário e exposição pública. ADR-065, decisões, progresso e simulação privada em artifacts/local/economia-brasil.html. Entrega com prova de navegação móvel, teste guiado, preços em reais e pedido de contato com preferência de horário. Sem alteração de cobrança, credencial ou agenda. Publicar somente o Portal e verificar o domínio, sem envio de cadastro real.
+
+Validação local. Site com quatro clipes sintéticos da Lia, simulador de equilíbrio, preços por escopo e interesse comercial via Server Action. A equipe precisa confirmar os horários. Com modelos e provedor de e-mail simulados, verificados recibo ausente, horário inválido, falha de mídia no laboratório e troca de plano durante e após o envio. Lint, tipos do repositório e do Portal, build Next, 2.578 testes Node, 96 Python com dois ignorados, nove validadores e 20 testes públicos passaram. Inspeção do site a 320, 390, 768, 1024, 1280 e 1440 px, sem transbordamento horizontal. A calculadora comercial privada funciona offline. Sem teste de entrega real de e-mail, pagamento ou ativação de avatar externo.
+
 ## IMP-03 · Laboratório local de vídeo PT-BR, 17/12/2026
 
 Início após IMP-02 e M2-13. Nove validações iniciais verdes. Escopo em `experiments/realtime-lab/closer-pt/` (Anam, renderização aberta e ensaio interativo local), testes próprios em `tests/python/test_closer_pt*.py` e no laboratório, ADR-064, matriz, decisões e progresso. Amostras sintéticas privadas em `artifacts/local/closer-pt/`. Parar após implementar os caminhos isolados, provar os que têm recursos disponíveis e listar limites. Não alterar o Office, comprar planos, criar sessões pagas ou expor o laboratório à internet.
