@@ -1,0 +1,54 @@
+# Lia • Axtro Closer em português com a Anam
+
+Ensaio individual de IMP-03 conforme a [ADR 064](../../../../docs/adr/ADR-064-closer-pt-lab.md). A Lia usa uma persona de catálogo e um roteiro comercial reduzido. Não há acesso ao portal, CRM, agenda, ferramentas ou dados de clientes. Use apenas cenários fictícios. A finalidade é um teste funcional. Qualquer comparação de desempenho depende de autorização contratual específica.
+
+## Teste gratuito
+
+Na raiz do projeto, use Node 24 ou 26.
+
+```sh
+cd experiments/realtime-lab/closer-pt/anam
+node server.mjs
+```
+
+Abra o endereço impresso no terminal em Chrome. Aceite a identificação de IA, inicie, selecione a objeção, interrompa e encerre. O dublê local usa somente texto e dispensa instalação. Mesmo com credenciais no ambiente, este comando permanece local. Encerre o processo com Ctrl+C. Reinicie para outro teste.
+
+## Vídeo e voz com custo
+
+Confirme antes a disponibilidade do modelo Cara 4.1 Express, a tarifa, o saldo e os termos de uso da conta. Faça o teste numa máquina privada, sem proxy, túnel, gravação de tela ou extensão que inspecione tráfego.
+
+O SDK oficial [@anam-ai/js-sdk 4.31.0](https://www.npmjs.com/package/@anam-ai/js-sdk/v/4.31.0) (MIT) gerencia o WebRTC e a interrupção. Ele fica fora das dependências de produção. O servidor verifica o SHA-256 do arquivo antes de servir o SDK, sem CDN. A alternativa é o dublê local. Para preparar uma nova cópia deste laboratório, execute uma vez nesta pasta.
+
+```sh
+(
+  set -e
+  mkdir -p node_modules
+  curl -fsS https://registry.npmjs.org/@anam-ai/js-sdk/-/js-sdk-4.31.0.tgz -o node_modules/sdk.tgz
+  echo "50ef9afabf4f746e414a6b1c9516753c35a031201d873be482bcad102521595f  node_modules/sdk.tgz" | shasum -a 256 -c -
+  tar -xOzf node_modules/sdk.tgz package/dist/umd/anam.js > node_modules/anam.js
+  tar -xOzf node_modules/sdk.tgz package/dist/umd/anam.js.LICENSE.txt > node_modules/anam.js.LICENSE.txt
+)
+```
+
+Use uma chave exclusiva de teste e um código local aleatório e descartável de 16 a 64 letras, números, hífens ou sublinhados. Gere e guarde o código em um gerenciador de senhas. No zsh, leia ambos sem eco e sem gravá-los no histórico.
+
+```zsh
+(
+  read -rs 'ANAM_API_KEY?Chave de teste da Anam '
+  echo
+  read -rs 'ANAM_LAB_PIN?Código local descartável '
+  echo
+  export ANAM_API_KEY ANAM_LAB_PIN
+  node server.mjs --live
+)
+```
+
+O modo pago recusa configuração incompleta. Abra a URL local, confirme a identificação de IA, o uso da voz e o gasto de uma sessão. Digite somente o código local e permita o microfone. A chave permanece no servidor. A câmera do participante fica desabilitada. Converse em português, interrompa uma resposta e use **Encerrar** antes de sair. A voz será processada pela Anam. Solicitamos gravação e armazenamento de transcrições desativados. Isso não garante retenção zero de metadados.
+
+## Limites e verificação
+
+- O servidor atende apenas em 127.0.0.1, porta aleatória. Valida host, origem, cabeçalhos e o [pedido de admissão](admission.schema.json). Há cinco minutos para iniciar e três tentativas de código.
+- Antes da emissão, o servidor registra no terminal apenas o aceite, versão, modo, horário e identificador aleatório. Uma emissão por processo, inclusive se o resultado for incerto. Sem repetição automática. O navegador recebe uma [credencial de sessão](session.schema.json) efêmera para o SDK.
+- A [API de emissão](https://anam.ai/docs/api-reference/sessions/create-session-token) recebe maxSessions igual a 1, validade de 120 segundos e duração máxima de 120 segundos. O navegador encerra em até 120 segundos após obter a credencial. A emissão expira em 8 segundos e o navegador desiste da conexão em 25 segundos. O limite de tempo não fixa o preço em reais. Confira o consumo na conta após o teste.
+- **Interromper fala** sinaliza a interrupção ao [SDK](https://anam.ai/docs/javascript-sdk/quickstart). **Encerrar** desliga as faixas locais imediatamente e solicita o fim do streaming. Em caso de falha, feche a aba e confira a sessão no provedor antes de repetir.
+- Execute `node --test lab.test.mjs` com as dependências de desenvolvimento do portal e Chrome instalados. Os testes usam dublês de HTTP, mídia e SDK. Se o pacote oficial estiver presente, o Chrome também inicializa o cliente com um valor sintético, sem abrir uma sessão. Uma conversa paga, a naturalidade da voz e o funcionamento na rede real ainda precisam de teste autorizado.

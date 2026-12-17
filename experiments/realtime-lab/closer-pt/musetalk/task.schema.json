@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private, single-sample MuseTalk v15 inference configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_0"],
+  "properties": {
+    "task_0": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["video_path", "audio_path"],
+      "properties": {
+        "video_path": {"const": "inputs/avatar.mp4"},
+        "audio_path": {"const": "inputs/ptbr.wav"}
+      }
+    }
+  },
+  "examples": [
+    {"task_0": {"video_path": "inputs/avatar.mp4", "audio_path": "inputs/ptbr.wav"}}
+  ]
+}

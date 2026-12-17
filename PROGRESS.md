@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## IMP-03 · Laboratório local de vídeo PT-BR, 17/12/2026
+
+Início após IMP-02 e M2-13. Nove validações iniciais verdes. Escopo em `experiments/realtime-lab/closer-pt/` (Anam, renderização aberta e ensaio interativo local), testes próprios em `tests/python/test_closer_pt*.py` e no laboratório, ADR-064, matriz, decisões e progresso. Amostras sintéticas privadas em `artifacts/local/closer-pt/`. Parar após implementar os caminhos isolados, provar os que têm recursos disponíveis e listar limites. Não alterar o Office, comprar planos, criar sessões pagas ou expor o laboratório à internet.
+
+Conclusão. [Lia no Mac](experiments/realtime-lab/closer-pt/mac/README.md) com nove clipes sintéticos 540p a 25 fps. Chrome com fala sintética de preço reconhecida por Whisper em português e vídeo correspondente, interrupção, falha para voz, recusa de origem e liberação do microfone inclusive com carga travada. Nove testes Python, cinco em Node com dublês e SDK offline, lint e nove validadores passaram. A [Anam](experiments/realtime-lab/closer-pt/anam/README.md) depende de acesso autorizado e credencial para avaliar voz real. [MuseTalk](experiments/realtime-lab/closer-pt/musetalk/README.md) preparou mídia de entrada, sem GPU CUDA para inferência. Nenhum envio de áudio real, gasto, decisão de provedor ou ensaio completo de qualidade.
+
 ## M5-03 · Implantação empresarial do Closer, 17/12/2026
 
 Início. Revisão do site após M5-02, M5-03 e QA-01. Escopo fechado no Portal em `src/app/{page.tsx,public-polish.css,exemplos.tsx,precos/page.tsx,precos/implantacao.tsx,sitemap.ts}`, `public/llms*.txt`, `e2e/{portal,portal-local,public-discovery}.spec.ts`, além de `tests/ui/portal-seo-surface.test.mjs`, decisões e progresso. Validar a jornada da página inicial até o pedido de proposta por e-mail, inclusive no celular. Preservar controle de demonstração, catálogo, cobrança e estado dos provedores.

@@ -276,3 +276,7 @@
 ## D-V2-231. Implantação assistida sob proposta
 
 17/12/2026. Oferecer a implantação separadamente da assinatura e avaliar integrações por projeto. O visitante escolhe volume e interesse em CRM no navegador, revisa e envia pelo próprio e-mail. Manter a simulação geral sob o controle existente. A Anam e as opções abertas aparecem apenas como pesquisa. Remover o selo de plano recomendado porque o excedente uniforme pode tornar um plano menor mais econômico. Explicitar que pode haver cobrança automática após o volume incluído em assinaturas ativas, conforme a reserva e a ativação em 0080 e 0040. Sem tabela nova, alteração de pagamento ou promoção de tecnologia. Reversão limitada às páginas, textos públicos, mapa do site e testes.
+
+## D-V2-232. Três ensaios independentes em português
+
+17/12/2026. [ADR 064](../adr/ADR-064-closer-pt-lab.md). Separar o teste de voz interativo do Mac, a renderização CUDA e a sessão funcional da Anam. Não há escolha de provedor ou alteração no kernel. A palavra de interrupção e uma nova pergunta invalidam a reprodução anterior. O limite do microfone conta desde a aquisição da trilha, inclusive durante a carga do módulo de áudio.

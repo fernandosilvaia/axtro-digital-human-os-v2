@@ -1,0 +1,5 @@
+[
+  {"task_0": {"video_path": "../avatar.mp4", "audio_path": "inputs/ptbr.wav"}},
+  {"task_0": {"video_path": "inputs/avatar.mp4", "audio_path": "https://invalid.example/audio.wav"}},
+  {"task_0": {"video_path": "inputs/avatar.mp4", "audio_path": "inputs/ptbr.wav", "result_name": "/tmp/x"}}
+]

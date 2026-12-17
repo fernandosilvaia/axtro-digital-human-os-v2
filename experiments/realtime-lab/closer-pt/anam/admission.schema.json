@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Axtro Closer PT-BR · admissão local",
+  "description": "O navegador declara a leitura da identificação de IA, participação e, somente no modo Anam, permissão de microfone e custo. A conta e a persona são controladas pelo processo.",
+  "oneOf": [
+    {"const": {"version": 1, "mode": "local", "disclosure": true, "consent": true, "microphone": false, "cost": false}},
+    {"const": {"version": 1, "mode": "anam", "disclosure": true, "consent": true, "microphone": true, "cost": true}}
+  ],
+  "examples": [
+    {"version": 1, "mode": "local", "disclosure": true, "consent": true, "microphone": false, "cost": false},
+    {"version": 1, "mode": "anam", "disclosure": true, "consent": true, "microphone": true, "cost": true}
+  ],
+  "not": {"enum": [
+    {"version": 1, "mode": "anam", "disclosure": true, "consent": true, "microphone": true, "cost": false},
+    {"version": 1, "mode": "local", "disclosure": false, "consent": true, "microphone": false, "cost": false},
+    {"version": 1, "mode": "anam", "disclosure": true, "consent": false, "microphone": true, "cost": true}
+  ]}
+}

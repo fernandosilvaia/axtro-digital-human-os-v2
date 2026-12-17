@@ -22,8 +22,9 @@ Esta matriz registra candidates e capacidades públicas. Não é uma decisão de
 
 | Candidato | Caminho de teste | Estado |
 |---|---|---|
-| [Anam](https://docs.livekit.io/agents/models/avatar/plugins/anam/) | Teste funcional isolado com voz Axtro e saída sincronizada pelo LiveKit | `blocked` para promoção. Confirmar termos da conta e obter permissão contratual para benchmark. |
-| [OpenAvatarChat e MuseTalk 1.5](https://humanaigc-engineering.github.io/OpenAvatarChat/en/reference/handlers/avatar/musetalk.html) | Ensaio de renderização com áudio sintético em GPU e posterior ponte para a sala | `blocked` para promoção. Faltam licenças de dependências, capacidade medida e integração. |
+| [Lia no Mac](../../experiments/realtime-lab/closer-pt/mac/README.md) | Reconhecimento local e reprodução de clipes com Kokoro e Ampixa | Ensaio guiado. Sem geração livre ou promoção de provedor. |
+| [Anam](https://docs.livekit.io/agents/models/avatar/plugins/anam/) | [Ensaio funcional isolado](../../experiments/realtime-lab/closer-pt/anam/README.md) com persona de catálogo, SDK e dublê local. Falta sessão real | `blocked` para promoção. Confirmar termos da conta e obter permissão contratual para benchmark. |
+| [OpenAvatarChat e MuseTalk 1.5](https://humanaigc-engineering.github.io/OpenAvatarChat/en/reference/handlers/avatar/musetalk.html) | [Preparação PT-BR](../../experiments/realtime-lab/closer-pt/musetalk/README.md) validada. Inferência CUDA e ponte para a sala pendentes | `blocked` para promoção. Faltam licenças de dependências, capacidade medida e integração. |
 
 Ver [roteiro, limites e orçamento](../../artifacts/m2/AVATAR_PILOT_PT_BR.md). O cenário local M2 usa dublês e não atesta desempenho dos candidatos.
 

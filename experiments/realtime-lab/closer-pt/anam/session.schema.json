@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Resultado privado de admissão do ensaio",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mode", "sessionToken", "seconds"],
+  "properties": {
+    "mode": {"enum": ["anam", "local"]},
+    "sessionToken": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{12,16384}$"},
+    "seconds": {"const": 120}
+  },
+  "examples": [{"mode":"local","sessionToken":"simulation-only","seconds":120}],
+  "not": {"enum": [{"mode":"local","sessionToken":"simulation-only","seconds":3600}]}
+}

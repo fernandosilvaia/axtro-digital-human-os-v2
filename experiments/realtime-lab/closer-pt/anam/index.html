@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR" data-mode="LAB_MODE">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lia · Teste do Axtro Closer</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+<main>
+  <header>Axtro <b>Closer</b> · Laboratório PT-BR</header>
+  <section>
+    <div id="preview">
+      <video playsinline hidden></video>
+      <strong>Lia · IA</strong>
+      <p id="line" aria-live="polite">Aguardando autorização</p>
+    </div>
+    <div>
+      <small id="mode"></small>
+      <h1>Teste uma objeção em até dois minutos.</h1>
+      <p>Você dirige uma loja fictícia que recebe 80 contatos por mês. Experimente dizer “Já tenho um vendedor. Por que usaria IA?”</p>
+      <p>A Lia é uma assistente de inteligência artificial. Use dados fictícios. Nenhuma reunião será marcada.</p>
+      <fieldset>
+        <label><input type="checkbox" id="consent"> Entendi que falo com IA e aceito participar do teste.</label>
+        <div id="paid" hidden>
+          <label><input type="checkbox" id="mic"> Autorizo enviar minha voz à Anam para gerar a conversa. A gravação e a transcrição armazenada serão desativadas na solicitação.</label>
+          <label><input type="checkbox" id="cost"> Autorizo o custo de uma sessão de até 120 segundos conforme o contrato da conta Anam.</label>
+          <label>Código local do ensaio <input id="pin" type="password" autocomplete="off" maxlength="64"></label>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button id="start" disabled>Iniciar</button>
+        <button id="interrupt" disabled>Interromper fala</button>
+        <button id="end" disabled>Encerrar</button>
+        <button id="objection" hidden>Já tenho um vendedor</button>
+      </div>
+      <p role="status" id="status">Leia e autorize para começar.</p>
+    </div>
+  </section>
+</main>
+</html>

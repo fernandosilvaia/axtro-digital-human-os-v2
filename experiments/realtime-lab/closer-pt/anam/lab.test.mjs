@@ -1,0 +1,177 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { createLab } from "./server.mjs";
+import admission from "./admission.schema.json" with { type: "json" };
+import session from "./session.schema.json" with { type: "json" };
+
+const [local, real] = admission.examples;
+const pin = "synthetic-pin-only";
+const key = "synthetic-api-only";
+const fake = { live: true, key, pin, sdk: () => "", request: async () => Response.json({ sessionToken: "fake-token-never-valid" }) };
+
+async function launch(t, config) {
+  const server = createLab(config);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  const origin = "http://127.0.0.1:" + server.address().port;
+  const post = (data, extra) => fetch(origin + "/session", {
+    method: "POST", body: JSON.stringify(data),
+    headers: { origin, "sec-fetch-site": "same-origin", "content-type": "application/json",
+      "x-lab": "closer-pt", "x-lab-pin": pin, ...extra },
+  });
+  return { origin, post };
+}
+
+test("local even when configured, denies unsupported modes and replay", async t => {
+  assert.throws(() => createLab({ live: true, pin }));
+  assert.throws(() => createLab({ live: true, key }));
+  const { origin, post } = await launch(t, { key, pin, request: () => assert.fail() });
+  assert.equal((await fetch(origin + "/sdk.js")).status, 404);
+  assert.equal((await post(real)).status, 400);
+  assert.deepEqual(await (await post(local)).json(), session.examples[0]);
+  assert.equal((await post(local)).status, 409);
+});
+
+test("single atomic admission, authorized request only", async t => {
+  let sent;
+  const pending = Promise.withResolvers();
+  const { post, origin } = await launch(t, {
+    ...fake, request(url, opts) {
+      assert.equal(url, "https://api.anam.ai/v1/auth/session-token");
+      assert.equal(opts.headers.Authorization, "Bearer " + key);
+      assert.equal(opts.redirect, "error");
+      sent = JSON.parse(opts.body);
+      return pending.promise;
+    },
+  });
+  const html = await (await fetch(origin)).text();
+  assert.ok(!html.includes(key) && !html.includes(pin));
+  for (const body of [...admission.not.enum, local, { ...real, microphone: false }, { ...real, price: 1 }]) {
+    assert.equal((await post(body)).status, 400);
+  }
+  assert.equal((await post("x".repeat(600))).status, 413);
+  for (const extra of [{ origin: "null" }, { "sec-fetch-site": "cross-site" }, { "x-lab-pin": "" }, { "x-lab": "" }]) {
+    assert.equal((await post(real, extra)).status, 403);
+  }
+  assert.equal(sent, undefined);
+  const first = post(real);
+  const second = post(real);
+  assert.equal((await Promise.race([first, second])).status, 409);
+  pending.resolve(await fake.request());
+  const ok = (await Promise.all([first, second])).find(r => r.ok);
+  assert.equal(ok.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await ok.json(), { mode: "anam", seconds: 120, sessionToken: "fake-token-never-valid" });
+  assert.equal(sent.maxSessions, 1);
+  assert.equal(sent.expiresInSeconds, 120);
+  assert.equal(sent.personaConfig.maxSessionLengthSeconds, 120);
+  assert.equal(sent.personaConfig.languageCode, "pt");
+  assert.deepEqual(sent.sessionOptions.dataRetention, { recording: false, transcripts: false });
+});
+
+test("wrong codes exhaust the attempt budget and unused admissions expire", async t => {
+  const { post } = await launch(t, fake);
+  for (let i = 0; i < 3; i++) assert.equal((await post(real, { "x-lab-pin": "wrong-code-for-test" })).status, 403);
+  assert.equal((await post(real)).status, 409);
+  t.mock.timers.enable({ apis: ["Date"], now: new Date() });
+  const next = await launch(t, fake);
+  t.mock.timers.tick(300_001);
+  assert.equal((await next.post(real)).status, 409);
+});
+
+test("no retries or error leaks after failure", async t => {
+  for (const request of [async () => { throw new Error(key); }, async () => Response.json({ sessionToken: key })]) {
+    const { post } = await launch(t, { ...fake, request });
+    const r = await post(real);
+    assert.equal(r.status, 502);
+    assert.equal(await r.text(), "");
+    assert.equal((await post(real)).status, 409);
+  }
+});
+
+const stub = `
+  window.anam = {
+    AnamEvent: { CONNECTION_CLOSED: "close", CONNECTION_ESTABLISHED: "open" },
+    createClient: () => ({
+      addListener() {},
+      async stream() { return [new MediaStream()]; },
+      interruptPersona() { window.interrupted = true; },
+      async stopStreaming() { window.stopped = true; }
+    })
+  };
+`;
+
+test("Chromium • local script, voice consent, interrupt, cleanup, denial, failed playback", async t => {
+  const { chromium } = createRequire(new URL("../../../../apps/portal/package.json", import.meta.url))("@playwright/test");
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 840 } });
+  page.setDefaultTimeout(3500);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.route("**/*", route => {
+    if (route.request().url().startsWith("http://127.0.0.1:")) return route.continue();
+    errors.push("external request");
+    return route.abort();
+  });
+  const { origin } = await launch(t);
+  await page.goto(origin);
+  assert.ok(await page.isDisabled("#start"));
+  await page.check("#consent");
+  await page.click("#start");
+  await page.click("#objection");
+  assert.match(await page.innerText("#line"), /experiência/);
+  await page.click("#interrupt");
+  assert.match(await page.innerText("#line"), /interrompida/);
+  await page.click("#end");
+  assert.ok(await page.isDisabled("#start"));
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  for (const scenario of ["ok", "denied", "playback", "late"]) {
+    let requests = 0;
+    const config = { ...fake, sdk: () => stub, request: () => { requests++; return fake.request(); } };
+    await page.goto((await launch(t, config)).origin);
+    await page.evaluate(s => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        if (s === "denied") throw new Error();
+        const stream = { getTracks: () => [{ stop() { window.released = true; } }] };
+        if (s === "late") return new Promise(resolve => { window.resume = () => resolve(stream); });
+        return stream;
+      };
+      HTMLMediaElement.prototype.play = async () => { if (s === "playback") throw new Error(); };
+    }, scenario);
+    await page.check("#consent");
+    await page.check("#mic");
+    await page.fill("#pin", pin);
+    assert.ok(await page.isDisabled("#start"));
+    await page.check("#cost");
+    await page.click("#start");
+    if (scenario === "ok") {
+      await page.click("#interrupt");
+      assert.ok(await page.evaluate(() => window.interrupted));
+      await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+    }
+    if (scenario === "late") {
+      await page.click("#end");
+      await page.evaluate(() => window.resume());
+    }
+    await page.waitForSelector("text=Reinicie o servidor");
+    assert.equal(requests, ["denied", "late"].includes(scenario) ? 0 : 1);
+    if (scenario !== "denied") assert.ok(await page.evaluate(() => window.released));
+    if (requests) assert.ok(await page.evaluate(() => window.stopped));
+  }
+  if (existsSync(new URL("node_modules/anam.js", import.meta.url))) {
+    const { origin } = await launch(t, { ...fake, sdk: undefined });
+    await page.goto(origin);
+    await page.addScriptTag({ url: "/sdk.js" });
+    assert.ok(await page.evaluate(() => {
+      const data = btoa(JSON.stringify({ type: "ephemeral", accountId: "simulation-only" }));
+      const client = window.anam.createClient("fake." + data + ".invalid", { metrics: { disableClientMetrics: true } });
+      return window.anam.AnamEvent.CONNECTION_CLOSED && window.anam.AnamEvent.CONNECTION_ESTABLISHED &&
+        ["stream", "stopStreaming", "interruptPersona", "addListener"].every(k => typeof client[k] === "function");
+    }));
+  }
+  assert.deepEqual(errors, []);
+});
