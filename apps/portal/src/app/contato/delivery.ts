@@ -1,6 +1,6 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { SITE_NAME, SITE_URL } from "../../lib/site.ts";
-import { contact, fields, hours, normalizePhone, plans, preferredDates, type ContactStatus, type Field } from "./contract.ts";
+import { contact, fields, hours, normalizePhone, workingDay, plans, preferredDates, type ContactStatus, type Field } from "./contract.ts";
 
 function parse(form: FormData, now: Date) {
   const data = new Map<Field, string>();
@@ -33,12 +33,10 @@ function parse(form: FormData, now: Date) {
   let preference = "";
   if (intent === "test") {
     const { min, max } = preferredDates(now);
-    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < min || date > max
-      || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date
-      || [0, 6].includes(new Date(date).getUTCDay()) || !hours.some(hour => hour === period)) return "date";
-    preference = date.split("-").reverse().join("/") + " · " + period + " (Brasília), a confirmar";
+    if (!date || date < min || date > max || !workingDay(date) || !period || !hours.includes(period)) return "date";
+    preference = date.split("-").reverse().join("/") + " · " + period + " (Brasília), 30 minutos";
   } else if (date !== undefined || period !== undefined) return "invalid";
-  return { name, company, phone, email, plan, preference };
+  return { name, company, phone, email, plan, preference, date, period };
 }
 
 type Delivery = {
@@ -48,6 +46,8 @@ type Delivery = {
   fake: boolean;
   now: Date;
   send: typeof fetch;
+  hold: (day: string, slot: string, receipt: string) => Promise<boolean>;
+  confirm: (receipt: string) => Promise<boolean>;
 };
 
 const hour = 3_600_000;
@@ -56,7 +56,7 @@ const hour = 3_600_000;
 // is synchronous before the first await. Errors still consume the rate budget.
 export function createDelivery() {
   let attempts: { at: number; address: string; fingerprint: string; accepted: boolean }[] = [];
-  return async (form: FormData, { origin, site, key, fake, now, send }: Delivery): Promise<ContactStatus> => {
+  return async (form: FormData, { origin, site, key, fake, now, send, hold, confirm }: Delivery): Promise<ContactStatus> => {
     const local = !key && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(origin ?? "");
     if ((origin !== SITE_URL && !local) || site !== "same-origin") return "unavailable";
     const data = parse(form, now);
@@ -74,7 +74,10 @@ export function createDelivery() {
       || recent.filter(entry => entry.address === address).length >= 2) return "unavailable";
     const attempt = { at, address, fingerprint, accepted: false };
     attempts.push(attempt);
+    const receipt = randomUUID();
+    let notified = false;
     try {
+      if (data.date && data.period && !await hold(data.date, data.period, receipt)) return "taken";
       const response = await send("https://api.resend.com/emails", {
         method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
         headers: {
@@ -92,7 +95,7 @@ export function createDelivery() {
             "Nome: " + data.name, "E-mail: " + data.email,
             data.phone ? "Telefone: " + data.phone : "Empresa: " + data.company,
             "Plano de interesse: " + (data.plan || "A definir"),
-            data.preference ? "Solicita conversa com especialista. Preferência: " + data.preference
+            data.preference ? "Ligação com especialista. Horário: " + data.preference
               : data.plan ? "Solicita proposta por e-mail." : "Solicita informações por e-mail.",
           ].join("\n"),
         }),
@@ -100,10 +103,13 @@ export function createDelivery() {
       if (!response.ok) return "unavailable";
       const result = await response.json();
       if (typeof result?.id !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(result.id) || result.error) return "unavailable";
+      notified = true;
+      if (data.date && !await confirm(receipt)) return "uncertain";
       attempt.accepted = true;
+      if (data.date) return "booked";
       return "accepted";
     } catch {
-      return "unavailable";
+      return notified ? "uncertain" : "unavailable";
     }
   };
 }

@@ -38,7 +38,7 @@ export default function PrivacyPage() {
         <p><strong>Vídeo de exemplo e pedido de contato.</strong> A reunião na página inicial é uma simulação
         pré-gravada com personagens fictícios gerados por IA. Assistir não ativa sua câmera ou microfone. Quando você solicita uma proposta, informações ou um
         agendamento, usamos seu nome, e-mail e eventual plano de interesse. Para uma conversa com o especialista,
-        pedimos telefone, data e horário para confirmar o atendimento. Nos demais pedidos, perguntamos a empresa. A mensagem segue pelo serviço de e-mail Resend para a
+        pedimos telefone, data e horário para agendar a ligação. Na agenda do Portal ficam apenas data, horário, identificador aleatório e instantes de reserva e confirmação. Não exibimos contatos na agenda pública. Nos demais pedidos, perguntamos a empresa. A mensagem segue pelo serviço de e-mail Resend para a
         caixa comercial da Axtro, onde permanece até exclusão manual. O Portal usa limites temporários
         de envio para evitar abuso. O pedido não cria uma conta nem inscreve você em campanhas.</p>
         <p><strong>Conversas no workspace.</strong> As agentes se identificam sempre como IA.

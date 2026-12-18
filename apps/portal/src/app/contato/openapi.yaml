@@ -1,0 +1,23 @@
+openapi: 3.1.0
+info:
+  title: Horários de atendimento do Closer
+  version: 1.0.0
+paths:
+  /api/agenda:
+    get:
+      operationId: closerAvailableSlots
+      description: Consulta pública sem identificação. Horários de início em Brasília, com duração de 30 minutos. A reserva exige envio separado do formulário com consentimento.
+      parameters:
+        - in: query
+          name: date
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Horários livres
+          content:
+            application/json:
+              schema: { $ref: './schedule.schema.json' }
+        '400': { description: Data fora do calendário }
+        '429': { description: Limite de consultas }
+        '503': { description: Agenda indisponível }

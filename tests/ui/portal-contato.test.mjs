@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDelivery } from "../../apps/portal/src/app/contato/delivery.ts";
-import { preferredDates } from "../../apps/portal/src/app/contato/contract.ts";
+import slots from "../../apps/portal/src/app/contato/schedule.schema.json" with {type:"json"};
+import { calendarFile, preferredDates, validSlots, workingDay } from "../../apps/portal/src/app/contato/contract.ts";
 
 const now = new Date("2026-12-18T01:00:00Z"); // Thursday evening in Brasília
 const sample = {
@@ -20,6 +21,7 @@ function mock() {
   const calls = [];
   const options = {
     now, origin: "https://closer.axtroai.com", site: "same-origin", key: "fake-only", fake: false,
+    hold: async () => true, confirm: async () => true,
     send: async (url, init) => {
       calls.push({ url, ...init });
       return Response.json({ id: "00000000-0000-4000-8000-000000000000" });
@@ -31,18 +33,18 @@ function mock() {
 test("sends plain text once to Axtro only after consent, with a receipt and opaque stable idempotency key", async () => {
   const { calls, options, deliver } = mock();
   assert.deepEqual(preferredDates(now), { min: "2026-12-18", max: "2027-02-15" });
-  assert.equal(await deliver(form(), options), "accepted");
+  assert.equal(await deliver(form(), options), "booked");
   const [call] = calls;
   assert.equal(call.url, "https://api.resend.com/emails");
   const body = JSON.parse(call.body);
   assert.deepEqual(Object.keys(body).sort(), ["from", "subject", "text", "to"]);
   assert.deepEqual(body.to, ["fernando@axtroai.com"]);
   assert.match(body.subject, /Conversa com especialista/);
-  assert.match(body.text, /Solicita conversa com especialista/);
+  assert.match(body.text, /Ligação com especialista/);
   assert.doesNotMatch(body.text, /proposta/i);
   assert.match(body.text, /Telefone: \+5511912345678/);
   assert.doesNotMatch(body.text, /Empresa:/);
-  assert.match(body.text, /18\/12\/2026 · 10:00 \(Brasília\), a confirmar/);
+  assert.match(body.text, /18\/12\/2026 · 10:00 \(Brasília\), 30 minutos/);
   assert.match(body.text, /Essencial/);
   assert.match(call.headers["Idempotency-Key"], /^closer-br\/[a-f0-9]{64}$/);
   assert.equal(await deliver(form(), options), "unavailable");
@@ -130,9 +132,58 @@ test("reserves limits before concurrent submissions and releases expired entries
   const { calls, options, deliver } = mock();
   const results = await Promise.all([form(), form(), form({ period: "15:00" }), form({ email: "CLIENTE@example.org", plan: "Equipe" })]
     .map(data => deliver(data, options)));
-  assert.deepEqual(results, ["accepted", "unavailable", "accepted", "unavailable"]);
+  assert.deepEqual(results, ["booked", "unavailable", "booked", "unavailable"]);
   for (let i = 0; i < 25; i++) await deliver(form({ email: "visitor" + i + "@example.org" }), options);
   assert.equal(calls.length, 20);
   assert.equal(await deliver(form(), { ...options, now: new Date(+now + 3600000) }), "unavailable");
-  assert.equal(await deliver(form({ plan: "Equipe" }), { ...options, now: new Date(+now + 3600000) }), "accepted");
+  assert.equal(await deliver(form({ plan: "Equipe" }), { ...options, now: new Date(+now + 3600000) }), "booked");
+});
+
+test("only a successful hold, notification and matching confirmation produce a booking", async () => {
+  const { options, calls, deliver } = mock();
+  let receipt;
+  const hold = async (day, time, id) => {
+    assert.equal(day, sample.date);
+    assert.equal(time, "10:00");
+    assert.match(id, /^[0-9a-f-]{36}$/);
+    receipt = id;
+    assert.equal(calls.length, 0);
+    return true;
+  };
+  const confirm = async id => {
+    assert.equal(calls.length, 1);
+    assert.equal(id, receipt);
+    return true;
+  };
+  assert.equal(await deliver(form(), { ...options, hold, confirm }), "booked");
+  assert.equal(calls.length, 1);
+  assert.ok(!calls[0].body.includes(receipt));
+});
+
+test("occupied, failed, and ambiguous reservations never announce success", async () => {
+  for (const [change, expected, emails] of [
+    [{hold: async () => false}, "taken", 0],
+    [{hold: async () => { throw Error(); }}, "unavailable", 0],
+    [{confirm: async () => false}, "uncertain", 1],
+    [{confirm: async () => { throw Error(); }}, "uncertain", 1],
+  ]) {
+    const { options, calls, deliver } = mock();
+    assert.equal(await deliver(form(), { ...options, ...change }), expected);
+    assert.equal(calls.length, emails);
+  }
+  const { options, deliver } = mock();
+  let confirms = 0;
+  assert.equal(await deliver(form(), { ...options, send: async () => Response.json({}),
+    confirm: async () => { confirms++; return true; } }), "unavailable");
+  assert.equal(confirms, 0);
+});
+
+test("only published half-hours and real working dates produce privacy-safe invitations", () => {
+  for (const valid of slots.examples) assert.equal(validSlots(valid), true);
+  for (const bad of [...slots.not.enum, null, {}, [1]]) assert.equal(validSlots(bad), false);
+  for (const day of ["2026-12-25", "2027-01-01", "2026-12-19", "2027-02-29"]) assert.equal(workingDay(day), false);
+  const invite = calendarFile(sample.date, "17:30", now);
+  assert.match(invite, /DTSTART:20261218T203000Z\r\nDTEND:20261218T210000Z/);
+  assert.ok(!invite.includes(sample.email) && !invite.includes(sample.phone));
+  assert.throws(() => calendarFile(sample.date, "12:30", now));
 });

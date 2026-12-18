@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## M5-03 · Agenda comercial própria, 18/12/2026
+
+Início. O responsável escolheu reserva no site em horário comercial. Um especialista por horário, ligação telefônica, expediente de Brasília. Escopo de escrita restrito a este registro, DECISIONS_LOG, ADR 067, database/supabase-only/0090_closer_specialist_slots.sql, scripts/validate_database_contract.py, tests/database/supabase-schema-lineage.test.mjs, tests/portal/closer-schedule.test.mjs, tests/ui/{portal-contato,lia-hero}.test.mjs, apps/portal/e2e/public-discovery.spec.ts, public/llms{,-full}.txt, src/lib/lia/persona.ts, src/app/contato/{action.ts,contract.ts,delivery.ts,form.tsx,form.module.css,agenda.tsx,schedule.schema.json,openapi.yaml}, src/app/api/agenda/route.ts, src/app/{privacidade/page,precos/implantacao}.tsx. Encerrar com prova local de concorrência e de falha, recibo de publicação e leitura da agenda. Não reservar horários reais para teste, nem disparar mensagens para pessoas.
+
+Resultado. Agenda nativa com horários livres, confirmação condicionada à reserva e ao aceite da notificação para a Axtro e convite .ics. PostgreSQL do Mac sem memória compartilhada disponível. O ensaio isolado em PostgreSQL 17 no Docker sem rede passou, incluindo corrida, expiração, isolamento e confirmação idempotente. Tipos, lint, build, 2.595 testes Node com dois opcionais, 117 Python com três opcionais e 21 testes de navegador passaram. Atualizada a versão esperada pelo validador de banco. Todos os nove validadores passaram. Em produção, 0090 aplicada com recibo 20261218052622. RLS ativa sem políticas diretas por desenho. Verificação de privilégios confirmou ausência de acesso direto e execução das três funções apenas pelo servidor entre os papéis da aplicação. Consulta de segunda com 16 horários e domingo sem vagas. Publicação agrupada com a solicitação de apresentação neutra recebida durante a ativação.
+
 ## M5-03 · Idioma, recomendação e especialista, 18/12/2026
 
 Início. Retirar a faixa da Mary da home e preservar sua rota. Ajustar o idioma da sessão, a oferta e a saída opcional para um especialista. Escrita limitada a este registro, ADR 067, DECISIONS_LOG, Portal em src/lib/lia/{offer,persona,call,consent,server}.ts, consent.schema.json e openapi.yaml, src/app/{page,studio,brasil,precos/implantacao,contato/form}.tsx, studio.css, public-polish.css, contato/delivery.ts, e2e/public-discovery.spec.ts e tests/ui/{lia-hero,portal-contato,portal-seo-surface}.test.mjs. Encerrar após verificar contratos, navegador, publicação e limites da validação de fala. Sem abrir mídia paga, reservar vaga ou enviar e-mail real.
@@ -9,6 +15,8 @@ Ajuste pedido durante a tarefa. Priorizar o exemplo gravado e o agendamento nati
 Resultado local. Filme na primeira seção e experiência com microfone na segunda. Modo pt ou zh com a voz aprovada. Removida a faixa da Mary, preservada a rota. Oferta baseada em duas dimensões e opção de conversa com especialista. O formulário requer telefone para ligação, sem exigir empresa nesse fluxo, e envia a preferência à equipe após consentimento. A confirmação é manual. Ver D-V2-245 e ADR 067.
 
 Verificação. Lint, tipos da raiz e do Portal, build, 2.591 testes Node com um opcional, 117 Python com três opcionais, nove validadores e 21 testes no Chrome passaram. Corrigidos um teste que procurava o atalho na página errada e a instabilidade da leitura sem scripts durante a entrada da capa. Revisão visual em computador e celular. Development aceitou a configuração da Lia para pt e zh com HTTP 200. Autorizações descartadas antes de abrir mídia. Sem transações reais, avaliação humana da pronúncia, envio real do formulário ou medição da conversão.
+
+Publicação 96c4fc6. Railway 793e8f45-cc30-4ac8-bbe1-74b260217db1 com sucesso. Verificados em produção vídeo, troca de idioma, pedido com telefone e proposta em 1366 e 390 px. Prontidão 200, aceite inválido 400, nenhuma sessão iniciada.
 
 ## M5-03 · Ativação da conversa pública, 17/12/2026
 

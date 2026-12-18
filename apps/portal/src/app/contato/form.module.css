@@ -66,3 +66,22 @@
   .card .pair:has(.choice) { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
   .card .choice { font-size: .8rem; padding: 8px; gap: 5px; }
 }
+
+.agenda { display: grid; gap: 12px; min-width: 0; }
+.month { display: flex; align-items: center; justify-content: space-between; }
+.month strong::first-letter { text-transform: uppercase; }
+.days, .times { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; text-align: center; }
+.times { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; }
+.days span { color: #c6bfbb; font-size: .77rem; margin-bottom: 4px; }
+.card .agenda p { margin: 2px 0; font-size: .85rem; color: #ffe2d9; }
+.card .agenda button { font-size: .9rem; min-height: 39px; padding: 4px 0; border-radius: 9px; border: 1px solid #5d504b; background: #281f1e; }
+.card .month button { width: 42px; font-size: 1.25rem; line-height: 1; }
+.card .agenda button:disabled { background: none; color: #a19b98; border-color: transparent; opacity: .85; cursor: default; }
+.card .agenda button:enabled:hover { border-color: #fe9483; }
+.card .agenda button[aria-pressed=true] { color: #210e09; background: #ff9b89; border-color: #ff9b89; }
+.card .agenda button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+.card .selection { font-size: .94rem; color: #ffd0c6; }
+@media (max-width: 400px) {
+  .days { gap: 2px; }
+  .card .agenda button { min-height: 36px; font-size: .83rem; }
+}

@@ -49,7 +49,7 @@ test("the same voice starts in Mandarin by choice, including disclosure and serv
   for (const config of [lia, zh]) {
     assert.doesNotMatch(config.systemPrompt, /Mesmo que ouça outro idioma|nem tente marcar reunião/);
     for (const text of ["responda imediatamente em mandarim", "Falar com especialista", "reunião é opcional",
-      "equipe confirma por e-mail", "Nunca afirme que enviou", "menor plano", "Integrações", "revise inclusive para baixo"]) {
+      "A tela confirma a reserva", "Nunca afirme que enviou", "menor plano", "Integrações", "revise inclusive para baixo"]) {
       assert.ok(config.systemPrompt.includes(text), text);
     }
   }
