@@ -1,5 +1,15 @@
 # Progresso de implementação
 
+## M5-03 · Ativação da conversa pública, 17/12/2026
+
+Início. Autorizados o Starter mensal de US$ 12 com o método salvo e aceite no checkout, a migração 0089 e a publicação do Portal. Conferir a ativação antes da exposição pública. Manter o teto inicial de 20 tentativas de até dois minutos e a separação de ambientes. Escopo de escrita no repositório limitado a PROGRESS.md. Encerrar com recibos, verificação de acesso e situação da escuta humana.
+
+Resultado. O painel da Anam confirmou o Starter de US$ 12 por mês e 50 minutos disponíveis após recarregar. Conforme o checkout, o uso da conta é compartilhado e cada minuto adicional custa US$ 0,16. A credencial restrita de produção obteve autorização efêmera por 120 segundos, descartada sem abrir mídia. O pedido especifica uma sessão por autorização. A confirmação independente de reuso permanece fora deste teste.
+
+Supabase de produção. Aplicada 0089_lia_hero, recibo 20261218043808. RLS habilitada, sem políticas de leitura ou escrita direta por design. O aviso do verificador sobre a ausência de políticas corresponde ao bloqueio intencional. A função de reserva está disponível apenas ao servidor entre os papéis verificados. Testes com aceite inválido retornaram falso no banco e HTTP 400 na aplicação, sem consumir vaga.
+
+Publicado o pacote do Portal 0319730, 508 arquivos conferidos. Railway d760ce45-3aae-41c8-80f1-8eefd89fced3 com sucesso. Conferidos HTTP 200 na página e em /api/ready, identificação de IA, imagem, consentimento, câmera desabilitada, ausência de mídia automática e pedido de proposta sem data no [domínio oficial](https://closer.axtroai.com/#lia) a 390 e 1366 px. Zero reservas usadas ao concluir a verificação. Nenhum formulário enviado. Falta a primeira conversa de venda no site para verificar áudio e comportamento de ponta a ponta. A experiência está habilitada como piloto reversível conforme ADR 067.
+
 ## M5-03 · Lia na capa do Closer, 17/12/2026
 
 Início. Nove validadores passaram antes da alteração. Trazer o perfil PT-BR aprovado para uma conversa de venda do piloto Brasil, com aceite, limite durável e desligamento independente. Preservar a simulação isolada e o laboratório. Encerrar com verificação de contrato, falhas de mídia, acessibilidade, proposta sem reunião e registro separado de qualquer ativação externa.
