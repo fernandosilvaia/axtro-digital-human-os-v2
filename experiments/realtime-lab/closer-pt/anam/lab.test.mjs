@@ -2,9 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { existsSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createRequire } from "node:module";
 import { createLab, openPrivateRoom } from "./server.mjs";
+import { readAnamKey } from "./infisical.mjs";
 import admission from "./admission.schema.json" with { type: "json" };
 import session from "./session.schema.json" with { type: "json" };
 
@@ -13,7 +16,96 @@ const pin = "synthetic-pin-only";
 const key = "synthetic-api-only";
 const fake = { live: true, key, pin, sdk: () => "", request: async () => Response.json({ sessionToken: "fake-token-never-valid" }) };
 
-test("Mac launcher transfers just one key privately and refuses an empty entry", { skip: process.platform !== "darwin" }, () => {
+const project = "55555555-5555-4555-8555-555555555555";
+
+test("Infisical uses only the dedicated dev path, without inherited overrides or shell", () => {
+  const bytes = Buffer.from(key + "\n");
+  let invocation;
+  assert.equal(readAnamKey(() => project + "\n", (...args) => {
+    invocation = args;
+    return { status: 0, stdout: bytes };
+  }), key);
+  const [cmd, args, options] = invocation;
+  assert.equal(cmd, "/opt/homebrew/bin/infisical");
+  assert.deepEqual(args.slice(0, 6), ["secrets", "get", "ANAM_API_KEY", "--plain", "--projectId", project]);
+  for (const flag of ["--profile=axtro-closer-lia", "--domain=https://app.infisical.com", "--env=dev",
+    "--path=/lia-anam", "--include-imports=false", "--secret-overriding=false", "--expand=false",
+    "--silent", "--telemetry=false"]) assert.ok(args.includes(flag));
+  assert.deepEqual(options.stdio, ["ignore", "pipe", "ignore"]);
+  assert.deepEqual(Object.keys(options.env).sort(), ["HOME", "NO_COLOR", "PATH"]);
+  assert.equal(options.shell, undefined);
+  assert.equal(options.cwd, "/");
+  assert.equal(options.timeout, 10000);
+  assert.equal(options.maxBuffer, 4096);
+  assert.ok(!JSON.stringify(invocation).includes(key));
+  assert.ok(bytes.every(n => n === 0));
+});
+
+test("Missing project and CLI failures stop before opening a room and redact diagnostics", () => {
+  for (const value of ["", "latest", project + " --env=prod"]) {
+    let called = false;
+    assert.throws(() => readAnamKey(() => value, () => { called = true; }), /Infisical/);
+    assert.equal(called, false);
+  }
+  for (const run of [
+    () => { throw new Error(key); },
+    () => ({ status: null, error: new Error(key), stdout: Buffer.from(key) }),
+    () => ({ status: 1, stdout: Buffer.from(key) }),
+    ...["", "\n", " ", key + "\n" + key, key + " ", key + "\0", "x".repeat(2049)]
+      .map(value => () => ({ status: 0, stdout: Buffer.from(value) })),
+  ]) {
+    assert.throws(() => readAnamKey(() => project, run),
+      err => /Infisical/.test(err.message) && !err.message.includes(key));
+  }
+});
+
+test("Incomplete Infisical mode rejects inherited credentials before listening", () => {
+  for (const flags of [[], ["--live"], ["--open"]]) {
+    const result = spawnSync(process.execPath, ["server.mjs", "--infisical", ...flags], {
+      cwd: new URL(".", import.meta.url), encoding: "utf8", timeout: 3500,
+      env: { ANAM_API_KEY: key, ANAM_LAB_PIN: pin },
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /Infisical/);
+    assert.ok(!result.stderr.includes(key));
+  }
+});
+
+function launcherFolder(t) {
+  const dir = mkdtempSync(join(tmpdir(), "lia-mac-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  copyFileSync(new URL("./Abrir.command", import.meta.url), join(dir, "Abrir.command"));
+  mkdirSync(join(dir, "node_modules"));
+  return dir;
+}
+
+test("Mac shortcut requires SDK first, then uses vault without debug logging or prompts", { skip: process.platform !== "darwin" }, t => {
+  const cwd = launcherFolder(t);
+  const launchMac = () => spawnSync("/bin/zsh", ["-fc", `
+    node() {
+      if [[ $1 == "-e" ]]; then return 0; fi
+      [[ "$*" == "server.mjs --live --open --infisical" ]] || exit 2
+      [[ -z "$(env | grep -E '^(ANAM_|NODE_)')" ]] || exit 3
+      exit 0
+    }
+    source ./Abrir.command --infisical`], {
+    cwd, env: { PATH: "/usr/bin:/bin", ANAM_API_KEY: key, NODE_DEBUG: "child_process",
+      NODE_DEBUG_NATIVE: "*", NODE_TLS_REJECT_UNAUTHORIZED: "0", NODE_USE_ENV_PROXY: "1",
+      NODE_EXTRA_CA_CERTS: "/does-not-exist", NODE_OPTIONS: "--trace-warnings" }, encoding: "utf8", input: "",
+  });
+  const missing = launchMac();
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /SDK/);
+  writeFileSync(join(cwd, "node_modules/anam.js"), "");
+  const run = launchMac();
+  assert.equal(run.status, 0);
+  assert.ok(!(run.stdout + run.stderr).includes(key));
+});
+
+test("Mac launcher transfers just one key privately and refuses an empty entry", { skip: process.platform !== "darwin" }, t => {
+  const cwd = launcherFolder(t);
+  writeFileSync(join(cwd, "node_modules/anam.js"), "");
   const run = input => spawnSync("/bin/zsh", ["-fc", `
     node() {
       if [[ $1 == "-e" ]]; then return 0; fi
@@ -22,7 +114,7 @@ test("Mac launcher transfers just one key privately and refuses an empty entry",
       [[ "$(cat)" == "${key}" ]] || return 1
     }
     source ./Abrir.command --live`], {
-    cwd: new URL(".", import.meta.url), env: { PATH: "/usr/bin:/bin" }, encoding: "utf8", input,
+    cwd, env: { PATH: "/usr/bin:/bin" }, encoding: "utf8", input,
   });
   const ok = run(key + "\n");
   assert.equal(ok.status, 0);
@@ -145,7 +237,8 @@ test("wrong codes exhaust the attempt budget and unused admissions expire", asyn
 });
 
 test("no retries or error leaks after failure", async t => {
-  for (const request of [async () => { throw new Error(key); }, async () => Response.json({ sessionToken: key })]) {
+  for (const request of [async () => { throw new Error(key); }, async () => Response.json({ sessionToken: key }),
+    async () => Response.json({ sessionToken: "prefix." + key })]) {
     const { post } = await launch(t, { ...fake, request });
     const r = await post(real);
     assert.equal(r.status, 502);

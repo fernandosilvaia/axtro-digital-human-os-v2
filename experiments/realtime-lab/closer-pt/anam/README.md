@@ -4,11 +4,19 @@ Ensaio individual de IMP-03 conforme a [ADR 064](../../../../docs/adr/ADR-064-cl
 
 ## Conversar com a Lia no Mac
 
-1. Em [API Keys](https://lab.anam.ai/api-keys), selecione **New Key** ou **+** no celular. Escolha **Restricted**, marque **None** em todos os recursos e habilite somente a criação de tokens de sessão. Clique em **Create key** e **Copy key**. Salve no gerenciador de senhas antes de fechar a tela. A [documentação da Anam](https://anam.ai/docs/javascript-sdk/api-key) explica as permissões.
-2. No Mac preparado, dentro desta pasta, rode `./Abrir.command --live`. Cole só a chave na entrada oculta do Terminal e pressione **Enter**. Não a envie pelo chat nem a digite na página. O navegador padrão abrirá a sala com rosto e voz de catálogo. O código de acesso é aleatório e sai do endereço assim que o aplicativo carrega. Mantenha o Terminal aberto. Evite recarregar a página.
+1. Dê um duplo clique em [Conversar.command](Conversar.command) ou escolha **3** no menu do laboratório. O atalho lê a chave restrita no Infisical e abre a sala com rosto e voz de catálogo. Mantenha o Terminal aberto.
+2. Inicie em até cinco minutos. O código de acesso é aleatório e sai do endereço assim que a página carrega. Se recarregar a aba ou perder o prazo, feche a sala e reabra o atalho. O servidor do atalho encerra automaticamente após oito minutos.
 3. Confira a [tarifa e o saldo da conta](https://lab.anam.ai/subscription). Aceite a identificação de IA, o envio da voz e o consumo do plano. Clique em **Iniciar**, permita o microfone e converse em português. Para concluir, clique em **Encerrar** e pressione **Control+C** no Terminal.
 
 Em 17/12/2026, o [Starter](https://anam.ai/pricing) incluía 50 minutos por US$ 12 mensais. Dois minutos inteiros fora da franquia a US$ 0,16/min equivaleriam a US$ 0,32. A estimativa ao encerrar usa o intervalo entre a conexão observada no navegador e o fim local, incluindo o silêncio. A abertura da sessão e o desligamento remoto podem ter outros horários. Confirme o consumo real no [faturamento da Anam](https://anam.ai/docs/resources/billing-and-limits). O atalho não compra nem altera planos.
+
+## Configuração do Infisical no Mac
+
+O Mac usa a [CLI oficial do Infisical](https://infisical.com/docs/cli/install) 0.46.1 pelo Homebrew em Apple Silicon. Para renovar o acesso, use `infisical login --profile axtro-closer-lia --domain=https://app.infisical.com`. Em instalação nova, use `--save-as axtro-closer-lia` no lugar de `--profile axtro-closer-lia` e confira a organização. O arquivo ignorado `artifacts/local/closer-pt/infisical-project-id` na raiz do repositório contém somente o UUID do projeto axtro-closer.
+
+Reserve a pasta `/lia-anam` em Development (`dev`) para `ANAM_API_KEY`. A CLI pode consultar a pasta inteira para localizar um nome. Importações, substituições pessoais e expansão de referências ficam desativadas. Erros de acesso interrompem a abertura sem recorrer a outras contas, ao ambiente ou a um pedido de chave. Nunca imprima o valor no Terminal.
+
+Em [API Keys](https://lab.anam.ai/api-keys), a [chave restrita](https://anam.ai/docs/javascript-sdk/api-key) deve permitir somente **Create session tokens**, com **None** em **All resources**. A credencial permanente fica no cofre. O processo local a recebe em memória. O navegador da conversa recebe apenas acesso temporário após o aceite. O modo manual `./Abrir.command --live` continua disponível por escolha explícita, com entrada oculta no Terminal.
 
 ## Avatar personalizado e código manual
 
@@ -65,4 +73,4 @@ O modo pago recusa configuração incompleta. Abra a URL local, confirme a ident
 - Antes da emissão, o servidor registra no terminal apenas o aceite, versão, modo, horário e identificador aleatório. Uma emissão por processo, inclusive se o resultado for incerto. Sem repetição automática. O navegador recebe uma [credencial de sessão](session.schema.json) efêmera para o SDK.
 - A [API de emissão](https://anam.ai/docs/api-reference/sessions/create-session-token) recebe maxSessions igual a 1, validade de 120 segundos e duração máxima de 120 segundos. O navegador encerra em até 120 segundos após obter a credencial. A emissão expira em 8 segundos e o navegador desiste da conexão em 25 segundos. O limite de tempo não fixa o preço em reais. Confira o consumo na conta após o teste.
 - **Interromper fala** sinaliza a interrupção ao [SDK](https://anam.ai/docs/javascript-sdk/quickstart). **Encerrar** desliga as faixas locais imediatamente e solicita o fim do streaming. Em caso de falha, feche a aba e confira a sessão no provedor antes de repetir.
-- Execute `node --test lab.test.mjs` com as dependências de desenvolvimento do portal e Chrome instalados. Os testes usam dublês de HTTP, mídia e SDK. Se o pacote oficial estiver presente, o Chrome também inicializa o cliente com um valor sintético, sem abrir uma sessão. Uma conversa paga, a naturalidade da voz e o funcionamento na rede real ainda precisam de teste autorizado.
+- Execute `node --test lab.test.mjs` com as dependências de desenvolvimento do portal e Chrome instalados. Os testes usam dublês da CLI, HTTP, mídia e SDK. Se o pacote oficial estiver presente, o Chrome também inicializa o cliente com um valor sintético, sem abrir uma sessão. Uma conversa paga, a naturalidade da voz e o funcionamento na rede real ainda precisam de teste autorizado.

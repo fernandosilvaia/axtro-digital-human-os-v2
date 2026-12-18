@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## IMP-03 · Acesso privado da Lia pelo Infisical, 17/12/2026
+
+Início. Os nove validadores passaram. Integrar o atalho da Anam à CLI do Infisical com perfil dedicado, ambiente de desenvolvimento e pasta exclusiva. Preservar a simulação sem rede e a entrada manual explícita. Acesso a mídia externa somente por aceite do participante. Escopo de escrita em experiments/realtime-lab/closer-pt/{Abrir.command,README.md,anam/{Abrir.command,Conversar.command,server.mjs,infisical.mjs,lab.test.mjs,README.md}}, marcador local ignorado artifacts/local/closer-pt/infisical-project-id, docs/adr/ADR-064-closer-pt-lab.md, docs/operations/DECISIONS_LOG.md e PROGRESS.md. Encerrar ao verificar o atalho, falhas de acesso e disponibilidade das salas, separando testes sintéticos, acesso ao cofre e conversa humana.
+
+Resultado. Projeto dedicado criado com autorização explícita. Permissões restritas à emissão de sessão na Anam, armazenamento exclusivo em Development e leitura real pela CLI 0.46.1 confirmados. O atalho abriu a sala no Chrome sem solicitar entrada manual. As três páginas de consentimento e a ficha privada estavam abertas no Mac. Nenhuma conversa com mídia externa iniciada pelo agente. Nenhum plano alterado. A aceitação da chave pela API de sessão, a naturalidade e a cobrança das conversas dependem da execução pelo participante.
+
+Verificação. Passaram 22 testes do laboratório com dublês e Chrome, inclusive recusa de credenciais herdadas, ausência de SDK, falha do cofre e prevenção de vazamento em logs. Passaram lint, tipos, build, 2.578 testes Node do repositório, 117 Python com três opcionais ignorados e nove validadores. Decisão D-V2-239. Sem mudança de produção.
+
 ## IMP-03 · Conversas privadas com a Lia em português, 17/12/2026
 
 Início. Passaram nove validadores. Preparar conversas sob demanda no Mac com Kokoro, na Tavus com rosto de catálogo e na Anam em ensaio funcional isolado. Nenhum acesso à produção, conta de cliente, imagem privada na Tavus ou ativação de plano. Somente o participante inicia a mídia externa com consentimento. Separar preço de tabela, uso medido e cobrança. Limitar alterações ao laboratório experiments/realtime-lab/closer-pt/{live/{server.py,live.js,smoke.cjs,README.md,Abrir-Kokoro.command},anam/{Abrir.command,README.md,app.js,server.mjs,lab.test.mjs,index.html},tavus/,Abrir.command,README.md}, tests/python/test_lia_live_session.py, docs/adr/ADR-064-closer-pt-lab.md, docs/operations/DECISIONS_LOG.md e PROGRESS.md. Encerrar com verificações de sessão, microfone sintético, interrupção, acesso privado, duração e custos disponíveis. Declarar os passos que dependem de acesso externo ou da presença do participante.

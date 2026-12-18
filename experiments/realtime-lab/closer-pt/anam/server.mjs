@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { isDeepStrictEqual } from "node:util";
+import { readAnamKey } from "./infisical.mjs";
 import admission from "./admission.schema.json" with { type: "json" };
 import session from "./session.schema.json" with { type: "json" };
 
@@ -52,7 +53,7 @@ async function issue(request, key, avatarId) {
   if (!result.ok) throw new Error();
   const { sessionToken } = await result.json();
   if (typeof sessionToken !== "string" || !new RegExp(session.properties.sessionToken.pattern).test(sessionToken)
-    || sessionToken === key) throw new Error();
+    || sessionToken.includes(key)) throw new Error();
   return sessionToken;
 }
 
@@ -128,21 +129,28 @@ if (import.meta.main) {
   try {
     const live = process.argv.includes("--live");
     const open = live && process.argv.includes("--open");
+    const useVault = process.argv.includes("--infisical");
+    if (useVault && !open) throw new Error("Modo inválido");
     const pin = open ? randomBytes(32).toString("hex") : process.env.ANAM_LAB_PIN;
-    const server = createLab({ live, pin, key: open ? readFileSync(0, "utf8") : process.env.ANAM_API_KEY,
+    const key = useVault ? readAnamKey() : open ? readFileSync(0, "utf8") : process.env.ANAM_API_KEY;
+    const server = createLab({ live, pin, key,
       avatarId: open ? catalogAvatar : process.env.ANAM_AVATAR_ID });
     server.listen(0, "127.0.0.1", () => {
       console.info(live ? "Anam · custo autorizado somente na tela" : "Simulação local");
       const { port } = server.address();
       if (!open) return console.info("http://127.0.0.1:" + port);
+      // Five minutes to enter, two to talk and one for cleanup.
+      setTimeout(() => server.close(), 8 * 60_000).unref();
       if (!openPrivateRoom(port, pin)) {
-        console.error("Não foi possível abrir o navegador. Abra Abrir.command e use a opção 2.");
+        console.error("Não foi possível abrir o navegador. Feche este Terminal e abra o atalho novamente.");
         server.close();
         process.exitCode = 1;
       }
     });
   } catch {
-    console.error("Confira a configuração e a integridade do SDK no README do laboratório.");
+    console.error(process.argv.includes("--infisical")
+      ? "Confira o login do Infisical, o acesso da Lia em Development e a instalação do SDK no guia da Anam."
+      : "Confira a configuração e a integridade do SDK no README do laboratório.");
     process.exitCode = 1;
   }
 }

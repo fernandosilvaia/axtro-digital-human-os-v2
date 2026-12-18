@@ -1,15 +1,16 @@
 #!/bin/zsh -f
 unsetopt XTRACE VERBOSE
 unset HISTFILE ANAM_API_KEY ANAM_LAB_PIN ANAM_AVATAR_ID NODE_OPTIONS
+unset NODE_DEBUG NODE_DEBUG_NATIVE NODE_TLS_REJECT_UNAUTHORIZED NODE_USE_ENV_PROXY NODE_EXTRA_CA_CERTS
 cd -- "${0:A:h}" || exit 1
-path+=(/opt/homebrew/bin /usr/local/bin)
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 if ! command -v node >/dev/null || ! node -e 'process.exit([24,26].includes(Number(process.versions.node.split(".")[0])) ? 0 : 1)'; then
   print -u2 'Instale ou selecione o Node.js 24 ou 26 para abrir este laboratório.'
   exit 1
 fi
 
 print 'Axtro Closer • Ensaio em português'
-if [[ "${1-}" == --live ]]; then
+if [[ "${1-}" == --live || "${1-}" == --infisical ]]; then
   choice=2
 else
   print '1   Simulação gratuita em texto, sem microfone (padrão)'
@@ -30,6 +31,12 @@ case "$choice" in
     if [[ ! -r node_modules/anam.js ]]; then
       print -u2 'Prepare o SDK conforme o README antes de testar com a Anam.'
       exit 1
+    fi
+    if [[ "${1-}" == --infisical ]]; then
+      print 'Consultando o Infisical. A chamada só começa com seu aceite na página.'
+      print 'Mantenha este Terminal aberto. Para sair, clique em Encerrar e pressione Control+C aqui.'
+      node server.mjs --live --open --infisical
+      exit $?
     fi
     print 'Confira a tarifa da conta. As entradas a seguir ficam ocultas.'
     if [[ "${1-}" == --live ]]; then

@@ -304,3 +304,7 @@
 ## D-V2-238. Conversas individuais em português
 
 17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md) e [ADR 066](../adr/ADR-066-lia-conversa-local.md). A Tavus recebe um perfil próprio de catálogo e só abre a sala após aceite. A Anam mantém emissão limitada pelo servidor. O perfil Kokoro tem origem independente, sem troca pela voz do sistema. O [ensaio](../../experiments/realtime-lab/closer-pt/README.md) mantém impressão subjetiva, dados medidos no navegador e faturamento separados. Qualquer uso de comparação da Anam depende da autorização contratual específica declarada pelo operador neste ensaio. Reversão interrompendo os processos e voltando aos lançadores anteriores. Nenhum plano, cadastro, provedor definitivo ou tráfego de produção alterado.
+
+## D-V2-239. Acesso do laboratório da Anam pelo Infisical
+
+17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md). Usar a CLI oficial 0.46.1 do Infisical no Mac para resolver o acesso antes da conversa, sem dependência de produção. O perfil do laboratório exige projeto e pasta exclusivos em desenvolvimento. A abertura automática falha se a leitura não for válida. A entrada manual continua disponível por comando separado. Reversão pelo atalho anterior, sem apagar dados nem alterar acessos de outros projetos. Sessões reais continuam condicionadas ao aceite e ao microfone do participante.
