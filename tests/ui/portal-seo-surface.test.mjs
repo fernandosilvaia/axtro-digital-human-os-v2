@@ -75,7 +75,7 @@ test("landing positions the verified Closer AI Human experience without fabricat
   const studio = read("apps/portal/src/app/studio.tsx");
   assert.match(studio, /prefers-reduced-motion: no-preference/);
   assert.match(studio, /Conversar com a Lia/);
-  assert.match(studio, /autorizo o envio da minha voz à Anam/);
+  assert.match(studio, /autorizo o processamento da minha voz por serviços externos/);
   assert.match(studio, /Lia · IA da Axtro/);
   assert.doesNotMatch(studio + landing, /localhost|127\.0\.0\.1|portrait\.png|HeyGen|artifacts\/local|WebSocket|getUserMedia/i);
   assert.match(landing, /<DemoSubmitButton className="btn btn-primary btn-large">Explorar a demonstração <ArrowIcon \/><\/DemoSubmitButton>/);
@@ -210,8 +210,8 @@ test("assisted implementation stays separate from billing, the live demo and ava
   assert.match(pilot, /Sem cobrança automática no piloto/);
   assert.doesNotMatch(pilot + proposal + examples, /\bfetch\(|localStorage|sessionStorage|<form|\/api\/|\/signup/);
   for (const page of [home, read("apps/portal/public/llms.txt"), read("apps/portal/public/llms-full.txt")]) {
-    assert.match(page, /Lia usa a Anam quando disponível/);
-    assert.match(page, /não são opções de contratação/);
+    assert.match(page, /demonstração ao vivo da Lia depende de vagas disponíveis/);
+    assert.match(page, /valida a configuração de vídeo para cada projeto/);
   }
 });
 
@@ -223,4 +223,22 @@ test("dashboard exposes a data-backed operational next step", () => {
   assert.match(dashboard, /aria-label="Prontidão operacional confirmada"/);
   assert.match(dashboard, /nextAction\.href/);
   assert.match(dashboard, /Consumo registrado hoje \(não é a fatura\)/);
+});
+
+test("video partner names stay out of visible copy while external processing remains explicit", () => {
+  const names = /\b(?:Tavus|Anam|Daily|OpenRouter|ElevenLabs|Recall|HeyGen|LiveAvatar|Simli|Synthesia|MuseTalk)\b/i;
+  const base = "apps/portal/src/";
+  for (const path of ["app/studio.tsx", "app/page.tsx", "app/privacidade/page.tsx", "lib/closers/mary-policy.ts",
+    "app/(app)/agentes/[id]/testar/video-config.tsx", "app/(app)/agentes/[id]/testar/presentation-room.tsx",
+    "lib/actions/agent-video-config.ts", "lib/actions/video-conversation.ts", "lib/lia/consent.schema.json"]) {
+    const source = read(base + path).split("\n").filter(line => !/^\s*(?:\/\/|\*|import )/.test(line)).join("\n");
+    for (const [, copy] of source.matchAll(/"([^"\n]+)"|>([^<>{}\n]+)</g)) {
+      if (copy && /\s/.test(copy)) assert.doesNotMatch(copy, names, path);
+    }
+    for (const [, copy] of source.matchAll(/>([^<>{}\n]+)</g)) assert.doesNotMatch(copy, names, path);
+  }
+  for (const path of ["public/llms.txt","public/llms-full.txt","src/app/privacidade/page.tsx","src/app/studio.tsx"]) {
+    assert.doesNotMatch(read("apps/portal/" + path), names);
+  }
+  assert.match(read(base + "app/privacidade/page.tsx"), /serviços externos/);
 });

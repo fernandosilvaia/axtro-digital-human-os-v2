@@ -29,9 +29,9 @@ export default function PrivacyPage() {
         transcrições persistentes somente quando essa finalidade for consentida especificamente e
         registros de uso (tokens de IA, conversas de vídeo) para medição e limites do plano.</p>
         <p><strong>Lia na página inicial.</strong> Ao escolher “Conversar com a Lia”, você autoriza o
-        envio da sua voz à Anam para receber respostas em vídeo da IA. Usamos somente o microfone.
+        processamento da sua voz por serviços externos para receber respostas em vídeo da IA. Usamos somente o microfone.
         Não habilitamos câmera, análise emocional, gravação nem transcrição persistente nessa experiência.
-        A Anam processa o áudio e pode manter registros técnicos. Não informe dados de clientes ou de pagamento.
+        Esses serviços podem manter registros técnicos de funcionamento. Não informe dados de clientes ou de pagamento.
         O Portal limita tentativas por endereço de rede em memória e guarda um identificador aleatório,
         o horário e a versão do aceite para controlar o uso. Clique em “Encerrar” para parar a transmissão.
         O limite é de dois minutos. Você também pode pedir uma proposta sem participar da conversa.</p>
@@ -51,12 +51,13 @@ export default function PrivacyPage() {
         (hoje, sempre junto das demais finalidades opcionais de vídeo), a plataforma retém a
         transcrição da interação para revisão no workspace. A conversa em texto nunca cria esse
         histórico. O acesso ao histórico segue as permissões do workspace.</p>
-        <p><strong>Com quem compartilhamos.</strong> Provedores de infraestrutura sob contrato:
-        Supabase (banco e autenticação), Railway (hospedagem), OpenRouter (modelos de linguagem),
-        Anam (conversa da capa), Tavus (vídeo conversacional; transcrição persistente somente para a finalidade consentida), ElevenLabs (voz), Recall.ai
-        (somente se uma integração de reunião externa for habilitada após rollout e houver
-        consentimento individual aplicável) e Resend (e-mails transacionais). Não vendemos dados
-        pessoais.</p>
+        <p><strong>Com quem compartilhamos.</strong> A Axtro contrata serviços para hospedar o sistema,
+        autenticar usuários, armazenar dados e enviar e-mails. Para as conversas com IA, serviços externos
+        processam a voz, o texto e o vídeo necessários para gerar as respostas e transmitir a chamada.
+        A transcrição persistente exige consentimento específico. Serviços de reunião externa só recebem
+        dados quando a integração está habilitada e há consentimento individual aplicável.
+        Para saber quais empresas processam seus dados e com qual finalidade, escreva para
+        <a href="mailto:fernando@axtroai.com"> fernando@axtroai.com</a>. Não vendemos dados pessoais.</p>
         <p><strong>Seus direitos (LGPD).</strong> Você pode solicitar acesso, correção ou exclusão
         dos seus dados (incluindo o histórico de conversas) a qualquer momento pelo e-mail
         fernando@axtroai.com. Fontes de conhecimento podem ser revogadas diretamente no portal, com

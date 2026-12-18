@@ -207,7 +207,7 @@ async function sendOperationalErrorAlert(event: string, count: number): Promise<
         from: `${SITE_NAME} <no-reply@axtroai.com>`,
         to: [operationalAlertRecipient()],
         subject: `Alerta operacional: ${count} falhas de "${event}" em 5min`,
-        html: `<p>O evento <strong>${escapeHtmlForAlert(event)}</strong> falhou ${count} vezes nos últimos 5 minutos. Pode indicar um provider fora do ar (Tavus/OpenRouter/Stripe/Recall) ou um bug ativo em produção.</p><p>Verifique os logs estruturados do Railway pra esse evento.</p>`,
+        html: `<p>O evento <strong>${escapeHtmlForAlert(event)}</strong> falhou ${count} vezes nos últimos 5 minutos. Pode indicar uma indisponibilidade de serviço ou uma falha em produção.</p><p>Verifique os logs estruturados do Railway pra esse evento.</p>`,
       }),
     });
     if (!response.ok) console.error(JSON.stringify({ level: "error", event: "operational_alert_send_failed", status: response.status }));

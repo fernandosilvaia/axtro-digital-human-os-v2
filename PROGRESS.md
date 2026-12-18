@@ -1,5 +1,11 @@
 # Progresso de implementação
 
+## M5-03 · Apresentação sem marcas de vídeo, 18/12/2026
+
+Início. Neutralizar a apresentação sem alterar o consentimento, a identidade da IA ou as integrações. Escopo de escrita no Portal em src/app/{page,studio,privacidade/page}.tsx, src/app/(app)/agentes/[id]/testar/{presentation-room,video-config}.tsx, src/lib/{actions/agent-video-config,actions/video-conversation,closers/mary-policy,telemetry,lia/consent,lia/persona}.ts, src/lib/lia/{consent.schema.json,openapi.yaml}, public/llms{,-full}.txt, tests/ui/{portal-seo-surface,lia-hero}.test.mjs e neste registro e DECISIONS_LOG. Encerrar após revalidar interfaces, textos, consentimento, agenda e publicação. Estimar custo separando mídia e tráfego, sem compras.
+
+Resultado local. Removidas referências de apresentação em português e mandarim, privacidade, FAQ, arquivos de descoberta, rótulos de vídeo, mensagens de falha, alertas e consentimentos. Preservadas as integrações técnicas. Lint, tipos, build, 2.596 testes Node com dois opcionais, 117 Python com três opcionais, nove verificadores e 21 testes de navegador passaram. Uma reserva pública usada. O painel da conta compartilhada mostrou 3 de 50 minutos usados no ciclo, 47 restantes e uma sessão simultânea. O filme tem 6.802.540 bytes. O uso da conta não é atribuível exclusivamente ao site.
+
 ## M5-03 · Agenda comercial própria, 18/12/2026
 
 Início. O responsável escolheu reserva no site em horário comercial. Um especialista por horário, ligação telefônica, expediente de Brasília. Escopo de escrita restrito a este registro, DECISIONS_LOG, ADR 067, database/supabase-only/0090_closer_specialist_slots.sql, scripts/validate_database_contract.py, tests/database/supabase-schema-lineage.test.mjs, tests/portal/closer-schedule.test.mjs, tests/ui/{portal-contato,lia-hero}.test.mjs, apps/portal/e2e/public-discovery.spec.ts, public/llms{,-full}.txt, src/lib/lia/persona.ts, src/app/contato/{action.ts,contract.ts,delivery.ts,form.tsx,form.module.css,agenda.tsx,schedule.schema.json,openapi.yaml}, src/app/api/agenda/route.ts, src/app/{privacidade/page,precos/implantacao}.tsx. Encerrar com prova local de concorrência e de falha, recibo de publicação e leitura da agenda. Não reservar horários reais para teste, nem disparar mensagens para pessoas.

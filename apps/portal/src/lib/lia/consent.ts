@@ -2,7 +2,7 @@ import schema from "./consent.schema.json" with { type: "json" };
 
 export type LiaLanguage = "pt" | "zh";
 export function consentFor(requestId: string, language?: LiaLanguage) {
-  return { version: schema.properties.version.const, requestId, aiDisclosure: true, voiceToAnam: true, ...(language ? { language } : {}) } as const;
+  return { version: schema.properties.version.const, requestId, aiDisclosure: true, voiceProcessing: true, ...(language ? { language } : {}) } as const;
 }
 
 export type LiaConsent = ReturnType<typeof consentFor>;

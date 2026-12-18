@@ -247,8 +247,8 @@ export function PresentationRoom({ tenantId, agentId, agentName, native, guided,
     return <section className="card billion-result" role="status">
       {absentCommand ? <>
         <h2>A videochamada não foi iniciada</h2>
-        <p>A Tavus recusou a abertura por uma restrição de cobrança (402). A verificação confirmou que nenhuma sala foi criada para esta tentativa.</p>
-        <p>Não há chamada para encerrar. O teste está bloqueado. Depois de regularizar a conta da Tavus, será necessária uma nova autorização.</p>
+        <p>Uma restrição de cobrança impediu a abertura da sala (402). A verificação confirmou que nenhuma sala foi criada para esta tentativa.</p>
+        <p>Não há chamada para encerrar. O teste está bloqueado. Depois de regularizar o saldo do serviço de vídeo, será necessária uma nova autorização.</p>
       </> : <>
         <h2>Videochamada indisponível</h2>
         <p>Não há uma nova autorização disponível. Se a chamada estiver aberta em outra aba, encerre por lá.</p>
@@ -265,9 +265,9 @@ export function PresentationRoom({ tenantId, agentId, agentName, native, guided,
           <h3 style={{ fontSize: "0.95rem", marginBottom: 4 }}>{pilotCommand !== undefined ? "Mary por vídeo · Piloto privado" : "Apresentação ao vivo 🎬"}</h3>
           <p style={{ color: "var(--text-muted)", fontSize: "0.84rem", margin: 0 }}>
             {pilotCommand === undefined ? agentName + " conduz a reunião com slides na tela. Você navega pelos temas enquanto conversa com a assistente de IA."
-              : pilotCommand && native ? "Teste único de até 2 minutos. A Tavus processa a conversa, a voz e o avatar. O Daily transmite a mídia. Use dados fictícios. Confirme o saldo da Tavus antes de iniciar. A tentativa usa créditos e não envia proposta."
-              : pilotCommand && guided ? "Vídeo ao vivo de até 2 minutos com a Mary, assistente de IA. A Tavus fornece o avatar e o Daily transmite a mídia. O roteiro local cobre Term Life e IUL. Perguntas fora do roteiro são limitadas. A chamada usa créditos. Use dados fictícios. Nenhuma proposta será enviada."
-              : pilotCommand ? "Chamada real de até 2 minutos com uma assistente de IA. A Tavus fornece o avatar, o Daily transmite a mídia e o OpenRouter processa a conversa. Consome créditos. Use apenas dados fictícios. Nenhuma proposta será enviada."
+              : pilotCommand && native ? "Teste único de até 2 minutos. Serviços externos processam a conversa, a voz e o avatar e transmitem a chamada. Use dados fictícios. Confira o saldo de vídeo antes de iniciar. A tentativa usa créditos e não envia proposta."
+              : pilotCommand && guided ? "Vídeo ao vivo de até 2 minutos com a Mary, assistente de IA. Serviços externos geram o avatar e transmitem a chamada. O roteiro local cobre Term Life e IUL. Perguntas fora do roteiro são limitadas. A chamada usa créditos. Use dados fictícios. Nenhuma proposta será enviada."
+              : pilotCommand ? "Chamada real de até 2 minutos com uma assistente de IA. Serviços externos geram o avatar, transmitem a mídia e processam a conversa. Consome créditos. Use apenas dados fictícios. Nenhuma proposta será enviada."
               : "A chamada privada ainda não está liberada. Confira conta, perfil de seguros, cérebro e autorização do piloto."}
           </p>
         </div>

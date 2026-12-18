@@ -554,7 +554,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
     brainUrl: `https://closer.axtroai.com/api/brain/${agentId}`, model: "axtro-digital-human-os-brain",
   })) {
     return { effect: { schema_version: "2.0.0", remoteEffect: "not_started" }, url: null, conversationId: null,
-      deck: null, error: "A Tavus não confirmou o rosto e o cérebro exclusivos da Mary. Nenhuma sala foi aberta." };
+      deck: null, error: "O serviço de vídeo não confirmou o perfil exclusivo da Mary. Nenhuma sala foi aberta." };
   }
   const knowledgeDigest = pilot ? null : await fetchKnowledgeDigest(supabase, agentId, "presentation", 2400);
   const conversationalContext = native
@@ -681,7 +681,7 @@ export async function startPresentationConversation(agentId: string, commandId: 
     if (pilot && !privateAccess) {
       await compensateVideoConversation(port, reservation.reservationId, conversationId, "runtime_binding_failed");
       return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null,
-        deck: null, error: "A Tavus não confirmou o acesso privado." };
+        deck: null, error: "O serviço de vídeo não confirmou o acesso privado." };
     }
     const bindingFailure = await bindPortalProviderChannel({
       grant: runtimeGrant,
@@ -713,14 +713,14 @@ export async function startPresentationConversation(agentId: string, commandId: 
     if (error instanceof VideoProviderError && error.code === "provider_rejected") {
       const reason = error.reason ?? "other";
       const explanation = {
-        access: "A Tavus recusou o acesso da conta.", billing: error.httpStatus === 402
-          ? "A Tavus recusou a abertura por uma restrição de cobrança (402). Confira o plano e o saldo da conta."
-          : "A Tavus sinalizou uma restrição de cobrança ou saldo.",
-        concurrency: "A Tavus informou que atingiu o limite de salas simultâneas.",
-        rate_limit: "A Tavus limitou o número de pedidos.", language: "A Tavus recusou a configuração de idioma ou voz.",
-        configuration: "A Tavus recusou a configuração da sala.", other: "A Tavus recusou a abertura sem indicar um motivo reconhecido.",
+        access: "O serviço de vídeo recusou o acesso da conta.", billing: error.httpStatus === 402
+          ? "O serviço de vídeo recusou a abertura por uma restrição de cobrança (402). Confira o plano e o saldo da conta."
+          : "O serviço de vídeo sinalizou uma restrição de cobrança ou saldo.",
+        concurrency: "O serviço de vídeo informou que atingiu o limite de salas simultâneas.",
+        rate_limit: "O serviço de vídeo limitou o número de pedidos.", language: "O serviço de vídeo recusou a configuração de idioma ou voz.",
+        configuration: "O serviço de vídeo recusou a configuração da sala.", other: "O serviço de vídeo recusou a abertura sem indicar um motivo reconhecido.",
       }[reason];
-      trackError("presentation_provider_rejected", new Error("Tavus rejected presentation"), {
+      trackError("presentation_provider_rejected", new Error("Video service rejected presentation"), {
         agent_id: agentId, reservation_id: reservation.reservationId, http_status: error.httpStatus, reason,
       });
       return { effect: { schema_version: "2.0.0", remoteEffect: "possible" }, url: null, conversationId: null,

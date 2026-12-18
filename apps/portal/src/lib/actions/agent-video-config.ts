@@ -31,10 +31,10 @@ function mapRpcError(message: string): string {
     return "Agente não encontrado nesta conta.";
   }
   if (message.includes("persona_id must be")) {
-    return "O ID da persona Tavus é inválido (esperado um id simples, sem prefixo).";
+    return "O ID da persona de vídeo é inválido (esperado um id simples, sem prefixo).";
   }
   if (message.includes("replica_id must be")) {
-    return "O ID da réplica Tavus é inválido (esperado um id simples, sem prefixo).";
+    return "O ID da réplica de vídeo é inválido (esperado um id simples, sem prefixo).";
   }
   if (message.includes("language must be")) {
     return "Idioma de abertura inválido.";

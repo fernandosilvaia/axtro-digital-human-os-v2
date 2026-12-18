@@ -154,8 +154,8 @@ export function Studio({ enabled, children }: { enabled: boolean, children: Reac
                 {zh ? <span lang="zh-Hans">和 Lia 对话</span> : "Conversar com a Lia"}
               </button>
               <p id="lia-consent">{zh
-                ? <span lang="zh-Hans">开始即表示我同意将我的语音发送给 Anam，与人工智能对话。无需摄像头，最长两分钟。</span>
-                : "Ao iniciar, autorizo o envio da minha voz à Anam para conversar com a IA."}{" "}
+                ? <span lang="zh-Hans">开始即表示我同意由第三方服务处理我的语音，以便与人工智能对话。无需摄像头，最长两分钟。</span>
+                : "Ao iniciar, autorizo o processamento da minha voz por serviços externos para conversar com a IA."}{" "}
                 <a href="/privacidade" target="_blank" rel="noopener">{zh ? "隐私政策" : "Privacidade"}</a>
               </p>
             </> : <a className="lia-start" href={phase === "ended" ? "#implantacao" : "#teste"}>

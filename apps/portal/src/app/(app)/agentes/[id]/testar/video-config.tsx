@@ -89,7 +89,7 @@ export function VideoConfig({
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <div className="field" style={{ marginBottom: 0, flex: "1 1 220px" }}>
-              <label htmlFor="video-persona">ID da persona Tavus</label>
+              <label htmlFor="video-persona">ID da persona de vídeo</label>
               <input
                 id="video-persona"
                 type="text"
@@ -100,7 +100,7 @@ export function VideoConfig({
               />
             </div>
             <div className="field" style={{ marginBottom: 0, flex: "1 1 220px" }}>
-              <label htmlFor="video-replica">ID da réplica Tavus (opcional)</label>
+              <label htmlFor="video-replica">ID da réplica de vídeo (opcional)</label>
               <input
                 id="video-replica"
                 type="text"

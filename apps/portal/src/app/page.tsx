@@ -62,9 +62,9 @@ const FAQ_ITEMS = [
       "Avaliamos o sistema que você usa, quais dados podem ser enviados e quais ações precisam de aprovação. A proposta detalha o que é viável e quanto custa a integração.",
   },
   {
-    question: "Posso escolher a tecnologia do avatar?",
+    question: "Como funciona a ativação do vídeo?",
     answer:
-      "A disponibilidade de vídeo depende da ativação da conta. A demonstração ao vivo da Lia usa a Anam quando disponível. As alternativas de código aberto seguem em testes isolados. Os provedores da demonstração não são opções de contratação.",
+      "A disponibilidade de vídeo depende da ativação da conta. A demonstração ao vivo da Lia depende de vagas disponíveis. A equipe da Axtro valida a configuração de vídeo para cada projeto.",
   },
   {
     question: DEMO_FAQ_QUESTION,

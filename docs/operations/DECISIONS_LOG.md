@@ -338,3 +338,7 @@ Um lote de até 20 admissões, sem renovação automática. A reserva antecede q
 ## D-V2-246. Agenda de ligações da Axtro
 
 18/12/2026. M5-03. Substitui a preferência de horário de D-V2-245 por uma reserva na agenda do Closer. Uma ligação de 30 minutos por horário, confirmação após notificação aceita e gravação confirmada no banco, com arquivo de calendário sem dados pessoais. A tabela não pertence a clientes do Portal. A reversão para 96c4fc6 retoma pedidos de horário com confirmação manual. Preservar e atender os compromissos já confirmados.
+
+## D-V2-247. Apresentação da marca no Portal
+
+18/12/2026. M5-03. Usar descrições funcionais dos serviços externos nas interfaces, avisos e mensagens de erro. Identificar a IA, explicar os tratamentos e disponibilizar um canal para a lista dos operadores. O campo obrigatório do aceite de voz passa a ser voiceProcessing. O registro de finalidade essencial e o provedor de processamento continuam os mesmos. A interface antiga requer atualização. Preservar endereços de rede, controles de domínio, contratos de integração, auditoria e as marcas eventualmente impostas pela própria mídia. Reversão pelo pacote anterior do Portal.

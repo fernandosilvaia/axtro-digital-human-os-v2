@@ -3,7 +3,7 @@ import { isUuidV7 } from "@axtro/domain";
 export const MARY_DISCLOSURE = {
   version: "mary-life-pt-v1",
   title: "Mary é a assistente de inteligência artificial da Billion Insurance Group.",
-  detail: "A videochamada usa Tavus e Daily por até 10 minutos. A IA processa o texto da conversa via OpenRouter. Mary explica seguros de vida. Cotações, recomendações pessoais e contratação ficam com um agente licenciado. Evite informar documentos, dados médicos ou bancários.",
+  detail: "A videochamada dura até 10 minutos. Serviços externos transmitem o áudio e o vídeo e processam o texto da conversa com IA. Mary explica seguros de vida. Cotações, recomendações pessoais e contratação ficam com um agente licenciado. Evite informar documentos, dados médicos ou bancários.",
   purposes: {
     disclosure: "Entendi que vou conversar com uma IA.",
     essentialProcessing: "Autorizo o processamento de áudio e vídeo necessário à chamada.",

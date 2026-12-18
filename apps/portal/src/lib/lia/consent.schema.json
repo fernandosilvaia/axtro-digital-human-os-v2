@@ -7,7 +7,7 @@
     "version",
     "requestId",
     "aiDisclosure",
-    "voiceToAnam"
+    "voiceProcessing"
   ],
   "properties": {
     "version": {
@@ -20,7 +20,7 @@
     "aiDisclosure": {
       "const": true
     },
-    "voiceToAnam": {
+    "voiceProcessing": {
       "const": true
     },
     "language": {
@@ -36,13 +36,13 @@
       "version": "lia-br-v1",
       "requestId": "00000000-0000-4000-8000-000000000001",
       "aiDisclosure": true,
-      "voiceToAnam": true
+      "voiceProcessing": true
     },
     {
       "version": "lia-br-v1",
       "requestId": "00000000-0000-4000-8000-000000000001",
       "aiDisclosure": true,
-      "voiceToAnam": true,
+      "voiceProcessing": true,
       "language": "zh"
     }
   ],
@@ -52,20 +52,20 @@
         "version": "lia-br-v1",
         "requestId": "00000000-0000-4000-8000-000000000001",
         "aiDisclosure": true,
-        "voiceToAnam": false
+        "voiceProcessing": false
       },
       {
         "version": "lia-br-v1",
         "requestId": "00000000-0000-4000-8000-000000000001",
         "aiDisclosure": true,
-        "voiceToAnam": true,
+        "voiceProcessing": true,
         "personaId": "other"
       },
       {
         "version": "lia-br-v1",
         "requestId": "00000000-0000-4000-8000-000000000001",
         "aiDisclosure": true,
-        "voiceToAnam": true,
+        "voiceProcessing": true,
         "language": "auto"
       }
     ]
