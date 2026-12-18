@@ -85,6 +85,14 @@ function watchVoice(run) {
 async function stop(client) {
   try { await client?.stopStreaming(); } catch { /* Local tracks are already detached. */ }
 }
+function confirmSession(run, id) {
+  if (active !== run) return void stop(run.client);
+  if (typeof id !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ||
+      id !== run.client.getActiveSessionId?.()) return;
+  const reference = byId("session-ref");
+  reference.textContent = "Sessão Anam · " + id.slice(0, 8).toLowerCase();
+  reference.hidden = false;
+}
 function finish(run, text) {
   if (!run || active !== run) return;
   active = undefined;
@@ -150,6 +158,7 @@ start.onclick = async () => {
     if (active !== run) return stop(run.client);
     if (live) {
       const events = window.anam.AnamEvent;
+      if (events.SESSION_READY) run.client.addListener(events.SESSION_READY, id => confirmSession(run, id));
       run.client.addListener(events.CONNECTION_CLOSED, () => finish(run, "Conexão encerrada."));
       run.client.addListener(events.CONNECTION_ESTABLISHED, () => {
         if (active !== run) return void stop(run.client);
@@ -168,6 +177,7 @@ start.onclick = async () => {
       line.textContent = "";
       await video.play();
       if (active !== run) return;
+      confirmSession(run, run.client.getActiveSessionId?.());
       watchVoice(run);
     }
     clearTimeout(run.timeout);

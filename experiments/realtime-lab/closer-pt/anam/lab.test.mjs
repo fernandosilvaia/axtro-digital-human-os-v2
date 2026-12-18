@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
-import { createLab, openPrivateRoom } from "./server.mjs";
+import { createLab, liaPersona, openPrivateRoom } from "./server.mjs";
 import { readAnamKey } from "./infisical.mjs";
 import admission from "./admission.schema.json" with { type: "json" };
 import session from "./session.schema.json" with { type: "json" };
@@ -195,9 +195,42 @@ test("single atomic admission, authorized request only", async t => {
   assert.equal(sent.maxSessions, 1);
   assert.equal(sent.expiresInSeconds, 120);
   assert.equal(sent.personaConfig.maxSessionLengthSeconds, 120);
+  assert.equal(sent.personaConfig.type, "ephemeral");
+  assert.equal(sent.personaConfig.name, "Lia");
+  assert.match(sent.personaConfig.initialMessage, /^Oi, eu sou a Lia, assistente de inteligência artificial da Axtro/);
+  assert.match(sent.personaConfig.systemPrompt, /português do Brasil/);
   assert.equal(sent.personaConfig.avatarId, "071b0286-4cce-4808-bee2-e642f1062de3");
   assert.equal(sent.personaConfig.languageCode, "pt");
   assert.deepEqual(sent.sessionOptions.dataRetention, { recording: false, transcripts: false });
+});
+
+test("The vault shortcut binds one saved Lia by ID alone and cannot fall back or accept an override", async t => {
+  const id = "be8d2d76-5cc7-4a7c-a677-ee67af3edd4e";
+  const personaId = liaPersona(() => Buffer.from(id + "\n"));
+  assert.equal(personaId, id);
+  for (const value of ["", "../", "Lia", "071b0286-4cce-4808-bee2-e642f1062de3", id + " extra"]) {
+    assert.throws(() => liaPersona(() => value));
+    assert.throws(() => createLab({ ...fake, personaId: value }));
+  }
+  assert.throws(() => liaPersona(() => { throw new Error("missing"); }));
+  assert.throws(() => createLab({ ...fake, personaId: null }));
+  assert.throws(() => createLab({ ...fake, personaId, avatarId: project }));
+  let sent;
+  const { origin, post } = await launch(t, {
+    ...fake, personaId, request(_, options) { sent = JSON.parse(options.body); return fake.request(); },
+  });
+  assert.equal((await post({ ...real, personaId: project })).status, 400);
+  assert.equal(sent, undefined);
+  assert.ok(!(await (await fetch(origin)).text()).includes(id));
+  const reply = await post(real);
+  assert.equal(reply.status, 200);
+  assert.ok(!(await reply.text()).includes(id));
+  assert.deepEqual(sent.personaConfig, { personaId: id });
+  assert.match(sent.clientLabel, /^lia-pt-br-[a-f0-9-]{36}$/);
+  assert.equal(sent.maxSessions, 1);
+  assert.equal(sent.expiresInSeconds, 120);
+  assert.deepEqual(sent.sessionOptions.dataRetention, { recording: false, transcripts: false });
+  assert.equal((await post(real)).status, 409);
 });
 
 test("custom Anam avatar is server-only and never changes the voice, identity or consent", async t => {
@@ -221,7 +254,7 @@ test("custom Anam avatar is server-only and never changes the voice, identity or
   assert.deepEqual(await (await post(real)).json(), { mode: "anam", seconds: 120, sessionToken: "fake-token-never-valid" });
   assert.equal(sent.personaConfig.avatarId, avatarId);
   assert.equal(sent.personaConfig.name, "Lia");
-  assert.equal(sent.personaConfig.voiceId, "de23e340-1416-4dd8-977d-065a7ca11697");
+  assert.equal(sent.personaConfig.voiceId, "b0dbe83a-9e24-5366-9963-3bde3979900d");
   assert.deepEqual(sent.sessionOptions.dataRetention, { recording: false, transcripts: false });
   assert.equal((await post(real)).status, 409);
 });
@@ -249,9 +282,10 @@ test("no retries or error leaks after failure", async t => {
 
 const stub = `
   window.anam = {
-    AnamEvent: { CONNECTION_CLOSED: "close", CONNECTION_ESTABLISHED: "open" },
+    AnamEvent: { CONNECTION_CLOSED: "close", CONNECTION_ESTABLISHED: "open", SESSION_READY: "session" },
     createClient: () => ({
-      addListener() {},
+      addListener(type, fn) { if (type === "session") window.fireSession = fn; },
+      getActiveSessionId() { return "910aa076-0521-4800-ab93-97ccacbf1d41"; },
       async stream() { return [new MediaStream()]; },
       interruptPersona() { window.interrupted = true; },
       async stopStreaming() { window.stopped = true; }
@@ -325,10 +359,15 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
     }
     if (automatic) {
       await page.waitForSelector("text=Microfone ligado.");
+      assert.equal(await page.innerText("#session-ref"), "Sessão Anam · 910aa076");
+      await page.evaluate(() => window.fireSession("aaaaaaaa-0000-4000-bbbb-000000000000"));
+      assert.equal(await page.innerText("#session-ref"), "Sessão Anam · 910aa076");
       assert.match(await page.innerText("#timings"), /indisponível/);
       assert.ok(await page.isHidden("#rating"));
       await page.evaluate(() => { window.elapsed = 60000; });
       await page.click("#end");
+      await page.evaluate(() => window.fireSession("bbbbbbbb-0000-4000-aaaa-000000000000"));
+      assert.equal(await page.innerText("#session-ref"), "Sessão Anam · 910aa076");
       assert.ok(await page.isVisible("#rating"));
       assert.match(await page.innerText("#estimate"), /60 s.*Se todo.*Starter.*US\$ 0,16.*consumo real/);
       assert.ok(await page.isDisabled("#start"));

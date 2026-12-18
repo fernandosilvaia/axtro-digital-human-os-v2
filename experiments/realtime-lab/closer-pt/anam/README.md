@@ -12,6 +12,10 @@ Em 17/12/2026, o [Starter](https://anam.ai/pricing) incluía 50 minutos por US$ 
 
 ## Configuração do Infisical no Mac
 
+O atalho exige o ID da persona **Lia** na Anam. Em **Personas**, abra o perfil do ensaio privado Axtro Closer e use **Persona name options** e **Copy persona ID**. O arquivo local ignorado `artifacts/local/closer-pt/anam-persona-id` contém somente esse UUID. A ausência ou formato incorreto impede a abertura. Não confundir com o ID do avatar ou o do projeto no cofre. Para o perfil salvo, confira nome, fala e transcrição em português, voz de catálogo Roberta com sotaque brasileiro, rosto Liv, saudação de IA em português, interrupções permitidas e limite de 120 segundos. A autorização de sessão não comprova reprodução de mídia.
+
+O servidor pede a [sessão por ID](https://anam.ai/docs/api-reference/sessions/create-session-token) sem mesclar voz e modelo avulsos. A tentativa recebe um rótulo aleatório específico do ensaio. Após o [evento de sessão pronta](https://anam.ai/docs/javascript-sdk/reference/event-types), compare os oito caracteres exibidos na sala com o início do ID em **Sessions**. Confirme também hora e persona antes de atribuir tempo e custo ao Closer. A chave pode ser usada por outras integrações. Ausência de referência ou nome divergente exige apuração. Não inclua essas sessões na medição da Lia.
+
 O Mac usa a [CLI oficial do Infisical](https://infisical.com/docs/cli/install) 0.46.1 pelo Homebrew em Apple Silicon. Para renovar o acesso, use `infisical login --profile axtro-closer-lia --domain=https://app.infisical.com`. Em instalação nova, use `--save-as axtro-closer-lia` no lugar de `--profile axtro-closer-lia` e confira a organização. O arquivo ignorado `artifacts/local/closer-pt/infisical-project-id` na raiz do repositório contém somente o UUID do projeto axtro-closer.
 
 Reserve a pasta `/lia-anam` em Development (`dev`) para `ANAM_API_KEY`. A CLI pode consultar a pasta inteira para localizar um nome. Importações, substituições pessoais e expansão de referências ficam desativadas. Erros de acesso interrompem a abertura sem recorrer a outras contas, ao ambiente ou a um pedido de chave. Nunca imprima o valor no Terminal.
@@ -21,7 +25,7 @@ Em [API Keys](https://lab.anam.ai/api-keys), a [chave restrita](https://anam.ai/
 ## Avatar personalizado e código manual
 
 1. Para o teste privado autorizado com a imagem da Pri, abra [Criar avatar na Anam](https://lab.anam.ai/build?action=create&tab=avatar). Em **Choose a photo**, selecione `artifacts/local/closer-pt/pri/portrait.png` na raiz do projeto. Confira o enquadramento, dê um nome e selecione **Create avatar**. Quando aparecer **Ready**, use **Copy avatar ID**. Esse é o UUID da Anam. O identificador do HeyGen pertence a outro serviço. O envio da imagem ocorre somente no painel da Anam. O lançador não envia o arquivo nem clona voz.
-2. Para a opção manual, use a chave restrita acima e gere um código local descartável de 16 a 64 letras, números, hífens ou sublinhados no gerenciador de senhas. Use valores diferentes para código, chave e avatar.
+2. Para a opção manual, use a chave restrita acima e gere um código local descartável de 16 a 64 letras, números, hífens ou sublinhados no gerenciador de senhas. Use valores diferentes para código, chave e avatar. Os caminhos manuais usam a configuração temporária da Lia, com nome, voz brasileira, idioma, modelo e saudação explícitos.
 
 Consulte os guias oficiais de [avatares personalizados](https://anam.ai/docs/personas/avatars/custom-avatars) e [chaves de API](https://anam.ai/docs/javascript-sdk/api-key).
 

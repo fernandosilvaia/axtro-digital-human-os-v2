@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## IMP-03 · Identidade da Lia e atribuição por sessão, 17/12/2026
+
+Início. Nove validadores passaram. Conferir a origem da divergência de nome na Anam, configurar uma persona exclusiva de ensaio em português, identificar a sessão no navegador e confrontar os dados de uso por sessão. Preservar a chave de emissão restrita, o modo manual e a simulação. Sem ligação iniciada pelo agente, perfil de cliente ou exposição pública. Escrita limitada a experiments/realtime-lab/closer-pt/anam/{server.mjs,app.js,index.html,lab.test.mjs,README.md}, marcador de perfil ignorado em artifacts/local/closer-pt/anam-persona-id, docs/adr/ADR-064-closer-pt-lab.md, docs/operations/DECISIONS_LOG.md e PROGRESS.md. Encerrar com testes, reabertura e distinção entre entrada, conversa e medição faturável.
+
+Verificação. A conta mostrava sessões de diferentes personas sob a mesma origem. O código temporário já pedia o nome da Lia, mas selecionava voz de catálogo com sotaque britânico. Criado um perfil dedicado, conferidos ID independente, nome, saudação de IA, idioma, voz brasileira, modelo, nenhuma ferramenta, conhecimento externo vazio e limite de 120 segundos. A API aceitou a autorização pelo ID salvo sem início de mídia pelo agente. Sem publicação no site nem mudança de plano. Acesso automático vinculado exclusivamente ao perfil do ensaio. Ver D-V2-241.
+
+Passaram 26 testes Node do laboratório, validação isolada do Kokoro, lint, tipos, build, 2.578 testes Node do repositório, 117 Python com três opcionais ignorados e nove validadores. Reabertura confirmada no Chrome. A identidade falada e o custo devem ser reconciliados com a sessão do participante. Nenhuma sessão de outra persona foi atribuída à Lia. O novo ID fica apenas no Mac preparado.
+
 ## IMP-03 · Acompanhamento da conversa em português, 17/12/2026
 
 Início. Nove validadores passaram. Medir no navegador o intervalo aproximado entre o fim da voz do participante e a primeira voz remota, isolado da conexão. Sem guardar mídia, transcrição ou dados de clientes. Usar apenas números na tela, comparar o saldo dos provedores antes e depois e ouvir a avaliação do participante. Limitar o patch a experiments/realtime-lab/closer-pt/{timing.js,timing.test.mjs,README.md,anam/{server.mjs,app.js,index.html,lab.test.mjs},tavus/{server.mjs,app.js,index.html,lab.test.mjs},live/{live.js,index.html,smoke.cjs}}, docs/operations/DECISIONS_LOG.md, docs/adr/ADR-064-closer-pt-lab.md e PROGRESS.md. Encerrar ao obter evidências da rodada ou identificar o que ainda depende da presença e autorização de microfone do participante.

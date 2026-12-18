@@ -312,3 +312,7 @@
 ## D-V2-240. Tempo de resposta na conversa privada
 
 17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md). Usar níveis sonoros no navegador e o agendamento de áudio no Mac para estimar pausas no ensaio privado. Nota de naturalidade voluntária por sala. Manter números na página até seu descarte, sem persistir mídia nem respostas em texto. Separar o relógio do navegador, minutos do provedor, excedente e rateio da mensalidade. Reversão pela versão anterior dos arquivos da sala, sem alterar contas ou contratos.
+
+## D-V2-241. Identidade separada para a Lia no ensaio privado
+
+17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md). Usar um perfil exclusivo e uma referência curta por conversa, sem misturar o nome da chave com o nome da persona. Não aceitar substituição de perfil pelo navegador. A voz sintética brasileira e a primeira fala identificam a Lia. Sem publicação no Portal, aumento de privilégios ou troca das chaves. Reversão pelo lançador manual sem modificar outras personas.
