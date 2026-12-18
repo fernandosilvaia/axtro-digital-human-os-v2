@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Portal do Closer, conversa pública da Lia
-  version: 2.0.0
+  version: 2.1.0
 paths:
   /api/lia/session:
     post:
       operationId: openLiaSession
-      description: Aceite de uso único na mesma origem. Idioma opcional pt (padrão) ou zh. Não aceita parâmetros livres da persona nem contexto de cliente.
+      description: Aceite de uso único na mesma origem. Idioma opcional pt (padrão) ou zh somente para a abertura. Detecção automática na mesma sessão. Não aceita parâmetros livres da persona nem contexto de cliente.
       parameters:
         - in: header
           name: Origin

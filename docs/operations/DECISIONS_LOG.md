@@ -342,3 +342,7 @@ Um lote de até 20 admissões, sem renovação automática. A reserva antecede q
 ## D-V2-247. Apresentação da marca no Portal
 
 18/12/2026. M5-03. Usar descrições funcionais dos serviços externos nas interfaces, avisos e mensagens de erro. Identificar a IA, explicar os tratamentos e disponibilizar um canal para a lista dos operadores. O campo obrigatório do aceite de voz passa a ser voiceProcessing. O registro de finalidade essencial e o provedor de processamento continuam os mesmos. A interface antiga requer atualização. Preservar endereços de rede, controles de domínio, contratos de integração, auditoria e as marcas eventualmente impostas pela própria mídia. Reversão pelo pacote anterior do Portal.
+
+## D-V2-248. Conversa multilíngue na mesma sessão da Lia
+
+18/12/2026. M5-03. A abertura acompanha a interface e a escuta usa detecção automática no servidor. Trocar de idioma não consome outra autorização. Preservar avatar, voz, modelo, oferta em reais, regras de privacidade e limite de dois minutos. Sem integração paralela de tradução. Manter a alternativa gravada e a agenda em caso de falha. Escopo, processamento nos Estados Unidos, limites e reversão no ADR 067.

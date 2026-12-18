@@ -39,7 +39,7 @@ const FAQ_ITEMS = [
   {
     question: "Estou falando ao vivo com a Lia?",
     answer:
-      "Quando o botão “Conversar com a Lia” estiver disponível, escolha português do Brasil ou mandarim no vídeo antes de iniciar. A conversa dura até dois minutos. A Lia usa seu microfone, sem câmera. O vídeo de 18 segundos no início da página é uma cena fictícia gravada com IA.",
+      "Quando o botão “Conversar com a Lia” estiver disponível, clique e fale no seu idioma. Pode mudar de idioma durante a conversa. A Lia acompanha sem precisar reiniciar. A conversa dura até dois minutos. A Lia usa seu microfone, sem câmera. O vídeo de 18 segundos no início da página é uma cena fictícia gravada com IA.",
   },
   {
     question: "O closer de IA fecha vendas sozinho?",

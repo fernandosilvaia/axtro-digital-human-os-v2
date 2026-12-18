@@ -30,6 +30,7 @@ export default function PrivacyPage() {
         registros de uso (tokens de IA, conversas de vídeo) para medição e limites do plano.</p>
         <p><strong>Lia na página inicial.</strong> Ao escolher “Conversar com a Lia”, você autoriza o
         processamento da sua voz por serviços externos para receber respostas em vídeo da IA. Usamos somente o microfone.
+        O reconhecimento da fala e a detecção automática do idioma processam o áudio nos Estados Unidos.
         Não habilitamos câmera, análise emocional, gravação nem transcrição persistente nessa experiência.
         Esses serviços podem manter registros técnicos de funcionamento. Não informe dados de clientes ou de pagamento.
         O Portal limita tentativas por endereço de rede em memória e guarda um identificador aleatório,

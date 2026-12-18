@@ -34,6 +34,10 @@ export function Studio({ enabled, children }: { enabled: boolean, children: Reac
   const current = useRef<ReturnType<typeof createCall> | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [language, setLanguage] = useState<LiaLanguage>("pt");
+  // Localize the existing Chinese controls and greeting without exposing the browser locale.
+  useEffect(() => {
+    if (/^zh(?:-|$)/i.test(navigator.language) && !current.current) setLanguage("zh");
+  }, []);
   const zh = language === "zh";
   const [muted, setMuted] = useState(false);
   const active = ["mic", "connecting", "resume", "live"].includes(phase);
@@ -122,11 +126,9 @@ export function Studio({ enabled, children }: { enabled: boolean, children: Reac
         </div>
         <span className="studio-badge"><i data-live={phase === "live"} /> Lia · IA da Axtro</span>
         {enabled && !active && phase !== "busy" && phase !== "ended" && (
-          <select className="lia-language" aria-label="Idioma da conversa" value={language}
-            onChange={event => setLanguage(event.target.value === "zh" ? "zh" : "pt")}>
-            <option value="pt">Português (BR)</option>
-            <option value="zh" lang="zh-Hans">中文 · Mandarim</option>
-          </select>
+          <span className="lia-language" lang={zh ? "zh-Hans" : "pt-BR"}>
+            {zh ? "自动识别语言" : "Idioma automático"}
+          </span>
         )}
         <figcaption className="studio-scene" lang={zh ? "zh-Hans" : "pt-BR"}>
           <div className="lia-line" role="status">

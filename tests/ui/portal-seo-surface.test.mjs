@@ -76,6 +76,12 @@ test("landing positions the verified Closer AI Human experience without fabricat
   assert.match(studio, /prefers-reduced-motion: no-preference/);
   assert.match(studio, /Conversar com a Lia/);
   assert.match(studio, /autorizo o processamento da minha voz por serviços externos/);
+  assert.match(studio, /Idioma automático/);
+  assert.doesNotMatch(studio, /<select|Idioma da conversa/);
+  assert.match(landing, /mudar de idioma durante a conversa/);
+  for (const file of ["llms.txt", "llms-full.txt"]) {
+    assert.match(read("apps/portal/public/" + file), /troca de idioma na mesma conversa/);
+  }
   assert.match(studio, /Lia · IA da Axtro/);
   assert.doesNotMatch(studio + landing, /localhost|127\.0\.0\.1|portrait\.png|HeyGen|artifacts\/local|WebSocket|getUserMedia/i);
   assert.match(landing, /<DemoSubmitButton className="btn btn-primary btn-large">Explorar a demonstração <ArrowIcon \/><\/DemoSubmitButton>/);

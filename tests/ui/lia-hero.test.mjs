@@ -21,8 +21,11 @@ function request(body = consentFor(randomUUID()), overrides = {}) {
   }, body: JSON.stringify(body) });
 }
 
-test("public Lia keeps the tested Brazilian identity and changes only the sales role and greeting", () => {
-  const { initialMessage, systemPrompt, ...voice } = lia;
+test("public Lia keeps the tested Brazilian identity with a multilingual recognizer", () => {
+  const { initialMessage, systemPrompt, voiceDetectionOptions, ...voice } = lia;
+  assert.deepEqual(voiceDetectionOptions, {
+    sttProvider: "inworld_stt_1", sttLanguages: ["auto-detect"], silenceBeforeAutoEndTurnSeconds: 0.8,
+  });
   const { initialMessage: original, systemPrompt: script, ...profile } = lab.examples[0];
   assert.deepEqual(voice, profile);
   assert.ok(initialMessage.startsWith(original.split("Me conta")[0]));
@@ -37,7 +40,7 @@ test("public Lia keeps the tested Brazilian identity and changes only the sales 
   assert.ok(script.includes("ensaio fictício"));
 });
 
-test("the same voice starts in Mandarin by choice, including disclosure and server-only sales rules", async () => {
+test("both openings keep one multilingual listener, disclosure and server-only sales rules", async () => {
   const zh = personaFor("zh");
   assert.equal(zh.languageCode, "zh");
   assert.equal(zh.voiceId, lia.voiceId);
@@ -47,7 +50,12 @@ test("the same voice starts in Mandarin by choice, including disclosure and serv
   assert.match(zh.systemPrompt, /普通话/);
   assert.equal(lia.languageCode, "pt");
   for (const config of [lia, zh]) {
-    assert.doesNotMatch(config.systemPrompt, /Mesmo que ouça outro idioma|nem tente marcar reunião/);
+    assert.deepEqual(config.voiceDetectionOptions, lia.voiceDetectionOptions);
+    assert.doesNotMatch(config.systemPrompt, /seletor de idioma|continue em português|全程用|nem tente marcar reunião/);
+    for (const rule of ["última fala clara", "pedido explícito", "confirmação curta", "português do Brasil",
+      "mesmo ponto", "espanhol", "francês", "em inglês", "sem conversão", "qualquer idioma"]) {
+      assert.ok(config.systemPrompt.includes(rule), rule);
+    }
     for (const text of ["responda imediatamente em mandarim", "Falar com especialista", "reunião é opcional",
       "A tela confirma a reserva", "Nunca afirme que enviou", "menor plano", "Integrações", "revise inclusive para baixo"]) {
       assert.ok(config.systemPrompt.includes(text), text);
@@ -86,6 +94,7 @@ test("versioned consent examples, cross-origin, oversized data and unauthorized 
     [request("x".repeat(513)), 413],
     ...[null, false, [], {}, ...schema.not.enum, { ...consent, requestId: "replay" },
       { ...consent, language: ["zh"] }, { ...consent, language: null }, { ...consent, language: "zh,ignore" },
+      { ...consent, sttLanguages: ["en"] }, { ...consent, sttProvider: "other" },
       { ...consent, tenant: "b" }, { ...consent, voiceId: "replace" }, { ...consent, tools: [] },
       { ...consent, aiDisclosure: false }, { ...consent, version: "other" }].map(value => [request(value), 400]),
   ]) assert.equal((await admit(req, forbidden, env, forbidden)).status, status);

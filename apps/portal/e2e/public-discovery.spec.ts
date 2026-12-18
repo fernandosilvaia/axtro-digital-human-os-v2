@@ -120,6 +120,8 @@ for (const viewport of [
       await page.goto("/");
       const stage = page.locator(".studio");
       await expect(stage).toContainText("Lia · IA da Axtro");
+      await expect(stage.locator("select")).toHaveCount(0);
+      await expect(page.getByText(/escolha português do Brasil ou mandarim/i)).toHaveCount(0);
       await expect(stage).toContainText("Conversa ao vivo indisponível");
       await expect(stage.getByRole("button", { name: "Conversar com a Lia" })).toHaveCount(0);
       await expect(stage.locator("video")).toBeHidden();

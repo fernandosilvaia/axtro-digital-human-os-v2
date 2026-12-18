@@ -109,8 +109,9 @@
   top: 16px;
   right: 16px;
   max-width: 47%;
+  display: inline-flex;
+  align-items: center;
   min-height: 36px;
-  color-scheme: dark;
   color: #fff;
   border-radius: 18px;
   border: 1px solid #ffffff66;

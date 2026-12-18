@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## M5-03 · Troca de idioma na conversa da Lia, 18/12/2026
+
+Resultado local. Alteração de contrato descritiva, sem mudança dos campos aceitos ou tipos gerados. Lint, tipos da raiz e do Portal, build, 2.596 testes Node (2 opcionais), 117 Python (3 opcionais), 74 contratos, 9 validadores e 21 testes no Chrome passaram. Sandbox bloqueou portas locais na primeira execução. Reexecução autorizada passou.
+
+Ensaio privado com quatro sessões em Development sem gravar a conversa, sem uso da cota de tentativas públicas. Os primeiros ensaios tiveram interrupção do fluxo sintético e sobreposição de turnos. Sinal contínuo de fundo e espera pelo áudio corrigiram o ensaio. Na última sessão, conexão com mídia em 945 ms, abertura em pt e cinco respostas com idioma estimado pelo texto compatível com as perguntas em zh, en, pt, fr, es (1936, 1762, 1974, 1918 e 1787 ms até primeiro áudio após a amostra). Sexta pergunta em pt sobre o plano, marcador lexical inglês (2065 ms). Pode ser erro de identificação por palavra ambígua ou de troca na resposta. Revalidar com escuta humana. A verificação de texto por palavras não mede sotaque, identidade acústica ou continuidade semântica. Voz e persona fixas no mesmo payload e sessão. Sem estimativa de cobrança real por tempo falado.
+
+Início. Validadores iniciais 9/9. Usar escuta multilíngue na mesma chamada, preservar identidade e consentimento, remover seleção manual. Escrita limitada a este registro, ADR 067, DECISIONS_LOG, Portal em src/lib/lia/{consent.schema.json,openapi.yaml,persona.ts}, src/app/{studio.tsx,studio.css,page.tsx,privacidade/page.tsx}, public/llms{,-full}.txt, e2e/public-discovery.spec.ts, tests/ui/{lia-hero,portal-seo-surface}.test.mjs. Ensaio efêmero local com falas fictícias. Encerrar após verificação de identidade, idiomas, proteção de uso e navegador.
+
 ## M5-03 · Apresentação sem marcas de vídeo, 18/12/2026
 
 Produção verificada em 18/12/2026. Portal 2ef609a com agenda e97d855, deploy cc31d75f-f3b2-4d2d-a5e4-6be4b2e473c0 concluído. No domínio do Closer, prontidão 200 e testes Chrome em 1366 e 390 px. Filme sob demanda, segunda seção com aviso de voz em português e mandarim, sem abertura de transmissão, tentativa sem consentimento recusada com 400. Nenhuma marca de vídeo nos textos conferidos da home, privacidade, preços, demonstração de seguros e arquivos de descoberta. Agenda com 16 opções em 21/12, seleção de horário e troca para proposta verificadas sem reservar. Sem erros de página. Os testes das telas internas foram locais. Sem nova conversa de voz, envio real de e-mail ou sincronização de calendário externo. O limite de 20 tentativas de até dois minutos é global e não reinicia a cada mês.
