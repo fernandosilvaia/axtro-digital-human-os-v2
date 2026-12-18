@@ -324,3 +324,9 @@
 ## D-V2-243. Abertura em português e reprodução de mídia
 
 17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md). Substitui o uso exclusivo do ID descrito em D-V2-241. O participante encontrou uma apresentação divergente apesar da conferência do ID. Fixar a voz brasileira, o modelo, o rosto e a fala de abertura para a sessão da Anam. A voz do participante só entra após a confirmação. Em falha, liberar a mídia e descartar a amostra. Na Tavus, substituir a interface incorporada pelo cliente de mídia da Daily. Carregar o cliente antes do pedido de sala, limitar a uma fonte remota e exigir reprodução antes de indicar conexão. A reversão é local. Nenhuma versão foi publicada no provedor ou no Portal.
+
+## D-V2-244. Lia como closer de vendas na página inicial
+
+17/12/2026. M5-03, [ADR 067](../adr/ADR-067-lia-hero.md). Configurar a voz Roberta e o rosto Liv em cada autorização efêmera. A página oferece uma conversa voluntária com IA. A Lia trabalha a objeção e pede a decisão sobre um plano do piloto. Quem escolhe o plano chega ao formulário de proposta sem data obrigatória. A conversa não aciona o formulário. Usar o mesmo catálogo de valores no servidor e na tela. Não misturar o piloto com a reunião gravada, a demonstração isolada ou as salas de clientes.
+
+Um lote de até 20 admissões, sem renovação automática. A reserva antecede qualquer pedido à Anam. Em caso de falha, preservar a vaga consumida para investigação, sem tentar de novo em segundo plano. Reversão desabilitando a integração no Portal. Manter o contador e os recibos de aceite. Nenhum plano de cliente é alterado.

@@ -31,6 +31,13 @@ const nextConfig: NextConfig = {
         headers: [...SECURITY_HEADERS, { key: "X-Frame-Options", value: "DENY" }],
       },
       {
+        source: "/",
+        headers: [
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; media-src 'self' blob:; connect-src 'self' https://api.anam.ai https://connect.anam.ai wss://connect.anam.ai" },
+        ],
+      },
+      {
         source: "/billion/mary/sala",
         headers: [
           ...SECURITY_HEADERS,

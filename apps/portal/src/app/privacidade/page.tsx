@@ -17,7 +17,7 @@ export default function PrivacyPage() {
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 24px", lineHeight: 1.65 }}>
       <h1 style={{ fontSize: "1.5rem", marginBottom: 8 }}>Aviso de Privacidade</h1>
       <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: 24 }}>
-        Versão 2 · 17/12/2026 · Este aviso descreve a prática real da plataforma e passará por
+        Versão 3 · 17/12/2026 · Este aviso descreve a prática real da plataforma e passará por
         revisão jurídica formal; a versão revisada substituirá esta.
       </p>
       <section style={{ display: "grid", gap: 16, fontSize: "0.95rem" }}>
@@ -28,14 +28,21 @@ export default function PrivacyPage() {
         dados do workspace que você cadastra (nome da empresa, agentes, fontes de conhecimento),
         transcrições persistentes somente quando essa finalidade for consentida especificamente e
         registros de uso (tokens de IA, conversas de vídeo) para medição e limites do plano.</p>
+        <p><strong>Lia na página inicial.</strong> Ao escolher “Conversar com a Lia”, você autoriza o
+        envio da sua voz à Anam para receber respostas em vídeo da IA. Usamos somente o microfone.
+        Não habilitamos câmera, análise emocional, gravação nem transcrição persistente nessa experiência.
+        A Anam processa o áudio e pode manter registros técnicos. Não informe dados de clientes ou de pagamento.
+        O Portal limita tentativas por endereço de rede em memória e guarda um identificador aleatório,
+        o horário e a versão do aceite para controlar o uso. Clique em “Encerrar” para parar a transmissão.
+        O limite é de dois minutos. Você também pode pedir uma proposta sem participar da conversa.</p>
         <p><strong>Vídeo de exemplo e pedido de contato.</strong> A reunião na página inicial é uma simulação
-        pré-gravada com personagens fictícios gerados por IA. Assistir não ativa sua câmera ou microfone. Quando você solicita informações ou um
+        pré-gravada com personagens fictícios gerados por IA. Assistir não ativa sua câmera ou microfone. Quando você solicita uma proposta, informações ou um
         teste ao vivo, usamos seu nome, empresa, e-mail, interesse e eventuais preferências de plano
         e horário para responder ao pedido. A mensagem segue pelo serviço de e-mail Resend para a
         caixa comercial da Axtro, onde permanece até exclusão manual. O Portal usa limites temporários
         de envio para evitar abuso. O pedido não cria uma conta nem inscreve você em campanhas.</p>
-        <p><strong>Conversas com as agentes.</strong> As agentes se identificam sempre como IA.
-        A conversa em texto opera sem exigir nenhuma finalidade opcional. A conversa em vídeo (voz
+        <p><strong>Conversas no workspace.</strong> As agentes se identificam sempre como IA.
+        A conversa em texto opera sem exigir nenhuma finalidade opcional. No workspace, a conversa em vídeo (voz
         e imagem processadas em tempo real para realizar a conversa) hoje exige consentimento
         simultâneo a todas as finalidades opcionais abaixo. Não é possível iniciar uma conversa em
         vídeo consentindo só parte delas; a análise visual ou comportamental é declarada nesse
@@ -46,7 +53,7 @@ export default function PrivacyPage() {
         histórico. O acesso ao histórico segue as permissões do workspace.</p>
         <p><strong>Com quem compartilhamos.</strong> Provedores de infraestrutura sob contrato:
         Supabase (banco e autenticação), Railway (hospedagem), OpenRouter (modelos de linguagem),
-        Tavus (vídeo conversacional; transcrição persistente somente para a finalidade consentida), ElevenLabs (voz), Recall.ai
+        Anam (conversa da capa), Tavus (vídeo conversacional; transcrição persistente somente para a finalidade consentida), ElevenLabs (voz), Recall.ai
         (somente se uma integração de reunião externa for habilitada após rollout e houver
         consentimento individual aplicável) e Resend (e-mails transacionais). Não vendemos dados
         pessoais.</p>

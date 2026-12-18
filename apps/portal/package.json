@@ -13,6 +13,7 @@
     "e2e:public": "playwright test -c playwright.public.config.ts"
   },
   "dependencies": {
+    "@anam-ai/js-sdk": "4.31.0",
     "@axtro/contracts-ts": "workspace:*",
     "@axtro/domain": "workspace:*",
     "@axtro/provider-google-calendar": "workspace:*",

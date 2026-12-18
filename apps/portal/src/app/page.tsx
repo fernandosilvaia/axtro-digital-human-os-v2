@@ -1,7 +1,9 @@
+import { headers } from "next/headers";
 import Image from "next/image";
 import "./public-polish.css";
 import "./brasil.css";
 import "./studio.css";
+import { liaOrigin } from "@/lib/lia/server";
 import { Studio } from "./studio";
 import { SalesFlow } from "./fluxo";
 import { Brasil } from "./brasil";
@@ -37,7 +39,7 @@ const FAQ_ITEMS = [
   {
     question: "Estou falando ao vivo com a Lia?",
     answer:
-      "Na capa, a conversa da Raissa é um exemplo escrito. O vídeo da Lia é uma cena fictícia criada com IA para ilustrar uma negociação. Não é a gravação de uma reunião com cliente. Para conversar com a IA em português e fazer perguntas livres, peça um teste ao vivo. A equipe confirma a reunião por e-mail.",
+      "Quando o botão “Conversar com a Lia” estiver disponível, você pode falar ao vivo em português do Brasil por até dois minutos. A Lia usa seu microfone, sem câmera. A reunião de 18 segundos na seção seguinte é uma cena fictícia gravada com IA.",
   },
   {
     question: "O closer de IA fecha vendas sozinho?",
@@ -62,7 +64,7 @@ const FAQ_ITEMS = [
   {
     question: "Posso escolher a tecnologia do avatar?",
     answer:
-      "A disponibilidade de vídeo depende da ativação da conta. A Anam e alternativas de código aberto estão em testes isolados e não são opções de contratação.",
+      "A disponibilidade de vídeo depende da ativação da conta. A demonstração ao vivo da Lia usa a Anam quando disponível. As alternativas de código aberto seguem em testes isolados. Os provedores da demonstração não são opções de contratação.",
   },
   {
     question: DEMO_FAQ_QUESTION,
@@ -124,7 +126,9 @@ function structuredData(faqItems: readonly (typeof FAQ_ITEMS)[number][]) {
   ];
 }
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const origin = liaOrigin();
+  const enabled = Boolean(origin && (await headers()).get("host") === new URL(origin).host);
   const demoEnabled = isPublicDemoEnabled();
   // Sem demo disponível, a pergunta sobre ela sai da página e dos dados estruturados.
   const faqItems = demoEnabled ? FAQ_ITEMS : FAQ_ITEMS.filter((item) => item.question !== DEMO_FAQ_QUESTION);
@@ -149,7 +153,7 @@ export default function LandingPage() {
           </nav>
           <nav className="landing-nav-actions" aria-label="Ações de conta">
             <a className="btn btn-ghost btn-small" href="/login">Entrar</a>
-            <a className="btn btn-primary btn-small" href="#agendar">Pedir teste <ArrowIcon /></a>
+            <a className="btn btn-primary btn-small" href="#lia">Conhecer a Lia <ArrowIcon /></a>
           </nav>
         </div>
       </header>
@@ -165,22 +169,21 @@ export default function LandingPage() {
               ))}</em>
             </h1>
             <p className="hero-lead">
-              Antes de oferecer desconto, descubra o que travou a venda. O Closer da Axtro conversa em vídeo, responde com o que sua equipe aprova e deixa a negociação com seu vendedor.
+              A Lia pergunta o que o cliente está comparando, mostra o valor da sua oferta e pede a decisão. Experimente dizer que achou caro e veja como ela conduz a venda.
             </p>
             <div className="hero-ctas hero-ctas-left">
-              <a className="btn btn-primary btn-large" href="#agendar">Agendar teste ao vivo <ArrowIcon /></a>
+              <a className="btn btn-primary btn-large" href="#implantacao">Ver planos <ArrowIcon /></a>
               <a className="btn btn-ghost btn-large" href="#teste"><PlayIcon /> Ver reunião</a>
             </div>
             <p className="br-anchor"><a href="#implantacao">Piloto Brasil a partir de <strong>R$ 397/mês</strong></a> + R$ 990 de implantação única.</p>
             <div className="hero-proof-row">
               <span><CheckIcon /> IA sempre identificada</span>
-              <span><CheckIcon /> Teste assistido, sem cartão</span>
+              <span><CheckIcon /> Proposta sem reunião</span>
             </div>
           </div>
-          <Studio>
-            <Image src="/assets/digital-human/raissa-closer-hero.png"
-              alt="Raissa no estúdio Axtro, identidade visual da experiência Closer AI Human"
-              width={1537} height={1023} sizes="(max-width: 980px) 100vw, (max-width: 1360px) 50vw, 660px" preload />
+          <Studio enabled={enabled}>
+            <Image src="/assets/digital-human/lia.webp" alt="Lia, closer de IA da Axtro"
+              width={720} height={480} sizes="(max-width: 980px) 100vw, 660px" preload />
           </Studio>
         </section>
 
@@ -255,8 +258,8 @@ export default function LandingPage() {
           <RevealOnScroll className="closing-panel closer-closing-panel">
             <div className="closing-panel-mark"><span className="eyebrow-pulse" /> Próxima conversa</div>
             <h2>Que pergunta a sua equipe ouve todo dia?</h2>
-            <p>Traga uma objeção para a reunião e veja como a agente responde em português. Use um caso fictício, sem dados de clientes.</p>
-            <a className="btn btn-primary btn-large" href="#agendar">Pedir meu teste ao vivo <ArrowIcon /></a>
+            <p>Escolha o volume de conversas e peça uma proposta para colocar a Lia na sua operação.</p>
+            <a className="btn btn-primary btn-large" href="#implantacao">Escolher meu plano <ArrowIcon /></a>
           </RevealOnScroll>
           <div className="studio-alternate">
             {demoEnabled ? (

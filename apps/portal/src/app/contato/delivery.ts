@@ -83,12 +83,14 @@ export function createDelivery() {
         body: JSON.stringify({
           from: SITE_NAME + " <no-reply@axtroai.com>",
           to: [contact],
-          subject: data.preference ? "Closer Brasil · Solicitação de teste" : "Closer Brasil · Pedido de informações",
+          subject: data.preference ? "Closer Brasil · Solicitação de teste"
+            : data.plan ? "Closer Brasil · Pedido de proposta · " + data.plan : "Closer Brasil · Pedido de informações",
           text: [
             "Pedido pelo site do Closer Brasil. Contato autorizado apenas para este pedido.",
             "Nome: " + data.name, "Empresa: " + data.company, "E-mail: " + data.email,
             "Plano de interesse: " + (data.plan || "A definir"),
-            data.preference ? "Preferência: " + data.preference : "Solicita informações por e-mail.",
+            data.preference ? "Preferência: " + data.preference
+              : data.plan ? "Solicita proposta por e-mail." : "Solicita informações por e-mail.",
           ].join("\n"),
         }),
       });

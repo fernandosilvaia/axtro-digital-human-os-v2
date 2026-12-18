@@ -36,6 +36,8 @@ test("sends plain text once to Axtro only after consent, with a receipt and opaq
   const body = JSON.parse(call.body);
   assert.deepEqual(Object.keys(body).sort(), ["from", "subject", "text", "to"]);
   assert.deepEqual(body.to, ["fernando@axtroai.com"]);
+  assert.match(body.subject, /Solicitação de teste/);
+  assert.doesNotMatch(body.text, /proposta/i);
   assert.match(body.text, /18\/12\/2026 · Manhã \(Brasília\), a confirmar/);
   assert.match(body.text, /Essencial/);
   assert.match(call.headers["Idempotency-Key"], /^closer-br\/[a-f0-9]{64}$/);
@@ -50,6 +52,25 @@ test("information requests omit the date and never schedule anything", async () 
   assert.equal(await deliver(form({ intent: "info", date: undefined, period: undefined, plan: undefined }), options), "accepted");
   assert.match(JSON.parse(calls[0].body).text, /Solicita informações/);
   assert.ok(!calls[0].body.includes("Brasília"));
+});
+
+test("a chosen plan requests a proposal by email without scheduling or automatic billing", async () => {
+  for (const plan of ["Essencial", "Comercial", "Equipe", "Sob medida"]) {
+    const { calls, options, deliver } = mock();
+    const proposal = { plan, intent: "info", date: undefined, period: undefined };
+    assert.equal(await deliver(form({ ...proposal, consent: undefined }), options), "invalid");
+    assert.equal(await deliver(form({ ...proposal, date: sample.date }), options), "invalid");
+    assert.equal(await deliver(form({ ...proposal, plan: "Equipe\r\nCC: outra" }), options), "invalid");
+    assert.equal(await deliver(form(proposal), options), "accepted");
+    assert.equal(await deliver(form(proposal), options), "unavailable");
+    assert.equal(calls.length, 1);
+    const body = JSON.parse(calls[0].body);
+    assert.deepEqual(body.to, ["fernando@axtroai.com"]);
+    assert.equal(body.subject, "Closer Brasil · Pedido de proposta · " + plan);
+    assert.ok(body.text.includes("Plano de interesse: " + plan));
+    assert.match(body.text, /Solicita proposta por e-mail/);
+    assert.doesNotMatch(body.text, /Preferência|Brasília|cobrança|agendad/i);
+  }
 });
 
 test("rejects tampering, files, malformed fields, duplicate values, missing consent and honeypot", async () => {
@@ -94,6 +115,8 @@ test("does not confirm malformed receipts, timeouts or provider errors", async (
   ]) {
     const { options, deliver } = mock();
     assert.equal(await deliver(form(), { ...options, send }), "unavailable");
+    const proposal = form({ intent: "info", date: undefined, period: undefined });
+    assert.equal(await deliver(proposal, { ...options, send }), "unavailable");
   }
 });
 

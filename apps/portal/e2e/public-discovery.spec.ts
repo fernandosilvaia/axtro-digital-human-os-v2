@@ -26,7 +26,7 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 async function expectKeyboardReachableCta(page: Page) {
-  const demoCta = page.getByRole("link", { name: "Agendar teste ao vivo" });
+  const demoCta = page.getByRole("link", { name: "Ver planos", exact: true });
   await page.locator("body").focus();
 
   for (let index = 0; index < 20; index += 1) {
@@ -87,9 +87,9 @@ for (const viewport of [
       await expect(page.getByRole("heading", { name: "“Achei caro.” E agora?" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Explorar a demonstração" })).toBeVisible();
       await expect(page.getByText("IA sempre identificada", { exact: true })).toBeVisible();
-      const raissa = page.getByAltText("Raissa no estúdio Axtro, identidade visual da experiência Closer AI Human");
-      await expect(raissa).toBeVisible();
-      await expect(raissa).toHaveAttribute("src", /raissa-closer-hero\.png/);
+      const lia = page.getByAltText("Lia, closer de IA da Axtro");
+      await expect(lia).toBeVisible();
+      await expect(lia).toHaveAttribute("src", /lia\.webp/);
       await expect(page.getByRole("heading", { name: /O que você precisa saber/i })).toBeVisible();
       await expect(page.locator("#faq details").first()).toBeVisible();
       await expectNoHorizontalOverflow(page);
@@ -104,7 +104,7 @@ for (const viewport of [
       await page.goto("/precos");
       await expectCanonicalMetadata(page, "/precos");
       await expectNoHorizontalOverflow(page);
-      await expect(page.getByRole("link", { name: /^Consultar / })).toHaveCount(3);
+      await expect(page.getByRole("link", { name: /^Pedir proposta / })).toHaveCount(3);
     });
 
     test("exemplos e pedido de implantação funcionam sem iniciar chamadas nem enviar dados", async ({ page, baseURL }) => {
@@ -119,19 +119,15 @@ for (const viewport of [
       });
       await page.goto("/");
       const stage = page.locator(".studio");
-      const next = stage.getByRole("button", { name: "Próxima fala do exemplo" });
-      await expect(stage).toContainText("O valor passou do orçamento");
-      await expect(page.locator(".closer-hero img")).toHaveAttribute("src", /raissa-closer-hero/);
-      await next.press("Enter");
-      await expect(stage).toContainText("Cabe no orçamento");
-      await next.press("Space");
-      await expect(stage).toContainText("Qual parte da sua rotina");
-      await stage.getByRole("button", {name:"Reiniciar conversa de exemplo"}).click();
-      await expect(stage).toContainText("O valor passou do orçamento");
+      await expect(stage).toContainText("Lia · IA da Axtro");
+      await expect(stage).toContainText("Conversa ao vivo indisponível");
+      await expect(stage.getByRole("button", { name: "Conversar com a Lia" })).toHaveCount(0);
+      await expect(stage.locator("video")).toBeHidden();
+      await expect(stage.getByRole("link")).toHaveAttribute("href", "#teste");
       await expect(page.locator("#como-funciona li")).toHaveCount(3);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await expect(stage.locator(".studio-plane")).toHaveCSS("transform", "none");
-      await expect(stage.locator(".studio-dialogue p span").first()).toHaveCSS("animation-name","none");
+      await expect(page.locator("#closer-hero-title em span").first()).toHaveCSS("animation-name","none");
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.getByRole("link", { name: "Exemplos", exact: true }).click();
       const dialogue = page.locator(".example-dialogue");
@@ -201,16 +197,19 @@ for (const viewport of [
       await expect(result).toContainText("Equipe");
       await page.getByLabel("Duração por conversa").selectOption("8");
       await expect(result).toContainText("sob medida");
-      await page.getByRole("link", { name: "Conversar sobre este cenário" }).click();
+      await page.getByRole("link", { name: "Quero uma proposta para este cenário" }).click();
       const form = page.getByRole("form", { name: "Contato com a Axtro" });
       await expect(form.locator("input[name=plan]")).toHaveValue("Sob medida");
-      await page.getByRole("link", { name: "Consultar Comercial" }).click();
+      await page.getByRole("link", { name: "Pedir proposta Comercial" }).click();
       await expect(form.locator("input[name=plan]")).toHaveValue("Comercial");
+      await expect(form.getByLabel("Proposta")).toBeChecked();
+      await expect(form.getByLabel("Data preferida")).toHaveCount(0);
+      await form.getByLabel("Teste ao vivo").check();
       await expect(form.getByLabel("Data preferida")).toBeVisible();
-      await form.getByLabel("Informações").check();
+      await form.getByLabel("Proposta").check();
       await expect(form.getByLabel("Data preferida")).toHaveCount(0);
       await expect(form.getByRole("checkbox")).not.toBeChecked();
-      await form.getByRole("button", { name: "Pedir informações" }).click();
+      await form.getByRole("button", { name: "Pedir proposta" }).click();
       await expect(form.getByLabel("Seu nome")).toBeFocused();
       await expectNoHorizontalOverflow(page);
       expect(effects).toEqual([]);

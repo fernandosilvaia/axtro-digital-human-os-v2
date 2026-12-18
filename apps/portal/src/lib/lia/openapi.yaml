@@ -1,0 +1,36 @@
+openapi: 3.1.0
+info:
+  title: Portal do Closer, conversa pública da Lia
+  version: 1.0.0
+paths:
+  /api/lia/session:
+    post:
+      operationId: openLiaSession
+      description: Aceite de uso único na mesma origem. Não aceita configuração ou contexto de cliente.
+      parameters:
+        - in: header
+          name: Origin
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './consent.schema.json' }
+      responses:
+        '201':
+          description: Autorização efêmera para uma conversa de até 120 segundos
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [sessionToken]
+                properties:
+                  sessionToken: { type: string, minLength: 16 }
+        '400': { description: Aceite inválido }
+        '403': { description: Origem recusada }
+        '413': { description: Mais de 512 bytes }
+        '415': { description: JSON obrigatório }
+        '429': { description: Ocupado, limite ou repetição }
+        '503': { description: Indisponível }

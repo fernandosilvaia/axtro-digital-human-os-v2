@@ -67,7 +67,7 @@ const hostedProfile = process.env.AXTRO_HARNESS_PROFILE === "hosted-without-gove
 // Ordem real de produção: o hospedado já tem 0060 a 0068 e a 0059 ainda vai entrar, depois
 // delas. O harness padrão sempre aplicou a 0059 antes da 0060, então esta ordem não era testada.
 const hostedOrder = process.env.AXTRO_HARNESS_PROFILE === "hosted-order";
-const HOSTED_PROFILE_SKIPPED_MIGRATIONS = new Set([59, 69, 70, 71, 72, 73, 75, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88]);
+const HOSTED_PROFILE_SKIPPED_MIGRATIONS = new Set([59, 69, 70, 71, 72, 73, 75, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89]);
 
 // Capabilities que 0074 a 0076 entregam sem publicar e que a 0077 calcula do catálogo.
 const SCHEMA_PUBLICATION_CAPABILITIES = Object.freeze([
@@ -396,6 +396,7 @@ try {
     assert.deepEqual(applySupabaseMigrations(databaseUrl, 88, 88), ["0088"]);
     assertSucceeded(runFile(databaseUrl, join(repositoryRoot, "tests", "portal", "mary-pilot.sql")),
       "Mary private pilot, admission, billing isolation and replay");
+    assert.deepEqual(applySupabaseMigrations(databaseUrl, 89, 89), ["0089"]);
   } else {
     // Opção C do plano de integração: 0074 e 0076 sobre o schema hospedado (0058 mais 0060 a 0068,
     // sem a cadeia de governança) não mudam a versão publicada, então o portão atual segue verde.
@@ -407,10 +408,10 @@ try {
   assertMigrationReceiptLineage(databaseUrl, hostedProfile ? HOSTED_PROFILE_SKIPPED_MIGRATIONS : new Set());
 
   console.log(hostedOrder
-    ? "SUPABASE PORTAL INTEGRATION PASSED (hosted-order profile): 0059 applied after 0060-0068, then 0069-0088, same final contract"
+    ? "SUPABASE PORTAL INTEGRATION PASSED (hosted-order profile): 0059 applied after 0060-0068, then 0069-0089, same final contract"
     : hostedProfile
     ? "SUPABASE PORTAL INTEGRATION PASSED (hosted-without-governance profile): 0001-0058, 0060-0068, 0074 and 0076 over the hosted schema, published version unchanged"
-    : "SUPABASE PORTAL INTEGRATION PASSED: migrations 0001-0088 in contiguous order, immutable checksums, grants, RLS, transcripts, reservations, data governance and readiness capability");
+    : "SUPABASE PORTAL INTEGRATION PASSED: migrations 0001-0089 in contiguous order, immutable checksums, grants, RLS, transcripts, reservations, data governance and readiness capability");
 } catch (error) {
   primaryError = error;
   throw error;
@@ -719,11 +720,11 @@ function supabaseMigrationInventory() {
   const migrations = readdirSync(supabaseMigrationDirectory)
     .filter((name) => /^\d{4}_.+\.sql$/.test(name))
     .sort();
-  assert.equal(migrations.length, 88, "the harness must cover every Supabase-only migration through 0088");
+  assert.equal(migrations.length, 89, "the harness must cover every Supabase-only migration through 0089");
   assert.deepEqual(
     migrations.map((migration) => Number(migration.slice(0, 4))),
-    Array.from({ length: 88 }, (_, index) => index + 1),
-    "Supabase-only migration versions must be contiguous and unique from 0001 through 0088",
+    Array.from({ length: 89 }, (_, index) => index + 1),
+    "Supabase-only migration versions must be contiguous and unique from 0001 through 0089",
   );
   assert.equal(migrations[48], "0049_portal_text_preview_admission.sql");
   assert.equal(migrations[49], "0050_meeting_terminal_notification_claim.sql");
@@ -758,6 +759,7 @@ function supabaseMigrationInventory() {
   assert.equal(migrations[85], "0086_mary_visual_consent.sql");
   assert.equal(migrations[86], "0087_mary_guided_video.sql");
   assert.equal(migrations[87], "0088_mary_native_video.sql");
+  assert.equal(migrations[88], "0089_lia_hero.sql");
   assert.equal(migrationChecksum(migrations[48]), "79b24e7fdc768a30b02d3596b71799fae484043e37561ddfcd435f46076b3100");
   assert.equal(migrationChecksum(migrations[49]), "262e033328175f704f8cfef1cafdcb0a2ef9b9aac7e4cc86f2b33890044c7224");
   return migrations;

@@ -23,7 +23,7 @@ Esta matriz registra candidates e capacidades públicas. Não é uma decisão de
 | Candidato | Caminho de teste | Estado |
 |---|---|---|
 | [Lia no Mac](../../experiments/realtime-lab/closer-pt/mac/README.md) | Reconhecimento local e reprodução de clipes com Kokoro e Ampixa | Ensaio guiado. Sem geração livre ou promoção de provedor. |
-| [Anam](https://docs.livekit.io/agents/models/avatar/plugins/anam/) | [Ensaio funcional isolado](../../experiments/realtime-lab/closer-pt/anam/README.md) com persona de catálogo, SDK e dublê local. Falta sessão real | `blocked` para promoção. Confirmar termos da conta e obter permissão contratual para benchmark. |
+| [Anam](https://anam.ai/docs/personas/avatars/gallery) | [Conversa privada em português](../../experiments/realtime-lab/closer-pt/anam/README.md) avaliada pelo participante. Perfil efêmero Liv e Roberta, apresentação e naturalidade aprovadas no ensaio. | [Candidata à capa](../adr/ADR-067-lia-hero.md) por flag independente. Nova condução de vendas pendente de escuta. Nenhuma troca geral de provedor. |
 | [OpenAvatarChat e MuseTalk 1.5](https://humanaigc-engineering.github.io/OpenAvatarChat/en/reference/handlers/avatar/musetalk.html) | [Preparação PT-BR](../../experiments/realtime-lab/closer-pt/musetalk/README.md) validada. Inferência CUDA e ponte para a sala pendentes | `blocked` para promoção. Faltam licenças de dependências, capacidade medida e integração. |
 
 Ver [roteiro, limites e orçamento](../../artifacts/m2/AVATAR_PILOT_PT_BR.md). O cenário local M2 usa dublês e não atesta desempenho dos candidatos.

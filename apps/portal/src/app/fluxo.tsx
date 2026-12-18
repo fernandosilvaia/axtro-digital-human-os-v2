@@ -13,8 +13,8 @@ const turns = [
     drawing: "M25 46v4m7-11v18m8-25v32m8-40v48m8-35v22m8-27v32m7-22v12",
   },
   {
-    role: "Vendedor",
-    line: "Se a sua equipe fizer a instalação, posso rever o valor e manter o treinamento.",
+    role: "Lia · IA",
+    line: "Aqui, a instalação e o treinamento já estão incluídos. Vamos começar com esse plano?",
     drawing: "M23 65c1-10 8-16 18-16s17 6 18 16M41 28a8 8 0 1 0 0 16 8 8 0 1 0 0-16ZM56 41h17m-7-7 7 7-7 7",
   },
 ] as const;
@@ -25,7 +25,7 @@ export function SalesFlow() {
       <RevealOnScroll className="section-heading closer-section-heading">
         <span className="section-kicker">Como funciona · Exemplo de conversa</span>
         <h2 id="closer-flow-title">Antes do desconto, <em>uma pergunta.</em></h2>
-        <p>A IA identifica o que o cliente está comparando. Seu vendedor assume a negociação.</p>
+        <p>A Lia entende a comparação, explica a diferença e pede uma decisão.</p>
       </RevealOnScroll>
       <RevealOnScroll className="sales-flow-story">
         <ol role="list">

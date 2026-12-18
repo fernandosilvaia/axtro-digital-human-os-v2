@@ -561,10 +561,10 @@ test("visitante compara planos, explora as perguntas e valida os formulários se
     await expect(item.locator("p")).toBeHidden();
   }
   await page.getByRole("link", { name: "Planos e preços" }).click();
-  const plans = page.getByRole("link", { name: /^Consultar / });
+  const plans = page.getByRole("link", { name: /^Pedir proposta / });
   await expect(plans).toHaveCount(3);
   for (const plan of ["Essencial", "Comercial", "Equipe"]) {
-    await page.getByRole("link", {name: "Consultar " + plan}).click();
+    await page.getByRole("link", {name: "Pedir proposta " + plan}).click();
     await expect(page.locator('#agendar [name=plan]')).toHaveValue(plan);
   }
   await page.locator(".br-usd summary").click();
@@ -700,7 +700,7 @@ test("administrador percorre o painel, simula proposta, confere histórico e enc
     await page.getByRole("link", { name: "Ver todos os planos" }).click();
     const tab = await pricing;
     await expect(tab).toHaveURL(/\/precos$/);
-    await expect(tab.getByRole("link", { name: /^Consultar / })).toHaveCount(3);
+    await expect(tab.getByRole("link", { name: /^Pedir proposta / })).toHaveCount(3);
     await tab.close();
     await visit("/dashboard");
     await page.getByRole("button", { name: "Sair da conta" }).click();

@@ -4,13 +4,8 @@ import { useState } from "react";
 import { RevealOnScroll } from "@/components/reveal-on-scroll";
 import { ImplementationRequest } from "./precos/implantacao";
 
-// Solicitação comercial. Não representa limite, reserva ou preço do Stripe.
-const SETUP = 990;
-const OFFERS = [
-  { name: "Essencial", monthly: 397, calls: 15, minutes: 5, purpose: "Primeiras conversas" },
-  { name: "Comercial", monthly: 897, calls: 35, minutes: 7, purpose: "Demonstrações semanais" },
-  { name: "Equipe", monthly: 1597, calls: 70, minutes: 7, purpose: "Atendimento frequente" },
-] as const;
+import { SETUP, OFFERS } from "../lib/lia/offer";
+
 const reais = (value: number) => "R$ " + value.toLocaleString("pt-BR");
 
 export function Brasil({ pricing = false }: { pricing?: boolean }) {
@@ -42,7 +37,7 @@ export function Brasil({ pricing = false }: { pricing?: boolean }) {
               <p className="br-price"><b>{reais(item.monthly)}</b> / mês</p>
               <p><strong>{item.calls} conversas por mês</strong><br />de até {item.minutes} minutos cada</p>
               <p>1º mês com implantação<br /><strong>{reais(item.monthly + SETUP)}</strong></p>
-              <a href="#agendar" className="btn btn-ghost" onClick={() => setChosen(item.name)}>Consultar {item.name}</a>
+              <a href="#agendar" className="btn btn-ghost" onClick={() => setChosen(item.name)}>Pedir proposta {item.name}</a>
             </article>
           ))}
         </RevealOnScroll>
@@ -85,7 +80,7 @@ export function Brasil({ pricing = false }: { pricing?: boolean }) {
             <h3>Vamos dimensionar juntos.</h3>
             <p>O volume ou a duração excede o piloto padrão. A equipe precisa avaliar sua operação antes de estimar um preço.</p>
           </>}
-          <a className="text-link" href="#agendar" onClick={() => setChosen(offer?.name ?? "Sob medida")}>Conversar sobre este cenário →</a>
+          <a className="text-link" href="#agendar" onClick={() => setChosen(offer?.name ?? "Sob medida")}>Quero uma proposta para este cenário →</a>
         </div>
       </section>
       <ImplementationRequest plan={chosen} />

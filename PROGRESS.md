@@ -1,5 +1,17 @@
 # Progresso de implementação
 
+## M5-03 · Lia na capa do Closer, 17/12/2026
+
+Início. Nove validadores passaram antes da alteração. Trazer o perfil PT-BR aprovado para uma conversa de venda do piloto Brasil, com aceite, limite durável e desligamento independente. Preservar a simulação isolada e o laboratório. Encerrar com verificação de contrato, falhas de mídia, acessibilidade, proposta sem reunião e registro separado de qualquer ativação externa.
+
+Escopo de escrita em apps/portal (package.json, next.config.ts, src/lib/lia/, src/app/{api/lia/session/,page.tsx,studio.tsx,studio.css,fluxo.tsx,brasil.tsx,precos/implantacao.tsx,contato/{form.tsx,delivery.ts},privacidade/page.tsx,reuniao.tsx}, public/{llms.txt,llms-full.txt,assets/digital-human/lia.webp}, e2e/{portal-local,public-discovery}.spec.ts), pnpm-lock.yaml, scripts/{validate_database_contract.py,supabase-portal-integration.mjs}, experiments/realtime-lab/closer-pt/anam/hero.mjs, database/supabase-only/0089_lia_hero.sql, tests/{ui/{portal-seo-surface,portal-contato,lia-hero},portal/lia-reservation,database/supabase-schema-lineage}.test.mjs, docs/{adr/ADR-067-lia-hero.md,operations/{DECISIONS_LOG,CURRENT_PROVIDER_MATRIX}.md} e PROGRESS.md. Sem contratação, uso público de credenciais privadas ou migração remota implícita.
+
+Resultado local. Ver [ADR 067](docs/adr/ADR-067-lia-hero.md) e D-V2-244. O perfil efêmero usa o rosto, voz, expressividade e modelo do ensaio. A abertura e a condução comercial mudaram. A Anam aceitou a configuração em Development com HTTP 200 e validade de 120 segundos. A requisição especifica uso único. Esse limite não pôde ser confirmado por leitura do campo de mesmo nome na resposta decodificada. Descartada a autorização sem chamada. Nenhum áudio do visitante ou conteúdo de sessão foi coletado nesta verificação. Ainda falta escutar a venda com o novo roteiro.
+
+Validação. Lint, tipos da raiz e do Portal, build, 2.589 testes Node com um opcional, 117 Python com três opcionais, nove validadores e 21 testes de navegador passaram. O teste opcional de reserva também passou isoladamente em PostgreSQL 17. A cadeia completa de migrações 0001 a 0089 passou em contêiner temporário sem rede. Prévia da capa em Chrome a 320, 390 e 1366 px. Com rede interceptada, uma tentativa por clique, recuperação de sala ocupada e liberação de microfone e conexão atrasada ao encerrar, avançar à proposta ou reproduzir a gravação. Nenhum envio de formulário real.
+
+Ativação separada. Credencial exclusiva de produção restrita à criação de autorizações, gravada no Infisical e transferida ao Portal sem publicação. Conta compartilhada. Checkout mensal autorizado em princípio, pendente o aceite explícito do checkout e a autorização da migração em produção. Nenhuma cobrança, aplicação remota da 0089 ou publicação nesta etapa. Prévia local na porta 3192 com Development. O canário permanece desligado até a ativação comercial.
+
 ## IMP-03 · Conferência das conversas privadas em português, 17/12/2026
 
 Início. Passaram nove validadores. Conferir a correspondência das salas, os indicadores técnicos disponíveis e a avaliação do participante. Separar custo incremental, preço médio mensal e tempo de mídia. Limitar a escrita a PROGRESS.md e à ficha privada ignorada pelo Git em artifacts/local/closer-pt/comparativo-2026-12-17.html. Encerrar com as lacunas identificadas e o cálculo verificado, sem iniciar outro teste, expor conversas ou alterar provedores.

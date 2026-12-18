@@ -66,15 +66,17 @@ test("public canonical metadata resolves to the branded origin", () => {
 
 test("landing positions the verified Closer AI Human experience without fabricated proof", () => {
   const landing = read("apps/portal/src/app/page.tsx");
-  const raissaHero = join(portal, "public", "assets", "digital-human", "raissa-closer-hero.png");
+  const liaHero = join(portal, "public", "assets", "digital-human", "lia.webp");
 
   assert.match(landing, /title: "Axtro Closer AI Human \| Closer de IA em vídeo com controle"/);
   assert.ok(landing.includes('id="closer-hero-title" aria-label="“Achei caro.” E agora?"'));
-  assert.match(landing, /<Studio>[\s\S]+raissa-closer-hero\.png[\s\S]+<\/Studio>/);
+  assert.match(landing, /<Studio enabled=\{enabled\}>[\s\S]+lia\.webp[\s\S]+<\/Studio>/);
   assert.match(landing, /<SalesFlow \/>/);
   const studio = read("apps/portal/src/app/studio.tsx");
   assert.match(studio, /prefers-reduced-motion: no-preference/);
-  assert.match(studio, /Exemplo de conversa/);
+  assert.match(studio, /Conversar com a Lia/);
+  assert.match(studio, /autorizo o envio da minha voz à Anam/);
+  assert.match(studio, /Lia · IA da Axtro/);
   assert.doesNotMatch(studio + landing, /localhost|127\.0\.0\.1|portrait\.png|HeyGen|artifacts\/local|WebSocket|getUserMedia/i);
   assert.match(landing, /<DemoSubmitButton className="btn btn-primary btn-large">Explorar a demonstração <ArrowIcon \/><\/DemoSubmitButton>/);
   assert.match(landing, /IA sempre identificada/);
@@ -101,10 +103,10 @@ test("landing positions the verified Closer AI Human experience without fabricat
   const paths = shapes(read("apps/portal/src/app/brand.tsx"));
   assert.equal(paths.length,3);
   assert.deepEqual(paths, shapes(read("apps/portal/src/app/icon.svg")));
-  assert.match(landing, /src="\/assets\/digital-human\/raissa-closer-hero\.png"/);
-  assert.match(landing, /alt="Raissa no estúdio Axtro, identidade visual da experiência Closer AI Human"/);
-  assert.equal(existsSync(raissaHero), true, "A imagem local autorizada da Raissa deve existir");
-  assert.deepEqual([...readFileSync(raissaHero).subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.match(landing, /src="\/assets\/digital-human\/lia\.webp"/);
+  assert.match(landing, /alt="Lia, closer de IA da Axtro"/);
+  assert.equal(existsSync(liaHero), true, "A prévia local da Lia deve existir");
+  assert.equal(readFileSync(liaHero).subarray(8,12).toString(), "WEBP");
 
   // A landing não deve simular prova social, garantia ou ganhos numéricos sem
   // fonte verificável. Números de estrutura (como 01/02/03) não entram neste
@@ -196,9 +198,11 @@ test("assisted implementation stays separate from billing, the live demo and ava
   assert.doesNotMatch(pricing, /Recomendado/);
   const pilot = read("apps/portal/src/app/brasil.tsx");
   assert.match(pilot, /id="implantacao"/);
-  assert.match(pilot, /SETUP = 990/);
+  const offer = read("apps/portal/src/lib/lia/offer.ts");
+  assert.match(pilot, /import .*OFFERS.* from "..\/lib\/lia\/offer"/);
+  assert.match(offer, /SETUP = 990/);
   for (const [name, price, number, length] of [["Essencial",397,15,5],["Comercial",897,35,7],["Equipe",1597,70,7]]) {
-    assert.ok(pilot.includes(`name: "${name}", monthly: ${price}, calls: ${number}, minutes: ${length}`));
+    assert.ok(offer.includes(`name: "${name}", monthly: ${price}, calls: ${number}, minutes: ${length}`));
   }
   assert.match(proposal, /id="agendar"/);
   assert.match(proposal, /<ContactForm key=\{plan/);
@@ -206,7 +210,7 @@ test("assisted implementation stays separate from billing, the live demo and ava
   assert.match(pilot, /Sem cobrança automática no piloto/);
   assert.doesNotMatch(pilot + proposal + examples, /\bfetch\(|localStorage|sessionStorage|<form|\/api\/|\/signup/);
   for (const page of [home, read("apps/portal/public/llms.txt"), read("apps/portal/public/llms-full.txt")]) {
-    assert.match(page, /Anam e (?:as )?alternativas de código aberto estão em testes isolados/);
+    assert.match(page, /Lia usa a Anam quando disponível/);
     assert.match(page, /não são opções de contratação/);
   }
 });
