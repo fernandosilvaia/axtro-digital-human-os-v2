@@ -6,6 +6,16 @@ let state="initial", room, startedAt, clock, deadline, stopTiming, requested=fal
 const status=text=>{ $("status").textContent=text; };
 const current=()=>state==="starting";
 
+// Never display Daily's raw message or URI. Both can include admission data.
+function connectionFailure(error,stage) {
+  const types=["ejected","nbf-room","nbf-token","exp-room","exp-token","no-room",
+    "meeting-full","end-of-life","not-allowed","connection-error"];
+  const phases=["load","join","reconnect","move","rtc-connection","room-lookup"];
+  const code=types.includes(error?.type) ? error.type : "sem código";
+  const phase=code==="connection-error" && phases.includes(error.details?.on) ? error.details.on : stage;
+  return "Falha na sala da Tavus ("+phase+" · "+code+").";
+}
+
 function command(action) {
   return fetch("/control",{
     method:"POST",redirect:"error",keepalive:action==="end",
@@ -118,15 +128,28 @@ async function join() {
         !/^https:\/\/tavus[.]daily[.]co\/[A-Za-z0-9_-]+$/.test(access.url) ||
         typeof access.meetingToken!=="string" || !/^[A-Za-z0-9_.-]{16,8192}$/.test(access.meetingToken) ||
         access.url.includes(access.meetingToken)) throw new Error();
+    let stage="carregamento";
+    status("Abrindo a sala da Tavus…");
     room=window.Daily.createFrame($("frame"),{
       showLeaveButton:true,showLocalVideo:false,iframeStyle:{width:"100%",height:"100%",border:"0"},
     });
+    room.on("loaded",()=>{
+      if (!current() || stage!=="carregamento") return;
+      stage="sala carregada";
+      status("Sala carregada. Se aparecer a opção de entrar, confirme na janela de vídeo.");
+    });
+    room.on("joining-meeting",()=>{
+      if (!current()) return;
+      stage="entrada";
+      status("Conectando seu áudio à sala da Tavus…");
+    });
     room.on("left-meeting",()=>void stop("Você saiu da sala."));
-    room.on("error",()=>void stop("A conexão com a sala falhou."));
+    room.on("error",event=>void stop(connectionFailure(event?.error,stage)));
     await room.join({url:access.url, token:access.meetingToken,userName:"Participante",startVideoOff:true,videoSource:false,startAudioOff:false});
     if (!current()) return;
     clearTimeout(deadline);
     state="joined";
+    stage="conversa";
     startedAt=performance.now();
     status("Converse com a Lia. Você pode interromper e fazer outra pergunta.");
     observeLevels();

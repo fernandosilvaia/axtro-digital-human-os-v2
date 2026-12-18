@@ -33,7 +33,13 @@ const sdk=()=>`window.Daily={createFrame(el){
   };
   return {
     on(event,fn){handlers[event]=fn},
-    join(options){window.joined=options.startVideoOff && options.videoSource===false && options.token==="simulation-only-not-valid"},
+    join(options){
+      if(window.holdJoin){
+        window.events=handlers;
+        return new Promise(done=>window.enter=done);
+      }
+      window.joined=options.startVideoOff && options.videoSource===false && options.token==="simulation-only-not-valid";
+    },
     startLocalAudioLevelObserver(ms){
       steps.push("local:"+ms);
       if(window.failure==="sync") throw Error("offline");
@@ -81,7 +87,7 @@ test("perfil dedicado, privacidade e idioma obrigatórios antes de uma única cr
     assert.equal(payload.face_id,profile.default_face_id);
     assert.equal(payload.pal_id,id);
     assert.deepEqual(payload.properties,{languages:["pt"],max_call_duration:120,participant_left_timeout:10,
-      participant_absent_timeout:30,enable_recording:false,enable_closed_captions:false});
+      participant_absent_timeout:60,enable_recording:false,enable_closed_captions:false});
     return json({conversation_id:"ctest",conversation_url:"https://tavus.daily.co/ctest",meeting_token:"simulation-only-not-valid"});
   });
   await provider.end((await provider.start()).conversationId);
@@ -190,6 +196,48 @@ test("limite do servidor fecha mesmo sem aba ou com a aba suspensa",async t=>{
   assert.equal((await send(start)).status,200);
   assert.equal(await closed.promise,"fake-room");
   assert.equal((await send(start)).status,409);
+});
+
+test("falha antes da entrada, código seguro, cancelamento único e conexão tardia",async t=>{
+  const b=await chromium.launch({channel:"chrome"});
+  t.after(()=>b.close());
+  for(const mode of ["connection","unknown","timeout"]){
+    let closed=0;
+    const {origin}=await lab(t,{port:{...port,async end(){closed++}}});
+    const page=await b.newPage();
+    page.setDefaultTimeout(4500);
+    await page.route(/^https?:/,r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+    await page.clock.install();
+    await page.addInitScript(()=>{
+      window.holdJoin=true;
+      navigator.mediaDevices.getUserMedia=async()=>({getTracks:()=>[]});
+    });
+    await page.goto(origin+"/#"+pin);
+    await page.check("#consent");
+    await page.check("#cost");
+    await page.click("#start");
+    await page.waitForFunction(()=>window.enter!==undefined);
+    await page.evaluate(()=>{window.events.loaded();window.events["joining-meeting"]()});
+    assert.match(await page.innerText("#status"),/Conectando/);
+    await page.clock.fastForward(mode==="timeout"?46000:39000);
+    await page.evaluate(mode=>{
+      window.events.error({errorMsg:"private-string",error:{
+        type:mode==="connection"?"connection-error":"private-string",
+        details:{on:mode==="connection"?"room-lookup":"private-string",uri:"private-string"}}});
+      window.events["left-meeting"]();
+      window.enter();
+      window.events.loaded();
+    },mode);
+    await page.waitForFunction(()=>/Falha na sala|Tempo de conexão/.test(document.querySelector("#status").textContent));
+    assert.match(await page.innerText("#status"),mode==="timeout"?/Tempo de conexão/:
+      mode==="connection"?/room-lookup · connection-error/:/entrada · sem código/);
+    assert.doesNotMatch(await page.innerText("body"),/private-string|simulation-only-not-valid/);
+    assert.equal(await page.innerText("#timings"),"");
+    assert.ok(await page.isHidden("#rating"));
+    assert.deepEqual(await page.evaluate(()=>window.steps),["destroy"]);
+    assert.equal(closed,1);
+    await page.close();
+  }
 });
 
 test("Chrome sem rede externa, SDK local, recusa de microfone, entrada e fim",async t=>{

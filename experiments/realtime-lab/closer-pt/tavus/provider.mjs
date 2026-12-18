@@ -74,7 +74,8 @@ export function tavus(key, id, request = fetch) {
     fetchImplementation(url, init) {
       if (url === base + "/conversations") {
         const body = JSON.parse(init.body);
-        Object.assign(body.properties, {participant_absent_timeout:30, participant_left_timeout:10,
+        // Allow the browser's 45 s connection deadline to close a stalled join first.
+        Object.assign(body.properties, {participant_absent_timeout:60, participant_left_timeout:10,
           enable_recording:false, enable_closed_captions:false});
         init = {...init, body: JSON.stringify(body)};
       }

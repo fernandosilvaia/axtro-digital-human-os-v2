@@ -316,3 +316,7 @@
 ## D-V2-241. Identidade separada para a Lia no ensaio privado
 
 17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md). Usar um perfil exclusivo e uma referência curta por conversa, sem misturar o nome da chave com o nome da persona. Não aceitar substituição de perfil pelo navegador. A voz sintética brasileira e a primeira fala identificam a Lia. Sem publicação no Portal, aumento de privilégios ou troca das chaves. Reversão pelo lançador manual sem modificar outras personas.
+
+## D-V2-242. Entrada e medição da conversa privada
+
+17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md). Na Tavus, permitir 60 segundos de sala vazia para o navegador cancelar a entrada antes disso em 45 segundos. Manter a chamada limitada a 120 segundos e a saída a dez segundos. Uma tentativa sem participante pode consumir franquia mesmo se a entrada falhar. Exibir somente etapas e códigos conhecidos do SDK. Descartar eventos tardios e tentativas sem diálogo no cálculo da latência de voz. No painel Anam, usar o ID da persona copiado da sessão e verificar a fala com o participante, pois o título pode divergir. Reversão local pelos ajustes do laboratório.

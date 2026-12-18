@@ -1,5 +1,15 @@
 # Progresso de implementação
 
+## IMP-03 · Conferência da sessão e entrada na Tavus, 17/12/2026
+
+Início. Passaram nove validadores. A sessão da Anam mostrou um nome diferente do perfil identificado pelo ID. A primeira tentativa da Tavus encerrou antes de confirmar entrada. Alinhar a tolerância de sala vazia com o limite local, identificar falhas por códigos públicos e testar atraso e cancelamento. Sem ler falas, repetir chamadas automaticamente ou ampliar permissões. Escrita limitada a experiments/realtime-lab/closer-pt/tavus/{app.js,provider.mjs,lab.test.mjs,README.md}, docs/operations/DECISIONS_LOG.md e PROGRESS.md. Encerrar após reabrir o acesso privado e separar evidências confirmadas das etapas que exigem o participante.
+
+Anam. A referência curta do navegador coincidiu com a sessão no painel. O identificador completo da persona nessa sessão bateu com o cadastro da Lia e com o arquivo privado, apesar do título Mia. Português e voz Roberta com sotaque brasileiro no cadastro, ainda sem confirmação do nome e do idioma ouvidos. Duração de 32 s. As duas pausas estimadas no navegador foram 1.250 e 1.200 ms, mediana de 1.225 ms. A mediana interna da Anam foi de 668 ms. Sem nota do participante. Plano gratuito com franquia disponível. O saldo agregado não identifica a cobrança individual.
+
+Tavus. O painel confirmou uma tentativa encerrada no perfil correto. O navegador não confirmou a entrada. A conta passou de zero a 0,4 minuto, sem atribuição individual em fatura. O motivo exato permanece incerto. A tolerância anterior de 30 s podia vencer antes do limite local. Nova sala aberta com a tolerância de 60 s, diagnóstico restrito a códigos conhecidos e mesmos limites de custo e consentimento. Kokoro disponível no Mac. Sem conversa humana confirmada nessas duas salas nesta verificação. Ver D-V2-242.
+
+Verificação. Passaram 27 testes do laboratório incluindo conexão tardia, erro e encerramento simultâneos, a verificação isolada de áudio local, lint, tipos, build, 2.578 testes Node, 117 Python com três opcionais ignorados e nove validadores. Sem seleção de provedor ou publicação.
+
 ## IMP-03 · Identidade da Lia e atribuição por sessão, 17/12/2026
 
 Início. Nove validadores passaram. Conferir a origem da divergência de nome na Anam, configurar uma persona exclusiva de ensaio em português, identificar a sessão no navegador e confrontar os dados de uso por sessão. Preservar a chave de emissão restrita, o modo manual e a simulação. Sem ligação iniciada pelo agente, perfil de cliente ou exposição pública. Escrita limitada a experiments/realtime-lab/closer-pt/anam/{server.mjs,app.js,index.html,lab.test.mjs,README.md}, marcador de perfil ignorado em artifacts/local/closer-pt/anam-persona-id, docs/adr/ADR-064-closer-pt-lab.md, docs/operations/DECISIONS_LOG.md e PROGRESS.md. Encerrar com testes, reabertura e distinção entre entrada, conversa e medição faturável.
