@@ -1,4 +1,4 @@
-import { consentFor } from "./consent.ts";
+import { consentFor, type LiaLanguage } from "./consent.ts";
 
 export type Phase = "idle" | "mic" | "connecting" | "resume" | "live" | "ended" | "denied" | "busy" | "error";
 interface Session {
@@ -81,7 +81,7 @@ export function createCall(video: HTMLVideoElement, update: (phase: Phase) => vo
       else close("error");
     }
   }
-  async function start() {
+  async function start(language?: LiaLanguage) {
     if (started || !active()) return;
     started = true;
     update("mic");
@@ -103,7 +103,7 @@ export function createCall(video: HTMLVideoElement, update: (phase: Phase) => vo
       if (!active()) return;
       const response = await fetch("/api/lia/session", {
         method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit",
-        body: JSON.stringify(consentFor(crypto.randomUUID())), signal: abort.signal,
+        body: JSON.stringify(consentFor(crypto.randomUUID(), language)), signal: abort.signal,
         cache: "no-store", redirect: "error",
       });
       if (response.status !== 201) return close(response.status === 429 ? "busy" : "error");

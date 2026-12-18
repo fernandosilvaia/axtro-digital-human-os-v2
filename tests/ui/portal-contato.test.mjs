@@ -5,12 +5,13 @@ import { preferredDates } from "../../apps/portal/src/app/contato/contract.ts";
 
 const now = new Date("2026-12-18T01:00:00Z"); // Thursday evening in Brasília
 const sample = {
-  name: "João D'Ávila", company: "Exemplo & Cia", email: "cliente@example.org",
-  intent: "test", date: "2026-12-18", period: "morning", consent: "contact", website: "", plan: "Essencial",
+  name: "João D'Ávila", phone: "(11) 91234-5678", email: "cliente@example.org",
+  intent: "test", date: "2026-12-18", period: "10:00", consent: "contact", website: "", plan: "Essencial",
 };
 function form(changes = {}) {
   const data = new FormData();
-  for (const [field, value] of Object.entries({ ...sample, ...changes })) {
+  const defaults = changes.intent === "info" ? { company: "Exemplo & Cia", phone: undefined } : {};
+  for (const [field, value] of Object.entries({ ...sample, ...defaults, ...changes })) {
     if (value !== undefined) data.append(field, value);
   }
   return data;
@@ -36,9 +37,12 @@ test("sends plain text once to Axtro only after consent, with a receipt and opaq
   const body = JSON.parse(call.body);
   assert.deepEqual(Object.keys(body).sort(), ["from", "subject", "text", "to"]);
   assert.deepEqual(body.to, ["fernando@axtroai.com"]);
-  assert.match(body.subject, /Solicitação de teste/);
+  assert.match(body.subject, /Conversa com especialista/);
+  assert.match(body.text, /Solicita conversa com especialista/);
   assert.doesNotMatch(body.text, /proposta/i);
-  assert.match(body.text, /18\/12\/2026 · Manhã \(Brasília\), a confirmar/);
+  assert.match(body.text, /Telefone: \+5511912345678/);
+  assert.doesNotMatch(body.text, /Empresa:/);
+  assert.match(body.text, /18\/12\/2026 · 10:00 \(Brasília\), a confirmar/);
   assert.match(body.text, /Essencial/);
   assert.match(call.headers["Idempotency-Key"], /^closer-br\/[a-f0-9]{64}$/);
   assert.equal(await deliver(form(), options), "unavailable");
@@ -76,7 +80,9 @@ test("a chosen plan requests a proposal by email without scheduling or automatic
 test("rejects tampering, files, malformed fields, duplicate values, missing consent and honeypot", async () => {
   const { calls, options, deliver } = mock();
   for (const change of [
-    { name: "A\r\nTo: visitor" }, { name: "<script>" }, { company: "a".repeat(101) }, { company: "  " },
+    { name: "A\r\nTo: visitor" }, { phone: undefined }, { phone: "+55" }, { phone: "11111111111" },
+    { phone: "11922223333\nBcc: x" }, { phone: "phone: 1134567890" }, { company: "Empresa" },
+    { intent: "info", date: undefined, period: undefined, phone: "11999999999" }, { name: "<script>" }, { company: "a".repeat(101) }, { company: "  " },
     { consent: undefined }, { consent: "true" }, { website: "bot" }, { website: undefined },
     { intent: "info" }, { email: "x@x" }, { email: "a..b@example.com" }, { plan: "Admin" },
     { name: new Blob(["fake"]) }, { message: "free" }, { tenant_id: "other" }, { to: "not-allowed@example.org" },
@@ -122,7 +128,7 @@ test("does not confirm malformed receipts, timeouts or provider errors", async (
 
 test("reserves limits before concurrent submissions and releases expired entries", async () => {
   const { calls, options, deliver } = mock();
-  const results = await Promise.all([form(), form(), form({ period: "afternoon" }), form({ email: "CLIENTE@example.org", plan: "Equipe" })]
+  const results = await Promise.all([form(), form(), form({ period: "15:00" }), form({ email: "CLIENTE@example.org", plan: "Equipe" })]
     .map(data => deliver(data, options)));
   assert.deepEqual(results, ["accepted", "unavailable", "accepted", "unavailable"]);
   for (let i = 0; i < 25; i++) await deliver(form({ email: "visitor" + i + "@example.org" }), options);

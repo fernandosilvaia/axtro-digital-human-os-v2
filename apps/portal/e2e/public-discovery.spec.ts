@@ -123,7 +123,7 @@ for (const viewport of [
       await expect(stage).toContainText("Conversa ao vivo indisponível");
       await expect(stage.getByRole("button", { name: "Conversar com a Lia" })).toHaveCount(0);
       await expect(stage.locator("video")).toBeHidden();
-      await expect(stage.getByRole("link")).toHaveAttribute("href", "#teste");
+      await expect(stage.getByRole("link", { name: "Assistir ao exemplo de 18 s" })).toHaveAttribute("href", "#teste");
       await expect(page.locator("#como-funciona li")).toHaveCount(3);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await expect(stage.locator(".studio-plane")).toHaveCSS("transform", "none");
@@ -140,8 +140,9 @@ for (const viewport of [
       }
       await expectNoHorizontalOverflow(page);
       await expect(page.locator(".landing-nav .closer-symbol")).toBeVisible();
-      await page.getByRole("link", { name: "Ver reunião" }).click();
-      await expect(page.locator("main > section:nth-of-type(2)")).toHaveAttribute("id", "teste");
+      await expect(page.locator("main > section:first-of-type #teste video")).toHaveCount(1);
+      await expect(page.locator("main > section:nth-of-type(2) #lia")).toHaveCount(1);
+      await expect(page.getByRole("link", { name: "Agendar com especialista" })).toHaveAttribute("href", "#agendar");
       const meeting = page.locator("#teste");
       const video = meeting.locator("video");
       await expect(video).toHaveAttribute("preload", "none");
@@ -173,6 +174,18 @@ for (const viewport of [
       await page.locator("#sistema").scrollIntoViewIfNeeded();
       await page.locator("#implantacao").scrollIntoViewIfNeeded();
       await expect.poll(() => video.evaluate(el => (el as HTMLVideoElement).paused)).toBe(true);
+      await page.getByRole("link", { name: "Pedir proposta Comercial" }).click();
+      await stage.getByRole("link", { name: "Falar com especialista" }).click();
+      await expect(page.locator("#agendar").getByLabel("Com especialista")).toBeChecked();
+      const booking = page.locator("#agendar");
+      await expect(booking.getByLabel("Data preferida")).toBeVisible();
+      await expect(booking.getByLabel("Empresa")).toHaveCount(0);
+      await booking.getByLabel("Horário preferido").selectOption("10:00");
+      await booking.getByLabel("Telefone com DDD").fill("123");
+      await expect(booking.getByRole("button", {name:"Pedir horário com especialista"})).toBeDisabled();
+      await booking.getByLabel("Telefone com DDD").fill("(11) 91234-5678");
+      await expect(booking.getByRole("button", {name:"Pedir horário com especialista"})).toBeEnabled();
+      await expect(booking.getByRole("checkbox")).not.toBeChecked();
       await page.getByRole("link", { name: "Ver planos para a minha empresa" }).click();
       await expect(page).toHaveURL(/\/precos#implantacao$/);
       const cards = page.locator(".br-options article");
@@ -204,9 +217,15 @@ for (const viewport of [
       await expect(form.locator("input[name=plan]")).toHaveValue("Comercial");
       await expect(form.getByLabel("Proposta")).toBeChecked();
       await expect(form.getByLabel("Data preferida")).toHaveCount(0);
-      await form.getByLabel("Teste ao vivo").check();
+      await form.getByRole("checkbox").check();
+      await form.getByLabel("Com especialista").check();
+      await expect(form.getByRole("checkbox")).not.toBeChecked();
+      await expect(form.getByLabel("Com especialista")).toBeChecked();
       await expect(form.getByLabel("Data preferida")).toBeVisible();
-      await form.getByLabel("Proposta").check();
+      await expect(form.getByRole("button", { name: "Pedir horário com especialista" })).toBeVisible();
+      await expect(form.locator("input[name=plan]")).toHaveValue("Comercial");
+      await page.getByRole("link", { name: "Pedir proposta Comercial" }).click();
+      await expect(form.getByLabel("Proposta")).toBeChecked();
       await expect(form.getByLabel("Data preferida")).toHaveCount(0);
       await expect(form.getByRole("checkbox")).not.toBeChecked();
       await form.getByRole("button", { name: "Pedir proposta" }).click();
@@ -234,7 +253,7 @@ test("a reunião mantém a transcrição se o vídeo falhar e permite tentar out
 test("sem JavaScript o pedido permanece disponível sem atribuir opções ao visitante", async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
   try {
-    await page.goto("/#teste");
+    await page.goto("/#teste", { waitUntil: "networkidle" });
     await expect(page.locator("#teste video")).toHaveAttribute("controls","");
     await expect(page.locator("#teste .meeting-steps")).toBeHidden();
     await page.locator("#teste summary").click();
@@ -484,7 +503,9 @@ for (const width of [1280, 390]) {
     await capture("precos");
     await page.goto("/", { waitUntil: "networkidle" });
     await capture("inicio");
-    await page.getByRole("link", { name: "Simular com Mary" }).click();
+    await expect(page.locator("a[href='/demo/mary'], .insurance-sample")).toHaveCount(0);
+    await expect(page.getByText("Seguro de vida com Mary")).toHaveCount(0);
+    await page.goto("/demo/mary", { waitUntil: "networkidle" });
     await expect(page).toHaveURL(/\/demo\/mary$/);
     const posts: string[] = [];
     page.on("request", req => { if (req.method() === "POST") posts.push("POST"); });

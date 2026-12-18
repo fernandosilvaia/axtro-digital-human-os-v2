@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RevealOnScroll } from "@/components/reveal-on-scroll";
 import { ImplementationRequest } from "./precos/implantacao";
 
-import { SETUP, OFFERS } from "../lib/lia/offer";
+import { SETUP, OFFERS, recommendOffer } from "../lib/lia/offer";
 
 const reais = (value: number) => "R$ " + value.toLocaleString("pt-BR");
 
@@ -14,7 +14,7 @@ export function Brasil({ pricing = false }: { pricing?: boolean }) {
   const [minutes, setMinutes] = useState(5);
   const [margin, setMargin] = useState("500");
   const [chosen, setChosen] = useState<string>();
-  const offer = OFFERS.find(item => item.calls >= calls && item.minutes >= minutes);
+  const offer = recommendOffer(calls, minutes);
   const validMargin = /^\d{1,7}$/.test(margin) && Number(margin) > 0;
   const sales = (total: number) => {
     const count = Math.ceil(total / Number(margin));
@@ -37,7 +37,7 @@ export function Brasil({ pricing = false }: { pricing?: boolean }) {
               <p className="br-price"><b>{reais(item.monthly)}</b> / mês</p>
               <p><strong>{item.calls} conversas por mês</strong><br />de até {item.minutes} minutos cada</p>
               <p>1º mês com implantação<br /><strong>{reais(item.monthly + SETUP)}</strong></p>
-              <a href="#agendar" className="btn btn-ghost" onClick={() => setChosen(item.name)}>Pedir proposta {item.name}</a>
+              <a href="#agendar" data-contact="proposal" className="btn btn-ghost" onClick={() => setChosen(item.name)}>Pedir proposta {item.name}</a>
             </article>
           ))}
         </RevealOnScroll>
@@ -80,7 +80,7 @@ export function Brasil({ pricing = false }: { pricing?: boolean }) {
             <h3>Vamos dimensionar juntos.</h3>
             <p>O volume ou a duração excede o piloto padrão. A equipe precisa avaliar sua operação antes de estimar um preço.</p>
           </>}
-          <a className="text-link" href="#agendar" onClick={() => setChosen(offer?.name ?? "Sob medida")}>Quero uma proposta para este cenário →</a>
+          <a className="text-link" href="#agendar" data-contact="proposal" onClick={() => setChosen(offer?.name ?? "Sob medida")}>Quero uma proposta para este cenário →</a>
         </div>
       </section>
       <ImplementationRequest plan={chosen} />

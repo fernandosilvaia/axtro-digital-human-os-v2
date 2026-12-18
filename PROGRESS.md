@@ -1,5 +1,15 @@
 # Progresso de implementação
 
+## M5-03 · Idioma, recomendação e especialista, 18/12/2026
+
+Início. Retirar a faixa da Mary da home e preservar sua rota. Ajustar o idioma da sessão, a oferta e a saída opcional para um especialista. Escrita limitada a este registro, ADR 067, DECISIONS_LOG, Portal em src/lib/lia/{offer,persona,call,consent,server}.ts, consent.schema.json e openapi.yaml, src/app/{page,studio,brasil,precos/implantacao,contato/form}.tsx, studio.css, public-polish.css, contato/delivery.ts, e2e/public-discovery.spec.ts e tests/ui/{lia-hero,portal-contato,portal-seo-surface}.test.mjs. Encerrar após verificar contratos, navegador, publicação e limites da validação de fala. Sem abrir mídia paga, reservar vaga ou enviar e-mail real.
+
+Ajuste pedido durante a tarefa. Priorizar o exemplo gravado e o agendamento nativo com telefone. Acrescentar à lista fechada do Portal src/app/reuniao.{tsx,css}, contato/{contract.ts,form.module.css}, privacidade/page.tsx e os textos públicos llms.txt e llms-full.txt. A conversa opcional permanece atrás de aceite. Não publicar compromissos sem disponibilidade definida.
+
+Resultado local. Filme na primeira seção e experiência com microfone na segunda. Modo pt ou zh com a voz aprovada. Removida a faixa da Mary, preservada a rota. Oferta baseada em duas dimensões e opção de conversa com especialista. O formulário requer telefone para ligação, sem exigir empresa nesse fluxo, e envia a preferência à equipe após consentimento. A confirmação é manual. Ver D-V2-245 e ADR 067.
+
+Verificação. Lint, tipos da raiz e do Portal, build, 2.591 testes Node com um opcional, 117 Python com três opcionais, nove validadores e 21 testes no Chrome passaram. Corrigidos um teste que procurava o atalho na página errada e a instabilidade da leitura sem scripts durante a entrada da capa. Revisão visual em computador e celular. Development aceitou a configuração da Lia para pt e zh com HTTP 200. Autorizações descartadas antes de abrir mídia. Sem transações reais, avaliação humana da pronúncia, envio real do formulário ou medição da conversão.
+
 ## M5-03 · Ativação da conversa pública, 17/12/2026
 
 Início. Autorizados o Starter mensal de US$ 12 com o método salvo e aceite no checkout, a migração 0089 e a publicação do Portal. Conferir a ativação antes da exposição pública. Manter o teto inicial de 20 tentativas de até dois minutos e a separação de ambientes. Escopo de escrita no repositório limitado a PROGRESS.md. Encerrar com recibos, verificação de acesso e situação da escuta humana.

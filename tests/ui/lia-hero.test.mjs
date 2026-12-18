@@ -6,7 +6,8 @@ import lab from "../../experiments/realtime-lab/closer-pt/anam/persona.schema.js
 import { consentFor, validConsent } from "../../apps/portal/src/lib/lia/consent.ts";
 import { admit, issueSession, liaOrigin } from "../../apps/portal/src/lib/lia/server.ts";
 import { createCall } from "../../apps/portal/src/lib/lia/call.ts";
-import { lia } from "../../apps/portal/src/lib/lia/persona.ts";
+import { recommendOffer } from "../../apps/portal/src/lib/lia/offer.ts";
+import { lia, personaFor } from "../../apps/portal/src/lib/lia/persona.ts";
 
 const origin = "https://closer.axtroai.com";
 const env = { LIA_HERO_MODE: "canary", CLOSER_LIA_ANAM_API_KEY: "synthetic-only-do-not-use",
@@ -36,6 +37,42 @@ test("public Lia keeps the tested Brazilian identity and changes only the sales 
   assert.ok(script.includes("ensaio fictício"));
 });
 
+test("the same voice starts in Mandarin by choice, including disclosure and server-only sales rules", async () => {
+  const zh = personaFor("zh");
+  assert.equal(zh.languageCode, "zh");
+  assert.equal(zh.voiceId, lia.voiceId);
+  assert.equal(zh.avatarId, lia.avatarId);
+  assert.equal(zh.llmId, lia.llmId);
+  assert.match(zh.initialMessage, /人工智能/);
+  assert.match(zh.systemPrompt, /普通话/);
+  assert.equal(lia.languageCode, "pt");
+  for (const config of [lia, zh]) {
+    assert.doesNotMatch(config.systemPrompt, /Mesmo que ouça outro idioma|nem tente marcar reunião/);
+    for (const text of ["responda imediatamente em mandarim", "Falar com especialista", "reunião é opcional",
+      "equipe confirma por e-mail", "Nunca afirme que enviou", "menor plano", "Integrações", "revise inclusive para baixo"]) {
+      assert.ok(config.systemPrompt.includes(text), text);
+    }
+  }
+  for (const example of schema.examples) assert.ok(validConsent(example));
+  const consent = consentFor(randomUUID(), "zh");
+  const issued = await admit(request(consent), async () => true, env, (key, trace, _, language) =>
+    issueSession(key, trace, async (_url, options) => {
+      assert.deepEqual(JSON.parse(options.body).personaConfig, zh);
+      return Response.json({ sessionToken: fakeToken });
+    }, language));
+  assert.equal(issued.status, 201);
+  assert.deepEqual(await issued.json(), { sessionToken: fakeToken });
+});
+
+test("plan fit is monthly volume AND individual duration, including downgrades and custom scope", () => {
+  for (const [calls, minutes, name] of [
+    [1, 1, "Essencial"], [15, 5, "Essencial"], [16, 5, "Comercial"], [10, 6, "Comercial"],
+    [35, 7, "Comercial"], [36, 5, "Equipe"], [70, 7, "Equipe"], [71, 5], [10, 8], [0, 5], [2, NaN],
+  ]) assert.equal(recommendOffer(calls, minutes)?.name, name);
+  assert.match(lia.systemPrompt, /10 conversas de 6 min → Comercial/);
+  assert.match(lia.systemPrompt, /71 conversas de 5 min → Sob medida/);
+});
+
 test("versioned consent examples, cross-origin, oversized data and unauthorized overrides", async () => {
   assert.equal(validConsent(schema.examples[0]), true);
   for (const invalid of schema.not.enum) assert.equal(validConsent(invalid), false);
@@ -48,6 +85,7 @@ test("versioned consent examples, cross-origin, oversized data and unauthorized 
     [request(consent, { "content-type": "text/plain" }), 415],
     [request("x".repeat(513)), 413],
     ...[null, false, [], {}, ...schema.not.enum, { ...consent, requestId: "replay" },
+      { ...consent, language: ["zh"] }, { ...consent, language: null }, { ...consent, language: "zh,ignore" },
       { ...consent, tenant: "b" }, { ...consent, voiceId: "replace" }, { ...consent, tools: [] },
       { ...consent, aiDisclosure: false }, { ...consent, version: "other" }].map(value => [request(value), 400]),
   ]) assert.equal((await admit(req, forbidden, env, forbidden)).status, status);
@@ -138,6 +176,7 @@ function media(t, delayed = false) {
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(url, "/api/lia/session");
     assert.ok(validConsent(JSON.parse(options.body)));
+    counters.language = JSON.parse(options.body).language;
     counters.posts++;
     return Response.json({ sessionToken: fakeToken }, { status: 201 });
   });
@@ -158,7 +197,8 @@ function media(t, delayed = false) {
 test("one speaker, mic opens after playback, interruption, mute and cleanup", async t => {
   const { call, input, tracks, video, phases, counters } = media(t);
   video.play = async () => { throw new DOMException("gesture", "NotAllowedError"); };
-  await Promise.all([call.start(), call.start()]);
+  await Promise.all([call.start("zh"), call.start("pt")]);
+  assert.equal(counters.language, "zh");
   assert.deepEqual(phases, ["mic", "connecting", "resume"]);
   assert.equal(input.enabled, false);
   video.play = async () => {};

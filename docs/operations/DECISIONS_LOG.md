@@ -330,3 +330,7 @@
 17/12/2026. M5-03, [ADR 067](../adr/ADR-067-lia-hero.md). Configurar a voz Roberta e o rosto Liv em cada autorização efêmera. A página oferece uma conversa voluntária com IA. A Lia trabalha a objeção e pede a decisão sobre um plano do piloto. Quem escolhe o plano chega ao formulário de proposta sem data obrigatória. A conversa não aciona o formulário. Usar o mesmo catálogo de valores no servidor e na tela. Não misturar o piloto com a reunião gravada, a demonstração isolada ou as salas de clientes.
 
 Um lote de até 20 admissões, sem renovação automática. A reserva antecede qualquer pedido à Anam. Em caso de falha, preservar a vaga consumida para investigação, sem tentar de novo em segundo plano. Reversão desabilitando a integração no Portal. Manter o contador e os recibos de aceite. Nenhum plano de cliente é alterado.
+
+## D-V2-245. Vídeo primeiro, proposta direta e especialista opcional
+
+18/12/2026. M5-03 e [ADR 067](../adr/ADR-067-lia-hero.md). A primeira tela demonstra uma objeção com o filme local. A conversa opcional mantém limites, consentimento e identidade da versão anterior. A oferta usa os dois limites de cada plano. O visitante escolhe entre proposta e pedido de horário com telefone, sem transmitir conteúdo da conversa. Preservar a rota da Mary fora da capa. A hipótese de conversão precisa de dados de uso. Reverter o pacote do Portal restaura o fluxo anterior sem zerar os limites.

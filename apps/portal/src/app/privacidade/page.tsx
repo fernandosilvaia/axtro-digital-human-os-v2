@@ -37,8 +37,8 @@ export default function PrivacyPage() {
         O limite é de dois minutos. Você também pode pedir uma proposta sem participar da conversa.</p>
         <p><strong>Vídeo de exemplo e pedido de contato.</strong> A reunião na página inicial é uma simulação
         pré-gravada com personagens fictícios gerados por IA. Assistir não ativa sua câmera ou microfone. Quando você solicita uma proposta, informações ou um
-        teste ao vivo, usamos seu nome, empresa, e-mail, interesse e eventuais preferências de plano
-        e horário para responder ao pedido. A mensagem segue pelo serviço de e-mail Resend para a
+        agendamento, usamos seu nome, e-mail e eventual plano de interesse. Para uma conversa com o especialista,
+        pedimos telefone, data e horário para confirmar o atendimento. Nos demais pedidos, perguntamos a empresa. A mensagem segue pelo serviço de e-mail Resend para a
         caixa comercial da Axtro, onde permanece até exclusão manual. O Portal usa limites temporários
         de envio para evitar abuso. O pedido não cria uma conta nem inscreve você em campanhas.</p>
         <p><strong>Conversas no workspace.</strong> As agentes se identificam sempre como IA.

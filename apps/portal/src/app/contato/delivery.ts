@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { SITE_NAME, SITE_URL } from "../../lib/site.ts";
-import { contact, fields, periods, plans, preferredDates, type ContactStatus, type Field } from "./contract.ts";
+import { contact, fields, hours, normalizePhone, plans, preferredDates, type ContactStatus, type Field } from "./contract.ts";
 
 function parse(form: FormData, now: Date) {
   const data = new Map<Field, string>();
@@ -17,11 +17,13 @@ function parse(form: FormData, now: Date) {
   const email = data.get("email")?.toLowerCase() ?? "";
   const plan = data.get("plan") ?? "";
   const intent = data.get("intent");
+  const phone = normalizePhone(data.get("phone") ?? "");
   const date = data.get("date");
   const period = data.get("period");
   if (data.get("website") !== "" || data.get("consent") !== "contact"
     || !/^[\p{L}][\p{L}\p{M} ’'.-]{1,79}$/u.test(name)
-    || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} &’'.,()-]{0,99}$/u.test(company)
+    || (intent === "info" && (data.has("phone") || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} &’'.,()-]{0,99}$/u.test(company)))
+    || (intent === "test" && (data.has("company") || !phone))
     || !/^[a-z0-9_+.'-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,63}$/.test(email)
     || email.startsWith(".") || email.includes(".@") || email.includes("..")
     || email.split("@")[1]?.split(".").some(label => label.length > 63 || label.startsWith("-") || label.endsWith("-"))
@@ -33,10 +35,10 @@ function parse(form: FormData, now: Date) {
     const { min, max } = preferredDates(now);
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < min || date > max
       || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date
-      || [0, 6].includes(new Date(date).getUTCDay()) || (period !== "morning" && period !== "afternoon")) return "date";
-    preference = date.split("-").reverse().join("/") + " · " + periods[period] + " (Brasília), a confirmar";
+      || [0, 6].includes(new Date(date).getUTCDay()) || !hours.some(hour => hour === period)) return "date";
+    preference = date.split("-").reverse().join("/") + " · " + period + " (Brasília), a confirmar";
   } else if (date !== undefined || period !== undefined) return "invalid";
-  return { name, company, email, plan, preference };
+  return { name, company, phone, email, plan, preference };
 }
 
 type Delivery = {
@@ -83,13 +85,14 @@ export function createDelivery() {
         body: JSON.stringify({
           from: SITE_NAME + " <no-reply@axtroai.com>",
           to: [contact],
-          subject: data.preference ? "Closer Brasil · Solicitação de teste"
+          subject: data.preference ? "Closer Brasil · Conversa com especialista"
             : data.plan ? "Closer Brasil · Pedido de proposta · " + data.plan : "Closer Brasil · Pedido de informações",
           text: [
             "Pedido pelo site do Closer Brasil. Contato autorizado apenas para este pedido.",
-            "Nome: " + data.name, "Empresa: " + data.company, "E-mail: " + data.email,
+            "Nome: " + data.name, "E-mail: " + data.email,
+            data.phone ? "Telefone: " + data.phone : "Empresa: " + data.company,
             "Plano de interesse: " + (data.plan || "A definir"),
-            data.preference ? "Preferência: " + data.preference
+            data.preference ? "Solicita conversa com especialista. Preferência: " + data.preference
               : data.plan ? "Solicita proposta por e-mail." : "Solicita informações por e-mail.",
           ].join("\n"),
         }),

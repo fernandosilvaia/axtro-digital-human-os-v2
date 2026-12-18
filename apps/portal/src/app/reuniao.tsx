@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import "./reuniao.css";
 
 const steps = [
-  { at: 3.8, label: "O cliente compara preços" },
-  { at: 7.55, label: "A IA faz uma pergunta" },
-  { at: 15.85, label: "O cliente pede a proposta" },
+  { at: 3.8, label: "Objeção" },
+  { at: 7.55, label: "Pergunta" },
+  { at: 15.85, label: "Proposta" },
 ] as const;
 
 const dialogue = [
@@ -74,60 +74,51 @@ export function MeetingDemo() {
   }
 
   return (
-    <section className="landing-section meeting-demo" id="teste" aria-labelledby="meeting-heading">
+    <div className="meeting-demo" id="teste">
       <div className="meeting-heading">
-        <span className="section-kicker">Reunião simulada · 18 segundos</span>
-        <h2 id="meeting-heading">Do “achei caro” ao <em>“pode mandar a proposta”.</em></h2>
+        <span>Exemplo de venda</span>
+        <span>00:18</span>
       </div>
-      <div className="meeting-layout">
-        <div>
-          <div className="meeting-film">
-            <video ref={video} aria-label="Reunião simulada da Lia com um cliente fictício"
-              width="1280" height="720" playsInline preload="none" controls={!cover || failed}
-              src="/assets/digital-human/reuniao.mp4" poster="/assets/digital-human/reuniao.webp"
-              onLoadedMetadata={seek} onTimeUpdate={e => setCurrent(e.currentTarget.currentTime)}
-              onPlay={() => { setCover(false); setPlaying(true); setFailed(false); }}
-              onPause={() => setPlaying(false)}
-              onEnded={() => { setPlaying(false); setCover(true); setCurrent(0); }}
-              onError={() => { setPlaying(false); setFailed(true); }}>
-              <track default kind="captions" srcLang="pt-BR" label="Português" src="/assets/digital-human/reuniao.vtt" />
-            </video>
-            {cover && !failed && (
-              <button className="meeting-start" type="button" onClick={() => {
-                play();
-                video.current?.focus({ preventScroll:true });
-              }} aria-label="Assistir à reunião">
-                <span><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.8C6 3.4 7.5 2.5 8.8 3.3l12 7.2c1.1.7 1.1 2.3 0 3l-12 7.2C7.5 21.5 6 20.6 6 19.2Z" /></svg></span>
-              </button>
-            )}
-          </div>
-          {failed && (
-            <p role="alert">O vídeo não carregou. Leia a conversa abaixo ou <button type="button" onClick={() => play()}>tente novamente</button>.</p>
-          )}
-          <div className="meeting-foot">
-            <span>Simulação gravada com IA · Personagens fictícios</span>
-            <details>
-              <summary>Ler conversa</summary>
-              <dl>{dialogue.map(([who, line]) => <div key={line}><dt>{who}</dt><dd>{line}</dd></div>)}</dl>
-            </details>
-          </div>
-        </div>
-        <div className="meeting-notes">
-          <h3>O que mudou a conversa?</h3>
-          <p>A Lia descobre que o cliente comparou duas propostas com serviços diferentes. Ele mesmo percebe o que ficou de fora.</p>
-          <div className="meeting-steps" role="group" aria-label="Ir para um trecho da reunião">
-            {steps.map(({ at, label }, index) => (
-              <button key={at} type="button" onClick={() => play(at)}
-                aria-current={playing && current >= at && current < (steps[index + 1]?.at ?? Infinity) ? "step" : undefined}>
-                <span>0:{String(Math.round(at)).padStart(2, "0")}</span>{label}
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1v10l8-5Z" /></svg>
-              </button>
-            ))}
-          </div>
-          <a href="#agendar" className="btn btn-primary">Quero testar com a minha oferta <span aria-hidden="true">→</span></a>
-          <small>Teste ao vivo com a equipe. Horário sujeito a confirmação.</small>
-        </div>
+      <div className="meeting-film">
+        <video ref={video} aria-label="Reunião simulada da Lia com um cliente fictício"
+          width="1280" height="720" playsInline preload="none" controls={!cover || failed}
+          src="/assets/digital-human/reuniao.mp4" poster="/assets/digital-human/reuniao.webp"
+          onLoadedMetadata={seek} onTimeUpdate={e => setCurrent(e.currentTarget.currentTime)}
+          onPlay={() => { setCover(false); setPlaying(true); setFailed(false); }}
+          onPause={() => setPlaying(false)}
+          onEnded={() => { setPlaying(false); setCover(true); setCurrent(0); }}
+          onError={() => { setPlaying(false); setFailed(true); }}>
+          <track default kind="captions" srcLang="pt-BR" label="Português" src="/assets/digital-human/reuniao.vtt" />
+        </video>
+        {cover && !failed && (
+          <button className="meeting-start" type="button" onClick={() => {
+            play();
+            video.current?.focus({ preventScroll:true });
+          }} aria-label="Assistir à reunião">
+            <span><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.8C6 3.4 7.5 2.5 8.8 3.3l12 7.2c1.1.7 1.1 2.3 0 3l-12 7.2C7.5 21.5 6 20.6 6 19.2Z" /></svg></span>
+          </button>
+        )}
       </div>
-    </section>
+      {failed && (
+        <p role="alert">O vídeo não carregou. Leia a conversa abaixo ou <button type="button" onClick={() => play()}>tente novamente</button>.</p>
+      )}
+      <div className="meeting-foot">
+        <span>Simulação gravada com IA · Personagens fictícios</span>
+        <details>
+          <summary>Ler conversa</summary>
+          <dl>{dialogue.map(([who, line]) => <div key={line}><dt>{who}</dt><dd>{line}</dd></div>)}</dl>
+        </details>
+      </div>
+      <div className="meeting-steps" role="group" aria-label="Ir para um trecho da reunião">
+        {steps.map(({ at, label }, index) => (
+          <button key={at} type="button" onClick={() => play(at)}
+            aria-current={playing && current >= at && current < (steps[index + 1]?.at ?? Infinity) ? "step" : undefined}>
+            <span>0:{String(Math.round(at)).padStart(2, "0")}</span>{label}
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1v10l8-5Z" /></svg>
+          </button>
+        ))}
+      </div>
+      <a href="#lia" className="meeting-live">Quero conversar com a Lia <span aria-hidden="true">→</span></a>
+    </div>
   );
 }

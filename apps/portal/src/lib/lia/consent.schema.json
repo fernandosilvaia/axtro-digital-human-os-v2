@@ -3,18 +3,71 @@
   "title": "LiaHeroConsent",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "requestId", "aiDisclosure", "voiceToAnam"],
+  "required": [
+    "version",
+    "requestId",
+    "aiDisclosure",
+    "voiceToAnam"
+  ],
   "properties": {
-    "version": { "const": "lia-br-v1" },
-    "requestId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
-    "aiDisclosure": { "const": true },
-    "voiceToAnam": { "const": true }
+    "version": {
+      "const": "lia-br-v1"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "aiDisclosure": {
+      "const": true
+    },
+    "voiceToAnam": {
+      "const": true
+    },
+    "language": {
+      "enum": [
+        "pt",
+        "zh"
+      ],
+      "default": "pt"
+    }
   },
   "examples": [
-    { "version": "lia-br-v1", "requestId": "00000000-0000-4000-8000-000000000001", "aiDisclosure": true, "voiceToAnam": true }
+    {
+      "version": "lia-br-v1",
+      "requestId": "00000000-0000-4000-8000-000000000001",
+      "aiDisclosure": true,
+      "voiceToAnam": true
+    },
+    {
+      "version": "lia-br-v1",
+      "requestId": "00000000-0000-4000-8000-000000000001",
+      "aiDisclosure": true,
+      "voiceToAnam": true,
+      "language": "zh"
+    }
   ],
-  "not": { "enum": [
-    { "version": "lia-br-v1", "requestId": "00000000-0000-4000-8000-000000000001", "aiDisclosure": true, "voiceToAnam": false },
-    { "version": "lia-br-v1", "requestId": "00000000-0000-4000-8000-000000000001", "aiDisclosure": true, "voiceToAnam": true, "personaId": "other" }
-  ] }
+  "not": {
+    "enum": [
+      {
+        "version": "lia-br-v1",
+        "requestId": "00000000-0000-4000-8000-000000000001",
+        "aiDisclosure": true,
+        "voiceToAnam": false
+      },
+      {
+        "version": "lia-br-v1",
+        "requestId": "00000000-0000-4000-8000-000000000001",
+        "aiDisclosure": true,
+        "voiceToAnam": true,
+        "personaId": "other"
+      },
+      {
+        "version": "lia-br-v1",
+        "requestId": "00000000-0000-4000-8000-000000000001",
+        "aiDisclosure": true,
+        "voiceToAnam": true,
+        "language": "auto"
+      }
+    ]
+  }
 }

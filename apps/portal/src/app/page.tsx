@@ -39,12 +39,12 @@ const FAQ_ITEMS = [
   {
     question: "Estou falando ao vivo com a Lia?",
     answer:
-      "Quando o botão “Conversar com a Lia” estiver disponível, você pode falar ao vivo em português do Brasil por até dois minutos. A Lia usa seu microfone, sem câmera. A reunião de 18 segundos na seção seguinte é uma cena fictícia gravada com IA.",
+      "Quando o botão “Conversar com a Lia” estiver disponível, escolha português do Brasil ou mandarim no vídeo antes de iniciar. A conversa dura até dois minutos. A Lia usa seu microfone, sem câmera. O vídeo de 18 segundos no início da página é uma cena fictícia gravada com IA.",
   },
   {
     question: "O closer de IA fecha vendas sozinho?",
     answer:
-      "A agente conduz a conversa dentro das permissões da empresa. Propostas e ações dependem das aprovações configuradas. No exemplo de seguro de vida, a IA explica os conceitos e deixa a cotação e a contratação para um profissional licenciado.",
+      "A Lia entende o volume e a duração das conversas, recomenda o menor plano que atende à sua operação e pergunta se você quer avançar. Você pode pedir uma proposta diretamente ou conversar com um especialista. A contratação depende da sua aprovação.",
   },
   {
     question: "Como a empresa mantém o controle da conversa?",
@@ -153,7 +153,7 @@ export default async function LandingPage() {
           </nav>
           <nav className="landing-nav-actions" aria-label="Ações de conta">
             <a className="btn btn-ghost btn-small" href="/login">Entrar</a>
-            <a className="btn btn-primary btn-small" href="#lia">Conhecer a Lia <ArrowIcon /></a>
+            <a className="btn btn-primary btn-small" href="#agendar">Agendar <ArrowIcon /></a>
           </nav>
         </div>
       </header>
@@ -161,7 +161,7 @@ export default async function LandingPage() {
       <main id="top">
         <section className="hero hero-premium closer-hero" aria-labelledby="closer-hero-title">
           <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-pulse" /> Closer de IA em vídeo · PT-BR</div>
+            <div className="eyebrow"><span className="eyebrow-pulse" /> Closer de IA em vídeo</div>
             <h1 id="closer-hero-title" aria-label="“Achei caro.” E agora?">
               <span>“Achei caro.”</span>{" "}
               <em aria-hidden="true">{"E agora?".split("").map((letter, i) => (
@@ -169,11 +169,11 @@ export default async function LandingPage() {
               ))}</em>
             </h1>
             <p className="hero-lead">
-              A Lia pergunta o que o cliente está comparando, mostra o valor da sua oferta e pede a decisão. Experimente dizer que achou caro e veja como ela conduz a venda.
+              O cliente achou outra oferta mais barata. Em 18 segundos, veja a pergunta que a Lia faz para ele pedir a proposta.
             </p>
             <div className="hero-ctas hero-ctas-left">
-              <a className="btn btn-primary btn-large" href="#implantacao">Ver planos <ArrowIcon /></a>
-              <a className="btn btn-ghost btn-large" href="#teste"><PlayIcon /> Ver reunião</a>
+              <a className="btn btn-primary btn-large" href="#agendar">Agendar com especialista <ArrowIcon /></a>
+              <a className="btn btn-ghost btn-large" href="#implantacao">Ver planos</a>
             </div>
             <p className="br-anchor"><a href="#implantacao">Piloto Brasil a partir de <strong>R$ 397/mês</strong></a> + R$ 990 de implantação única.</p>
             <div className="hero-proof-row">
@@ -181,13 +181,22 @@ export default async function LandingPage() {
               <span><CheckIcon /> Proposta sem reunião</span>
             </div>
           </div>
-          <Studio enabled={enabled}>
-            <Image src="/assets/digital-human/lia.webp" alt="Lia, closer de IA da Axtro"
-              width={720} height={480} sizes="(max-width: 980px) 100vw, 660px" preload />
-          </Studio>
+          <MeetingDemo />
         </section>
 
-        <MeetingDemo />
+        <section className="landing-section lia-live" aria-labelledby="live-heading">
+          <div className="lia-invite">
+            <span className="section-kicker">Lia · Inteligência artificial</span>
+            <h2 id="live-heading">Agora, a objeção é sua.</h2>
+            <p>“Preciso falar com meu sócio.” “Já tenho uma equipe comercial.” Traga a dúvida que mais ouve nas suas vendas e veja como a Lia responde.</p>
+            <p>Para escolher um plano, conte quantas conversas você espera por mês e quanto tempo dura cada uma.</p>
+            <a className="text-link" href="#implantacao">Comparar planos <ArrowIcon /></a>
+          </div>
+          <Studio enabled={enabled}>
+            <Image src="/assets/digital-human/lia.webp" alt="Lia, closer de IA da Axtro"
+              width={720} height={480} sizes="(max-width: 980px) 100vw, 660px" />
+          </Studio>
+        </section>
 
         <SalesFlow />
 
@@ -203,18 +212,6 @@ export default async function LandingPage() {
               <ConversationExamples />
             </div>
           </RevealOnScroll>
-        </section>
-
-        <section className="insurance-sample" aria-labelledby="sample-title">
-          <div className="sample-identity">
-            <Image src="/assets/digital-human/mary.webp" alt="" width={64} height={80} />
-            <div>
-              <span className="section-kicker">Exemplo de atendimento</span>
-              <h2 id="sample-title">Seguro de vida com Mary</h2>
-            </div>
-          </div>
-          <p>Faça perguntas sobre Term Life e IUL em uma simulação guiada, sem abrir uma chamada de vídeo.</p>
-          <a className="btn btn-ghost" href="/demo/mary">Simular com Mary <ArrowIcon /></a>
         </section>
 
         <section className="landing-section studio-controls" id="governanca" aria-labelledby="controls-title">
@@ -296,10 +293,6 @@ export default async function LandingPage() {
 
 function ArrowIcon() {
   return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-}
-
-function PlayIcon() {
-  return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2.9a1 1 0 0 1 1.5-.87l9 5.1a1 1 0 0 1 0 1.74l-9 5.1A1 1 0 0 1 3 13.1Z" /></svg>;
 }
 
 function CheckIcon() {

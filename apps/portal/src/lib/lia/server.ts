@@ -3,8 +3,8 @@ import { rateLimitClientIp } from "../auth-request-origin.ts";
 import { readBoundedTextBody } from "../http/read-bounded-body.ts";
 import { deployedPublicOrigin } from "../public-origin.ts";
 import { isRateLimited } from "../rate-limit.ts";
-import { validConsent, type LiaConsent } from "./consent.ts";
-import { lia } from "./persona.ts";
+import { validConsent, type LiaConsent, type LiaLanguage } from "./consent.ts";
+import { personaFor } from "./persona.ts";
 
 const publicOrigin = "https://closer.axtroai.com";
 const privateOrigin = "http://127.0.0.1:3192";
@@ -30,7 +30,7 @@ function reservePreview(id: string) {
   return true;
 }
 
-export async function issueSession(key: string, trace: string, request = fetch) {
+export async function issueSession(key: string, trace: string, request = fetch, language: LiaLanguage = "pt") {
   const result = await request("https://api.anam.ai/v1/auth/session-token", {
     method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000),
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
@@ -38,7 +38,7 @@ export async function issueSession(key: string, trace: string, request = fetch) 
       clientLabel: "closer-hero-" + trace,
       maxSessions: 1, expiresInSeconds: 120,
       sessionOptions: { dataRetention: { recording: false, transcripts: false } },
-      personaConfig: lia,
+      personaConfig: personaFor(language),
     }),
   });
   if (!result.ok) throw new Error("unavailable");
@@ -85,7 +85,7 @@ export async function admit(request: Request, reserve: Reservation,
     stage = "authorization";
     const key = isPrivate ? env.LIA_DEV_KEY : env.CLOSER_LIA_ANAM_API_KEY;
     const receipt = createHash("sha256").update(consent.requestId).digest("hex").slice(0, 32);
-    const sessionToken = await provider(key!, receipt);
+    const sessionToken = await provider(key!, receipt, fetch, consent.language);
     console.info("lia.authorized", { trace, receipt, reservedMs, totalMs: Math.round(performance.now() - start) });
     return Response.json({ sessionToken }, { status: 201, headers });
   } catch {
