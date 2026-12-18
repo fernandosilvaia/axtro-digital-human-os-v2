@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const pin=location.hash.slice(1);
 history.replaceState(null,"","/");
 const allowed=/^[a-f0-9]{64}$/.test(pin);
-let state="initial", room, startedAt, clock, deadline, requested=false;
+let state="initial", room, startedAt, clock, deadline, stopTiming, requested=false;
 const status=text=>{ $("status").textContent=text; };
 const current=()=>state==="starting";
 
@@ -21,12 +21,52 @@ function enable() {
   $("start").disabled=!allowed || state!=="ready" || !$("consent").checked || !$("cost").checked;
 }
 
+function observeLevels() {
+  if (!window.liaTiming) {
+    $("timings").textContent="Medição de resposta indisponível.";
+    return;
+  }
+  const meter=window.liaTiming.create();
+  let active=true;
+  function detach() {
+    if (!active) return;
+    active=false;
+    try { room.stopLocalAudioLevelObserver(); } catch {}
+    try { room.stopRemoteParticipantsAudioLevelObserver(); } catch {}
+  }
+  function unavailable() {
+    if (!active) return;
+    detach();
+    meter.unavailable();
+  }
+  stopTiming=()=>{
+    detach();
+    meter.stop();
+  };
+  try {
+    room.on("local-audio-level",({audioLevel})=>{
+      if (active && Number.isFinite(audioLevel)) meter.local(audioLevel);
+    });
+    room.on("remote-participants-audio-level",({participantsAudioLevel})=>{
+      if (!active || !participantsAudioLevel) return;
+      const levels=Object.values(participantsAudioLevel);
+      if (levels.every(Number.isFinite)) meter.remote(Math.max(0,...levels));
+    });
+    room.on("nonfatal-error",({type})=>{
+      if (type==="local-audio-level-observer-error") unavailable();
+    });
+    Promise.resolve(room.startLocalAudioLevelObserver(100)).catch(unavailable);
+    Promise.resolve(room.startRemoteParticipantsAudioLevelObserver(100)).catch(unavailable);
+  } catch { unavailable(); }
+}
+
 async function stop(message) {
   if (state==="ended" || state==="initial" || state==="ready") return;
   state="ended";
   const connected=startedAt==null ? null : (performance.now()-startedAt)/1000;
   clearInterval(clock);
   clearTimeout(deadline);
+  stopTiming?.();
   const done=requested ? command("end").then(r=>r.status===204,()=>false) : Promise.resolve(true);
   try { await Promise.race([room?.destroy(),new Promise(resolve=>setTimeout(resolve,1500))]); } catch {}
   $("frame").replaceChildren();
@@ -89,6 +129,7 @@ async function join() {
     state="joined";
     startedAt=performance.now();
     status("Converse com a Lia. Você pode interromper e fazer outra pergunta.");
+    observeLevels();
   } catch {
     if (requested) return void stop("Não foi possível entrar na sala.");
     if (!current()) return;

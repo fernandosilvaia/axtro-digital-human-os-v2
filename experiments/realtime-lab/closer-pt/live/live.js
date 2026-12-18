@@ -14,6 +14,23 @@ if (kokoro) {
 }
 let session;
 
+function showTimings(run) {
+  if (run.connectedAt == null) return;
+  const elapsed = ((performance.now() - run.connectedAt) / 1000).toFixed(1).replace(".", ",");
+  $("timings").textContent = "Conexão " + elapsed + " s" +
+    (run.delays.length ? " · Respostas por voz ≈ " + run.delays.join(" ms, ") + " ms" : "");
+}
+
+// First audible 20 ms block at 24 kHz, using the same RMS floor as capture.js.
+function leadingSilenceMs(samples) {
+  for (let offset = 0; offset + 480 <= samples.length; offset += 480) {
+    let power = 0;
+    for (let i = offset; i < offset + 480; i++) power += samples[i] ** 2;
+    if (power >= 480 * (.009 * 32768) ** 2) return offset / 24;
+  }
+  return null;
+}
+
 function send(run, data) {
   if (session !== run || run.ws.readyState !== WebSocket.OPEN || run.ws.bufferedAmount > 700000) {
     finish(run, "Conexão indisponível. Entre novamente.");
@@ -35,6 +52,7 @@ function stopTurn(run, notify) {
   const turn = run.turn;
   run.turn = null;
   if (!turn) return;
+  clearTimeout(turn.measure);
   if (turn.audio) {
     turn.audio.onended = null;
     turn.audio.stop();
@@ -62,6 +80,8 @@ function micOff(run) {
 
 function finish(run, message) {
   if (!run || session !== run) return;
+  showTimings(run);
+  $("rating").hidden = !run.delays.length;
   session = null;
   $("avatar").hidden = true;
   $("avatar").removeAttribute("src");
@@ -87,10 +107,10 @@ function resetStatus(run) {
   note(run.mic?.node ? "Microfone ligado. Pode falar." : "Sua vez. Ligue o microfone ou digite.");
 }
 
-function submit(run, body) {
+function submit(run, body, speechEnd) {
   stopTurn(run, false);
   const g = ++run.g;
-  run.turn = {g, latest:-1, decoding:0};
+  run.turn = {g, latest:-1, decoding:0, speechEnd};
   $("heard").textContent = body.text || "";
   $("reply").textContent = $("notice").textContent = "";
   $("interrupt").disabled = false;
@@ -123,6 +143,19 @@ function audio(run, turn, bytes) {
   run.mic?.node?.port.postMessage("playing");
   turn.start = context.currentTime + .065;
   source.start(turn.start);
+  if (turn.speechEnd != null) {
+    const now = performance.now();
+    const untilPlay = (turn.start - context.currentTime) * 1000;
+    const silence = leadingSilenceMs(samples);
+    if (silence != null) {
+      const delay = Math.round(now - turn.speechEnd + untilPlay + silence);
+      turn.measure = setTimeout(() => {
+        if (session !== run || run.turn !== turn || context.state !== "running") return;
+        run.delays.push(delay);
+        showTimings(run);
+      }, Math.max(0, untilPlay + silence));
+    }
+  }
   note("Lia está falando.");
 }
 
@@ -183,6 +216,8 @@ function receive(run, data) {
   if (event.type === "error" && event.g === 0) return finish(run, event.text || "Sala indisponível.");
   if (event.type === "ready" && !run.ready && event.seconds === 300) {
     run.ready = true;
+    run.connectedAt = performance.now();
+    showTimings(run);
     if (/^\/[a-f0-9]{40}\.png$/.test(event.image)) {
       $("avatar").src = event.image;
       $("avatar").hidden = false;
@@ -260,7 +295,10 @@ $("mic").onclick = async () => {
         stopTurn(run, true);
         note("Ouvindo…");
       } else if (data instanceof Int16Array && data.length >= 1600 && data.length <= 240000) {
-        submit(run, {type:"audio", pcm:base64(data)});
+        // capture.js flushes after exactly 34 quiet 20 ms blocks, or at the hard cap.
+        // A capped turn has no reliable endpoint and does not count as a latency sample.
+        const speechEnd = data.length < 240000 ? performance.now() - 34 * 20 : undefined;
+        submit(run, {type:"audio", pcm:base64(data)}, speechEnd);
       }
     };
     mic.input.connect(mic.node).connect(run.ctx.destination);
@@ -295,11 +333,13 @@ if (!/^[a-f0-9]{64}$/.test(access)) {
 $("consent").onchange = () => { $("start").disabled = !$("consent").checked; };
 $("start").onclick = () => {
   if (session || !$("consent").checked) return;
+  $("timings").textContent = $("naturalness").value = "";
+  $("rating").hidden = true;
   $("start").disabled = true;
   let ws;
   try { ws = new WebSocket(kokoro ? "ws://127.0.0.1:3189/live" : "ws://127.0.0.1:3188/live", access); }
   catch { note("Sala indisponível. Reinicie a Lia."); $("start").disabled = false; return; }
-  const run = session = {ws, g:0};
+  const run = session = {ws, g:0, delays:[]};
   try {
     run.ctx = new AudioContext({sampleRate:48000});
     run.ctx.resume().catch(() => {});
@@ -321,6 +361,7 @@ $("start").onclick = () => {
   const until = performance.now() + 300000;
   run.limit = setTimeout(() => finish(run, "Fim dos cinco minutos."), 300000);
   run.clock = setInterval(() => {
+    showTimings(run);
     const left = Math.max(0, Math.ceil((until-performance.now())/1000));
     $("clock").textContent = "0" + Math.floor(left/60) + ":" + String(left%60).padStart(2,"0");
   }, 1000);

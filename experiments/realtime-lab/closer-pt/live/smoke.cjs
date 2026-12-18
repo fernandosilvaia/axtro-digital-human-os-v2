@@ -1,7 +1,50 @@
 // Only synthetic inputs and browser assertions. Never save media or transcripts.
-const { chromium } = require("../../../../apps/portal/node_modules/@playwright/test");
 const assert = require("node:assert/strict");
 const {realpathSync} = require("node:fs");
+if (process.argv[2] === "--timings-only") {
+  // No browser, network, local access file, or real microphone.
+  const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "live.js"), "utf8");
+  const nodes = {};
+  const document = {
+    getElementById: id => nodes[id] ??= {getContext:()=>null, dataset:{}, removeAttribute(){}, setAttribute(){}},
+    addEventListener(){},
+  };
+  const timers = [];
+  const ctx = {
+    state:"running", currentTime:0, close:async()=>{},
+    createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)}),
+    createBufferSource:()=>({connect(){}, start(){}, stop(){}, disconnect(){}}),
+  };
+  const run = {ready:true, connectedAt:0, delays:[], ctx, ws:{readyState:0, close(){}}};
+  const sandbox = {document, window:document, location:{hash:""}, history:{replaceState(){}},
+    performance:{now:()=>2500}, WebSocket:{OPEN:1}, run,
+    clearTimeout(){}, clearInterval(){}, setTimeout:fn=>timers.push(fn)};
+  const evaluate = code => require("node:vm").runInNewContext(code, sandbox);
+  evaluate(source + "\nsession = run;");
+  const play = (speechEnd, audible=true) => {
+    run.turn = {speechEnd};
+    const samples = new Int16Array(4800);
+    if (audible) samples.fill(1000, 960);
+    sandbox.bytes = samples.buffer;
+    evaluate("audio(run, run.turn, bytes)");
+  };
+  play(undefined); // typed text or truncated audio
+  play(1000, false);
+  assert.equal(timers.length, 0);
+  play(1000);
+  evaluate("stopTurn(run, false)");
+  timers.shift()(); // late callback after interruption
+  assert.deepEqual(run.delays, []);
+  play(1000);
+  timers.shift()();
+  assert.deepEqual(run.delays, [1605]); // 1500 ms plus 65 ms scheduling and 40 ms leading silence
+  evaluate('finish(run, "Fim")');
+  assert.match(nodes.timings.textContent, /2,5 s.*1605 ms/);
+  assert.equal(nodes.rating.hidden, false);
+  console.log("Local voice timing, silence, interruption and cleanup passed");
+  process.exit(0);
+}
+const { chromium } = require("../../../../apps/portal/node_modules/@playwright/test");
 const path = realpathSync(process.argv[2]);
 if (!path.endsWith(".wav")) throw Error("Synthetic WAV required");
 (async()=>{
@@ -97,6 +140,7 @@ if (!path.endsWith(".wav")) throw Error("Synthetic WAV required");
       const next=await ask("Que produto eu disse que vendo e em qual cidade?");
       assert.ok(first!==next && /pipa/i.test(next) && /maric[aá]/i.test(next),"Missing conversational context");
       await p.click("#interrupt");
+      assert.doesNotMatch(await p.textContent("#timings"), / ms/);
       await p.click("#mic");
       await p.waitForFunction(()=>document.querySelector("#mic").getAttribute("aria-pressed")==="true");
       await p.waitForFunction(()=>window.plays>=3 && document.querySelector("#face").dataset.frame!==undefined);
@@ -108,6 +152,7 @@ if (!path.endsWith(".wav")) throw Error("Synthetic WAV required");
       assert.ok(timing.scheduledAudioMs>0 && timing.firstCanvasMs>0);
       console.log("Browser ms after completed audio submission",timing);
       await p.waitForFunction(()=>!window.playing && document.querySelector("#face").hidden);
+      assert.match(await p.textContent("#timings"), /\d+ ms/);
       console.log("Approximate Web Audio playback ms across turns",await p.evaluate(()=>Math.round(window.played*1000)));
       console.log("Avatar, context, rendered frames, real local STT on synthetic mic, new voice and interruption passed");
     } finally {

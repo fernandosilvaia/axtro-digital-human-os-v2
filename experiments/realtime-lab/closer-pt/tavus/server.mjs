@@ -35,6 +35,7 @@ export function room({pin,port=simulate(),sdk=daily,log=console.info,admitMs=30*
   const assets=new Map([
     ["/",["text/html",read("index.html")]],["/style.css",["text/css",read("style.css")]],
     ["/app.js",["text/javascript",read("app.js")]],["/daily.js",["text/javascript",sdk()]],
+    ["/timing.js",["text/javascript",read("../timing.js")]],
     ["/icon.svg",["image/svg+xml",read("../../../../apps/portal/src/app/icon.svg")]],
   ]);
   const expires=Date.now()+admitMs, trace=randomUUID();

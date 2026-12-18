@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="pt-BR" data-mode="LAB_MODE">
+<html lang="pt-BR" data-mode="LAB_MODE" data-entry-deadline="ENTRY_DEADLINE">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lia · Teste do Axtro Closer</title>
 <link rel="stylesheet" href="/style.css">
+<script src="/timing.js"></script>
 <script type="module" src="/app.js"></script>
 <main>
   <header>Axtro <b>Closer</b> · Laboratório PT-BR</header>
@@ -21,7 +22,7 @@
       <fieldset>
         <label><input type="checkbox" id="consent"> Entendi que falo com IA e aceito participar do teste.</label>
         <div id="paid" hidden>
-          <p>O tempo em silêncio também conta. No Starter, o minuto extra custa US$ 0,16. Confira a tarifa e o saldo da sua conta antes de iniciar.</p>
+          <p>Use fones e espere a saudação da Lia antes de perguntar. O navegador estima as pausas pela atividade sonora, sem gravar. O silêncio consome minutos do plano.</p>
           <label><input type="checkbox" id="mic"> Autorizo enviar minha voz à Anam para gerar a conversa. A gravação e a transcrição armazenada serão desativadas na solicitação.</label>
           <label><input type="checkbox" id="cost"> Autorizo o custo de uma sessão de até 120 segundos conforme o contrato da conta Anam.</label>
           <label>Código local do ensaio <input id="pin" type="password" autocomplete="off" maxlength="64"></label>
@@ -35,6 +36,15 @@
       </div>
       <p role="status" id="status">Leia e autorize para começar.</p>
       <p id="estimate" aria-live="polite"></p>
+      <p id="timings"></p>
+      <div id="rating" hidden><label for="naturalness">Naturalidade da Lia</label>
+        <select id="naturalness" autocomplete="off">
+          <option value="">Avalie se quiser</option>
+          <option value="1">1 · Muito artificial</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option>
+          <option value="5">5 · Muito natural</option>
+        </select>
+      </div>
     </div>
   </section>
 </main>

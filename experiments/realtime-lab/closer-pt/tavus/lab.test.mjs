@@ -13,7 +13,41 @@ const valid={...profile,pal_id:id};
 const json=body=>Response.json(body);
 const logs=[];
 const port=simulate();
-const sdk=()=>`window.Daily={createFrame(el){el.append(document.createElement('div'));return {on(){},join(options){window.joined=options.startVideoOff && options.videoSource===false && options.token==="simulation-only-not-valid"},destroy(){window.cleaned=true}}}};`;
+const sdk=()=>`window.Daily={createFrame(el){
+  el.append(document.createElement("div"));
+  const handlers={};
+  window.steps=[];
+  window.speak=()=>{
+    for(const t of [-600,-500]){
+      window.tick=t;
+      handlers["remote-participants-audio-level"]({participantsAudioLevel:{simulated:.3}});
+    }
+    for(const t of [0,100,200]){
+      window.tick=t;
+      handlers["local-audio-level"]({audioLevel:.2});
+    }
+    for(const t of [800,900]){
+      window.tick=t;
+      handlers["remote-participants-audio-level"]({participantsAudioLevel:{simulated:.3}});
+    }
+  };
+  return {
+    on(event,fn){handlers[event]=fn},
+    join(options){window.joined=options.startVideoOff && options.videoSource===false && options.token==="simulation-only-not-valid"},
+    startLocalAudioLevelObserver(ms){
+      steps.push("local:"+ms);
+      if(window.failure==="sync") throw Error("offline");
+      return Promise.resolve();
+    },
+    startRemoteParticipantsAudioLevelObserver(ms){
+      steps.push("remote:"+ms);
+      return window.failure==="async"?Promise.reject(Error("offline")):Promise.resolve();
+    },
+    stopLocalAudioLevelObserver(){steps.push("stop-local")},
+    stopRemoteParticipantsAudioLevelObserver(){steps.push("stop-remote")},
+    destroy(){steps.push("destroy");window.cleaned=true}
+  };
+}};`;
 async function lab(t,opts={}) {
   const {server,finish}=room({pin,sdk,log:e=>logs.push(e),...opts});
   server.listen(0,"127.0.0.1");
@@ -57,6 +91,7 @@ test("perfil dedicado, privacidade e idioma obrigatórios antes de uma única cr
 test("aceite, origem, autorização efêmera, replay e acesso privado",async t=>{
   const {origin,send}=await lab(t);
   assert.equal((await fetch(origin+"/.env")).status,404);
+  assert.match((await fetch(origin+"/timing.js")).headers.get("content-type"),/^text\/javascript/);
   for(const input of controls.not.enum) assert.equal((await send(input)).status,400);
   for(const hdr of [{origin:"http://other.invalid"},{"x-room":"b".repeat(64)},{"sec-fetch-site":"cross-site"}])
     assert.equal((await send(start,hdr)).status,403);
@@ -160,7 +195,8 @@ test("limite do servidor fecha mesmo sem aba ou com a aba suspensa",async t=>{
 test("Chrome sem rede externa, SDK local, recusa de microfone, entrada e fim",async t=>{
   const b=await chromium.launch({channel:"chrome"});
   t.after(()=>b.close());
-  for(const realSdk of [true,false]) {
+  for(const scenario of ["bundle","levels","sync","async"]) {
+    const realSdk=scenario==="bundle";
     const {origin}=await lab(t,realSdk?{sdk:undefined}:{});
     const page=await b.newPage({viewport:{width:390,height:760}});
     page.setDefaultTimeout(4500);
@@ -190,9 +226,19 @@ test("Chrome sem rede externa, SDK local, recusa de microfone, entrada e fim",as
       await page.check("#cost");
       await page.click("#start");
       await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("indisponível"));
-      await page.evaluate(()=>window.permitted=true);
+      await page.evaluate(mode=>{
+        window.permitted=true;
+        window.failure=mode;
+        const create=window.liaTiming.create;
+        window.liaTiming.create=()=>create(()=>window.tick);
+      },scenario);
       await page.click("#start");
       await page.waitForFunction(()=>window.joined&&window.cleanedInput);
+      assert.ok(await page.isHidden("#rating"));
+      await page.evaluate(()=>window.speak());
+      const measured=await page.innerText("#timings");
+      assert.match(measured,scenario==="levels"?/600 ms/:/indisponível/);
+      assert.match(await page.innerText("#status"),/Converse com a Lia/);
       const other=await b.newPage();
       await other.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>({getTracks:()=>[]});});
       await other.goto(origin+"/#"+pin);
@@ -204,6 +250,12 @@ test("Chrome sem rede externa, SDK local, recusa de microfone, entrada e fim",as
       await other.close();
       await page.click("#end");
       await page.waitForFunction(()=>window.cleaned&&!document.querySelector("#summary").hidden);
+      assert.deepEqual(await page.evaluate(()=>window.steps),["local:100",...(scenario==="sync"?[]:["remote:100"]),
+        "stop-local","stop-remote","destroy"]);
+      await page.evaluate(()=>window.speak());
+      assert.equal(await page.innerText("#timings"),measured);
+      assert.ok(await page.isVisible("#rating"));
+      assert.equal(await page.inputValue("#naturalness"),"");
       await page.click("summary");
       await page.fill("#seconds","120");
       await page.fill("#usd","0.70");

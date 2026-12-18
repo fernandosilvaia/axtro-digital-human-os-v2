@@ -63,13 +63,14 @@ export function createLab({ live = false, key, pin, avatarId = catalogAvatar, re
     throw new Error("Configuração incompleta");
   }
   const mode = live ? "anam" : "local";
+  const expires = Date.now() + 300_000;
   const files = new Map([
-    ["/", ["text/html", read("index.html").toString().replace("LAB_MODE", mode)]],
+    ["/", ["text/html", read("index.html").toString().replace("LAB_MODE", mode).replace("ENTRY_DEADLINE", String(expires))]],
     ["/app.js", ["text/javascript", read("app.js")]],
+    ["/timing.js", ["text/javascript", read("../timing.js")]],
     ["/style.css", ["text/css", read("style.css")]],
   ]);
   if (live) files.set("/sdk.js", ["text/javascript", sdk()]);
-  const expires = Date.now() + 300_000;
   let attempts = 3;
   const server = createServer({ requestTimeout: 10_000, headersTimeout: 5000 }, async (req, res) => {
     const host = "127.0.0.1:" + server.address().port;

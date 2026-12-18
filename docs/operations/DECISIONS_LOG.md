@@ -308,3 +308,7 @@
 ## D-V2-239. Acesso do laboratório da Anam pelo Infisical
 
 17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md). Usar a CLI oficial 0.46.1 do Infisical no Mac para resolver o acesso antes da conversa, sem dependência de produção. O perfil do laboratório exige projeto e pasta exclusivos em desenvolvimento. A abertura automática falha se a leitura não for válida. A entrada manual continua disponível por comando separado. Reversão pelo atalho anterior, sem apagar dados nem alterar acessos de outros projetos. Sessões reais continuam condicionadas ao aceite e ao microfone do participante.
+
+## D-V2-240. Tempo de resposta na conversa privada
+
+17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md). Usar níveis sonoros no navegador e o agendamento de áudio no Mac para estimar pausas no ensaio privado. Nota de naturalidade voluntária por sala. Manter números na página até seu descarte, sem persistir mídia nem respostas em texto. Separar o relógio do navegador, minutos do provedor, excedente e rateio da mensalidade. Reversão pela versão anterior dos arquivos da sala, sem alterar contas ou contratos.

@@ -22,6 +22,7 @@
       <h1>Vamos conversar?</h1>
       <p>Sou a Lia, uma inteligência artificial da Axtro. Conte o que você vende e faça uma pergunta. Vou responder na hora.</p>
       <p class="small">Até cinco minutos. A conversa fica na memória deste Mac durante o teste. Use exemplos fictícios. Sem câmera, gravação ou ações comerciais.</p>
+      <p class="small">A página estima o tempo entre o fim da sua fala e o início da voz da Lia. Os tempos e a nota ficam só nesta aba.</p>
       <label class="check"><input type="checkbox" id="consent" autocomplete="off">Entendi que é uma IA e autorizo o processamento local das minhas perguntas e da voz se eu ligar o microfone.</label>
       <button class="primary" id="start" disabled>Entrar na sala</button>
     </div>
@@ -32,6 +33,17 @@
       <p id="notice" class="small"></p>
     </div>
     <p id="status" role="status"></p>
+    <p id="timings" class="small"></p>
+    <label id="rating" hidden>Naturalidade da Lia
+      <select id="naturalness" autocomplete="off">
+        <option value="">Dar uma nota</option>
+        <option value="1">1 · Robótica</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5 · Muito natural</option>
+      </select>
+    </label>
     <div id="controls" hidden>
       <button id="mic" class="primary" aria-pressed="false">Ligar microfone</button>
       <p id="hint" class="small">Com o microfone ligado, fale e faça uma pausa para ouvir a resposta. Use fones para evitar eco.</p>

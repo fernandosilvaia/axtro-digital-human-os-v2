@@ -325,8 +325,11 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
     }
     if (automatic) {
       await page.waitForSelector("text=Microfone ligado.");
+      assert.match(await page.innerText("#timings"), /indisponível/);
+      assert.ok(await page.isHidden("#rating"));
       await page.evaluate(() => { window.elapsed = 60000; });
       await page.click("#end");
+      assert.ok(await page.isVisible("#rating"));
       assert.match(await page.innerText("#estimate"), /60 s.*Se todo.*Starter.*US\$ 0,16.*consumo real/);
       assert.ok(await page.isDisabled("#start"));
     }
@@ -339,6 +342,52 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
     if (!requests) assert.equal(await page.innerText("#estimate"), "");
     if (scenario !== "denied") assert.ok(await page.evaluate(() => window.released));
     if (requests) assert.ok(await page.evaluate(() => window.stopped));
+  }
+  {
+    const { origin } = await launch(t, fake);
+    await page.goto(origin);
+    await page.evaluate(() => { Date.now = () => Number.MAX_SAFE_INTEGER; });
+    await page.check("#consent");
+    assert.match(await page.innerText("#status"), /entrada expirou/);
+    assert.ok(await page.isDisabled("#start"));
+    assert.ok(await page.isDisabled("#mic"));
+  }
+  // Two synthetic streams, no devices or speaker output. Exercise the real Web Audio meter.
+  {
+    const { origin } = await launch(t, {
+      ...fake, pin: "c".repeat(64), sdk: () => stub.replace("return [new MediaStream()]", "return [window.responseStream]"),
+    });
+    await page.goto(origin + "/#" + "c".repeat(64));
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const ctx = window.signals = new AudioContext();
+        await ctx.resume();
+        const microphone = ctx.createMediaStreamDestination();
+        const remote = ctx.createMediaStreamDestination();
+        window.responseStream = remote.stream;
+        window.sendSignals = () => {
+          const start = ctx.currentTime + .1;
+          for (const [dest, offset] of [[remote, 0], [microphone, .8], [remote, 1.9]]) {
+            const sine = ctx.createOscillator();
+            sine.connect(dest);
+            sine.start(start + offset);
+            sine.stop(start + offset + .4);
+          }
+        };
+        return microphone.stream;
+      };
+      HTMLMediaElement.prototype.play = async () => {};
+    });
+    for (const name of ["consent", "mic", "cost"]) await page.check("#" + name);
+    await page.click("#start");
+    await page.waitForSelector("text=Microfone ligado.");
+    await page.evaluate(() => window.sendSignals());
+    await page.waitForFunction(() => document.querySelector("#timings").textContent.endsWith(" ms"));
+    const gap = Number((await page.innerText("#timings")).match(/(\d+) ms$/)[1]);
+    assert.ok(gap >= 450 && gap <= 950, "expected a pause around 700 ms");
+    await page.click("#end");
+    await page.evaluate(() => window.signals.close());
+    assert.equal(await page.inputValue("#naturalness"), "");
   }
   if (existsSync(new URL("node_modules/anam.js", import.meta.url))) {
     const { origin } = await launch(t, { ...fake, sdk: undefined });

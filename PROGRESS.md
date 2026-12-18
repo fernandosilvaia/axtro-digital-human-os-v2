@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## IMP-03 · Acompanhamento da conversa em português, 17/12/2026
+
+Início. Nove validadores passaram. Medir no navegador o intervalo aproximado entre o fim da voz do participante e a primeira voz remota, isolado da conexão. Sem guardar mídia, transcrição ou dados de clientes. Usar apenas números na tela, comparar o saldo dos provedores antes e depois e ouvir a avaliação do participante. Limitar o patch a experiments/realtime-lab/closer-pt/{timing.js,timing.test.mjs,README.md,anam/{server.mjs,app.js,index.html,lab.test.mjs},tavus/{server.mjs,app.js,index.html,lab.test.mjs},live/{live.js,index.html,smoke.cjs}}, docs/operations/DECISIONS_LOG.md, docs/adr/ADR-064-closer-pt-lab.md e PROGRESS.md. Encerrar ao obter evidências da rodada ou identificar o que ainda depende da presença e autorização de microfone do participante.
+
+Verificação técnica. O Chrome abriu as três salas privadas com os medidores e o aceite desmarcado. A Anam agora indica quando a entrada expira. Passaram 25 testes do laboratório, a verificação isolada do áudio do Mac e o cenário com dois sinais sintéticos no Chrome. A regressão passou com lint, tipos, build, 2.578 testes Node e 117 Python, três opcionais ignorados. A saudação automática, um ruído isolado e callbacks de uma conversa interrompida não devem formar um par de pergunta e resposta. Decisão D-V2-240.
+
+Acompanhamento. Houve consumo de outra integração na mesma conta. Conferir cada sessão do Closer antes de atribuir minutos ao ensaio. O acesso técnico não constitui conversa. A latência real, a nota de naturalidade e o custo por minuto utilizado dependem de sessão iniciada pelo participante e reconciliação de uso. Nenhuma escolha de provedor ou alteração em produção.
+
 ## IMP-03 · Acesso privado da Lia pelo Infisical, 17/12/2026
 
 Início. Os nove validadores passaram. Integrar o atalho da Anam à CLI do Infisical com perfil dedicado, ambiente de desenvolvimento e pasta exclusiva. Preservar a simulação sem rede e a entrada manual explícita. Acesso a mídia externa somente por aceite do participante. Escopo de escrita em experiments/realtime-lab/closer-pt/{Abrir.command,README.md,anam/{Abrir.command,Conversar.command,server.mjs,infisical.mjs,lab.test.mjs,README.md}}, marcador local ignorado artifacts/local/closer-pt/infisical-project-id, docs/adr/ADR-064-closer-pt-lab.md, docs/operations/DECISIONS_LOG.md e PROGRESS.md. Encerrar ao verificar o atalho, falhas de acesso e disponibilidade das salas, separando testes sintéticos, acesso ao cofre e conversa humana.

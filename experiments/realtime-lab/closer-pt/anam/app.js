@@ -12,12 +12,19 @@ if (access) pin.parentElement.remove();
 byId("paid").hidden = !live;
 byId("mode").textContent = live ? "Anam · vídeo e voz · conforme seu plano" : "Simulação local · só texto · sem custo";
 let active;
+const deadline = Number(document.documentElement.dataset.entryDeadline);
 
 function ready() {
+  if (live && !active && !fields.disabled && Date.now() >= deadline) {
+    fields.disabled = true;
+    access = pin.value = "";
+    status.textContent = "A entrada expirou. Abra Conversar.command novamente no Mac.";
+  }
   start.disabled = fields.disabled || !consent.checked ||
     (live && !(mic.checked && cost.checked && /^[A-Za-z0-9_-]{16,64}$/.test(access || pin.value)));
 }
 fields.oninput = ready;
+if (live) setTimeout(ready, Math.max(0, deadline - Date.now()) + 1);
 
 function simulation() {
   return {
@@ -52,12 +59,38 @@ async function connect(token) {
 function release(stream) {
   stream?.getTracks().forEach(track => track.stop());
 }
+function watchVoice(run) {
+  try {
+    const ctx = run.audioContext;
+    const measure = stream => {
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      ctx.createMediaStreamSource(stream).connect(analyser);
+      const frames = new Float32Array(analyser.fftSize);
+      return () => {
+        analyser.getFloatTimeDomainData(frames);
+        let energy = 0;
+        for (const value of frames) energy += value * value;
+        return Math.sqrt(energy / frames.length);
+      };
+    };
+    const local = measure(run.input), remote = measure(video.srcObject);
+    run.monitor = setInterval(() => {
+      if (run !== active || ctx.state !== "running") return;
+      run.meter.local(local());
+      run.meter.remote(remote());
+    }, 50);
+  } catch { run.meter?.unavailable(); }
+}
 async function stop(client) {
   try { await client?.stopStreaming(); } catch { /* Local tracks are already detached. */ }
 }
 function finish(run, text) {
   if (!run || active !== run) return;
   active = undefined;
+  clearInterval(run.monitor);
+  run.audioContext?.close().catch(() => {});
+  if (run.connectedAt != null) run.meter?.stop();
   clearTimeout(run.timeout);
   clearTimeout(run.limit);
   run.controller.abort();
@@ -92,6 +125,11 @@ start.onclick = async () => {
   status.textContent = live ? "Autorize o microfone no navegador." : "Preparando o roteiro…";
   try {
     if (live) {
+      try {
+        run.meter = window.liaTiming.create();
+        run.audioContext = new AudioContext();
+        run.audioContext.resume().catch(() => run.meter.unavailable());
+      } catch { run.meter?.unavailable(); }
       run.input = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
       if (active !== run) return release(run.input);
       run.input.getTracks().forEach(track => {
@@ -130,6 +168,7 @@ start.onclick = async () => {
       line.textContent = "";
       await video.play();
       if (active !== run) return;
+      watchVoice(run);
     }
     clearTimeout(run.timeout);
     status.textContent = live ? "Microfone ligado. Converse com a Lia." : "Escolha uma objeção para simular a resposta.";
