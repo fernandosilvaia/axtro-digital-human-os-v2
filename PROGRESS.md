@@ -1,5 +1,13 @@
 # Progresso de implementação
 
+## IMP-03 · Conferência das conversas privadas em português, 17/12/2026
+
+Início. Passaram nove validadores. Conferir a correspondência das salas, os indicadores técnicos disponíveis e a avaliação do participante. Separar custo incremental, preço médio mensal e tempo de mídia. Limitar a escrita a PROGRESS.md e à ficha privada ignorada pelo Git em artifacts/local/closer-pt/comparativo-2026-12-17.html. Encerrar com as lacunas identificadas e o cálculo verificado, sem iniciar outro teste, expor conversas ou alterar provedores.
+
+Resultado. O participante confirmou a apresentação em português brasileiro na Anam. Conferida a referência da sessão no painel. Houve seis pares de fala no navegador e sete medições internas com intervalos distintos. A Tavus reproduziu áudio e vídeo, mas o medidor de voz ficou indisponível. O idioma pt sozinho não fixa o sotaque brasileiro segundo a [documentação da Tavus](https://docs.tavus.io/sections/conversational-video-interface/language-support). Não há comparação numérica entre os tempos de resposta desta rodada.
+
+O comparativo interno ficou fora do Git, sem conteúdo das conversas. O cálculo usa os planos das contas consultadas e separa o consumo da franquia da estimativa mensal. O teste local da ficha em Chrome com rede bloqueada passou para cinco volumes, uma entrada inválida e três larguras de tela. Nenhuma nova chamada, contratação, troca de voz ou promoção de provedor.
+
 ## IMP-03 · Fala em português e reprodução da sala privada, 17/12/2026
 
 Início. Nove validadores passaram. O participante relatou fala em outro idioma na sessão identificada pelo painel da Anam. Excluir a amostra da avaliação PT-BR. Fixar a configuração de execução e verificar a abertura da Lia antes de transmitir a voz. Na Tavus, validar o carregamento do cliente antes de solicitar uma conversa e a chegada de mídia antes de indicar sucesso. Manter uma única tentativa, duas autorizações de mídia independentes e custo limitado. Sem publicar rascunho, gravações, ferramentas ou mudança de produção.
