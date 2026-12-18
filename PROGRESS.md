@@ -2,6 +2,8 @@
 
 ## M5-03 · Troca de idioma na conversa da Lia, 18/12/2026
 
+Produção. Versão 8eeb6ec publicada no piloto, deploy f56c3dbf-a98b-4e3b-97bb-552f4f0d06e2 em SUCCESS. Chrome em 1366 e 390 px confirmou “Idioma automático” sem seletor ou sobreposição, controles localizados em navegador zh-CN, vídeo, agenda, consentimento inválido recusado e página pronta. Nenhuma transmissão iniciada pela verificação pública. O ensaio de voz foi em Development. Conferir com fala humana a volta do espanhol para português e a naturalidade da voz.
+
 Resultado local. Alteração de contrato descritiva, sem mudança dos campos aceitos ou tipos gerados. Lint, tipos da raiz e do Portal, build, 2.596 testes Node (2 opcionais), 117 Python (3 opcionais), 74 contratos, 9 validadores e 21 testes no Chrome passaram. Sandbox bloqueou portas locais na primeira execução. Reexecução autorizada passou.
 
 Ensaio privado com quatro sessões em Development sem gravar a conversa, sem uso da cota de tentativas públicas. Os primeiros ensaios tiveram interrupção do fluxo sintético e sobreposição de turnos. Sinal contínuo de fundo e espera pelo áudio corrigiram o ensaio. Na última sessão, conexão com mídia em 945 ms, abertura em pt e cinco respostas com idioma estimado pelo texto compatível com as perguntas em zh, en, pt, fr, es (1936, 1762, 1974, 1918 e 1787 ms até primeiro áudio após a amostra). Sexta pergunta em pt sobre o plano, marcador lexical inglês (2065 ms). Pode ser erro de identificação por palavra ambígua ou de troca na resposta. Revalidar com escuta humana. A verificação de texto por palavras não mede sotaque, identidade acústica ou continuidade semântica. Voz e persona fixas no mesmo payload e sessão. Sem estimativa de cobrança real por tempo falado.
