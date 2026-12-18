@@ -6,10 +6,11 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
-import { createLab, liaPersona, openPrivateRoom } from "./server.mjs";
+import { createLab, openPrivateRoom } from "./server.mjs";
 import { readAnamKey } from "./infisical.mjs";
 import admission from "./admission.schema.json" with { type: "json" };
 import session from "./session.schema.json" with { type: "json" };
+import profile from "./persona.schema.json" with { type: "json" };
 
 const [local, real] = admission.examples;
 const pin = "synthetic-pin-only";
@@ -204,32 +205,26 @@ test("single atomic admission, authorized request only", async t => {
   assert.deepEqual(sent.sessionOptions.dataRetention, { recording: false, transcripts: false });
 });
 
-test("The vault shortcut binds one saved Lia by ID alone and cannot fall back or accept an override", async t => {
-  const id = "be8d2d76-5cc7-4a7c-a677-ee67af3edd4e";
-  const personaId = liaPersona(() => Buffer.from(id + "\n"));
-  assert.equal(personaId, id);
-  for (const value of ["", "../", "Lia", "071b0286-4cce-4808-bee2-e642f1062de3", id + " extra"]) {
-    assert.throws(() => liaPersona(() => value));
-    assert.throws(() => createLab({ ...fake, personaId: value }));
-  }
-  assert.throws(() => liaPersona(() => { throw new Error("missing"); }));
-  assert.throws(() => createLab({ ...fake, personaId: null }));
-  assert.throws(() => createLab({ ...fake, personaId, avatarId: project }));
+test("Lia is explicit at runtime, without the saved draft or client-controlled persona settings", async t => {
   let sent;
-  const { origin, post } = await launch(t, {
-    ...fake, personaId, request(_, options) { sent = JSON.parse(options.body); return fake.request(); },
-  });
-  assert.equal((await post({ ...real, personaId: project })).status, 400);
+  const config = { ...fake, request(_, options) { sent = JSON.parse(options.body); return fake.request(); } };
+  assert.throws(() => createLab({ ...config, personaId: project }));
+  const { origin, post } = await launch(t, config);
+  assert.equal((await post({ ...real, personaConfig: profile.examples[0] })).status, 413);
+  for (const override of [{ personaId: project }, { personaConfig: { languageCode: "en" } }, ...profile.not.enum]) {
+    assert.equal((await post({ ...real, ...override })).status, 400);
+  }
   assert.equal(sent, undefined);
-  assert.ok(!(await (await fetch(origin)).text()).includes(id));
-  const reply = await post(real);
-  assert.equal(reply.status, 200);
-  assert.ok(!(await reply.text()).includes(id));
-  assert.deepEqual(sent.personaConfig, { personaId: id });
+  assert.equal((await fetch(origin + "/persona.schema.json")).status, 404);
+  assert.equal((await post(real)).status, 200);
+  assert.deepEqual(sent.personaConfig, profile.examples[0]);
+  assert.equal(sent.personaConfig.type, "ephemeral");
+  assert.equal(sent.personaConfig.personaId, undefined);
+  assert.equal(sent.personaConfig.skipGreeting, false);
+  assert.equal(sent.personaConfig.uninterruptibleGreeting, true);
+  assert.equal(sent.personaConfig.voiceId, "b0dbe83a-9e24-5366-9963-3bde3979900d");
+  assert.equal(sent.personaConfig.directorNotes.presetStyle, "warm");
   assert.match(sent.clientLabel, /^lia-pt-br-[a-f0-9-]{36}$/);
-  assert.equal(sent.maxSessions, 1);
-  assert.equal(sent.expiresInSeconds, 120);
-  assert.deepEqual(sent.sessionOptions.dataRetention, { recording: false, transcripts: false });
   assert.equal((await post(real)).status, 409);
 });
 
@@ -286,7 +281,25 @@ const stub = `
     createClient: () => ({
       addListener(type, fn) { if (type === "session") window.fireSession = fn; },
       getActiveSessionId() { return "910aa076-0521-4800-ab93-97ccacbf1d41"; },
-      async stream() { return [new MediaStream()]; },
+      muteInputAudio() { window.muted = window.caseName !== "mute"; return {isMuted:window.muted}; },
+      unmuteInputAudio() {
+        window.unmuted = true;
+        if (window.caseName === "unmute") return {isMuted:true};
+        window.inputTrack.enabled = true;
+        return {isMuted:false};
+      },
+      async stream(stream) {
+        window.inputTrack = stream.getAudioTracks()[0];
+        window.startedMuted = window.muted && !window.inputTrack.enabled && window.inputTrack !== window.micTrack;
+        if (window.caseName === "leak") window.inputTrack.enabled = true;
+        const out = window.responseStream;
+        if (window.caseName !== "no-video") {
+          const canvas = document.createElement("canvas");
+          out.addTrack(canvas.captureStream(5).getVideoTracks()[0]);
+        }
+        if (window.greet) window.greet();
+        return [out];
+      },
       interruptPersona() { window.interrupted = true; },
       async stopStreaming() { window.stopped = true; }
     })
@@ -318,7 +331,8 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
   await page.click("#end");
   assert.ok(await page.isDisabled("#start"));
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
-  for (const scenario of ["ok", "auto", "denied", "playback", "late"]) {
+  await page.clock.install();
+  for (const scenario of ["ok", "auto", "denied", "playback", "late", "reject", "silent", "no-video", "mute", "leak", "unmute", "blocked", "no-confirm"]) {
     let requests = 0;
     const config = { ...fake, sdk: () => stub, request: () => { requests++; return fake.request(); } };
     const automatic = scenario === "auto";
@@ -337,14 +351,32 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
     }
     await page.evaluate(s => {
       window.elapsed = 0;
+      window.caseName = s;
       performance.now = () => 1000 + window.elapsed;
       navigator.mediaDevices.getUserMedia = async () => {
         if (s === "denied") throw new Error();
-        const stream = { getTracks: () => [{ stop() { window.released = true; } }] };
+        const ctx = window.audio = new AudioContext();
+        await ctx.resume();
+        const stream = ctx.createMediaStreamDestination().stream;
+        window.micTrack = stream.getAudioTracks()[0];
+        const output = ctx.createMediaStreamDestination();
+        window.responseStream = output.stream;
+        if (s !== "silent") window.greet = () => {
+          const sine = ctx.createOscillator();
+          sine.connect(output);
+          sine.start(ctx.currentTime + .05);
+          sine.stop(ctx.currentTime + .6);
+        };
         if (s === "late") return new Promise(resolve => { window.resume = () => resolve(stream); });
         return stream;
       };
-      HTMLMediaElement.prototype.play = async () => { if (s === "playback") throw new Error(); };
+      HTMLMediaElement.prototype.play = async () => {
+        if (s === "playback") throw new Error();
+        if (s === "blocked" && !window.retry) {
+          window.retry = true;
+          throw new DOMException("blocked","NotAllowedError");
+        }
+      };
     }, scenario);
     await page.check("#consent");
     await page.check("#mic");
@@ -352,7 +384,33 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
     assert.ok(await page.isDisabled("#start"));
     await page.check("#cost");
     await page.click("#start");
-    if (scenario === "ok") {
+    if (scenario === "blocked") {
+      await page.click("#resume-audio");
+      assert.ok(await page.evaluate(() => !window.micTrack.enabled && !window.unmuted));
+    }
+    if (["ok", "auto", "reject", "unmute", "blocked"].includes(scenario)) {
+      await page.waitForSelector("#confirm-language:enabled");
+      assert.equal(await page.evaluate(() => window.startedMuted && !window.micTrack.enabled && !window.unmuted), true);
+      assert.ok(await page.isDisabled("#interrupt"));
+      await page.click(scenario === "reject" ? "#reject-language" : "#confirm-language");
+      if (scenario === "reject" || scenario === "unmute") {
+        assert.ok(await page.isHidden("#rating"));
+        assert.equal(await page.innerText("#timings"), "");
+        if (scenario === "reject") assert.ok(await page.evaluate(() => !window.unmuted));
+      } else assert.ok(await page.evaluate(() => window.micTrack.enabled && window.unmuted));
+    }
+    if (scenario === "silent" || scenario === "no-confirm") {
+      if (scenario === "silent") {
+        await page.locator("#status").filter({hasText:"Ouça a apresentação"}).waitFor();
+        assert.ok(await page.isDisabled("#confirm-language"));
+      } else await page.waitForSelector("#confirm-language:enabled");
+      await page.clock.fastForward(21000);
+      await page.evaluate(() => document.querySelector("#confirm-language").click());
+      assert.ok(await page.evaluate(() => !window.unmuted && window.inputTrack.readyState === "ended"));
+      assert.ok(await page.isHidden("#rating"));
+      assert.equal(await page.innerText("#timings"), "");
+    }
+    if (scenario === "ok" || scenario === "blocked") {
       await page.click("#interrupt");
       assert.ok(await page.evaluate(() => window.interrupted));
       await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
@@ -362,7 +420,7 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
       assert.equal(await page.innerText("#session-ref"), "Sessão Anam · 910aa076");
       await page.evaluate(() => window.fireSession("aaaaaaaa-0000-4000-bbbb-000000000000"));
       assert.equal(await page.innerText("#session-ref"), "Sessão Anam · 910aa076");
-      assert.match(await page.innerText("#timings"), /indisponível/);
+      assert.match(await page.innerText("#timings"), /Aguardando/);
       assert.ok(await page.isHidden("#rating"));
       await page.evaluate(() => { window.elapsed = 60000; });
       await page.click("#end");
@@ -373,13 +431,17 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
       assert.ok(await page.isDisabled("#start"));
     }
     if (scenario === "late") {
+      await page.waitForFunction(() => !!window.resume);
       await page.click("#end");
       await page.evaluate(() => window.resume());
     }
-    await page.waitForSelector("text=Reinicie o servidor");
+    await page.waitForSelector("text=Para repetir, abra Conversar.command.");
     assert.equal(requests, ["denied", "late"].includes(scenario) ? 0 : 1);
     if (!requests) assert.equal(await page.innerText("#estimate"), "");
-    if (scenario !== "denied") assert.ok(await page.evaluate(() => window.released));
+    if (scenario !== "denied") {
+      assert.ok(await page.evaluate(() => window.micTrack.readyState === "ended"));
+      await page.evaluate(() => window.audio.close());
+    }
     if (requests) assert.ok(await page.evaluate(() => window.stopped));
   }
   {
@@ -394,7 +456,7 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
   // Two synthetic streams, no devices or speaker output. Exercise the real Web Audio meter.
   {
     const { origin } = await launch(t, {
-      ...fake, pin: "c".repeat(64), sdk: () => stub.replace("return [new MediaStream()]", "return [window.responseStream]"),
+      ...fake, pin: "c".repeat(64), sdk: () => stub,
     });
     await page.goto(origin + "/#" + "c".repeat(64));
     await page.evaluate(() => {
@@ -404,9 +466,15 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
         const microphone = ctx.createMediaStreamDestination();
         const remote = ctx.createMediaStreamDestination();
         window.responseStream = remote.stream;
+        window.greet = () => {
+          const sine = ctx.createOscillator();
+          sine.connect(remote);
+          sine.start(ctx.currentTime + .05);
+          sine.stop(ctx.currentTime + .45);
+        };
         window.sendSignals = () => {
           const start = ctx.currentTime + .1;
-          for (const [dest, offset] of [[remote, 0], [microphone, .8], [remote, 1.9]]) {
+          for (const [dest, offset] of [[microphone, .8], [remote, 1.9]]) {
             const sine = ctx.createOscillator();
             sine.connect(dest);
             sine.start(start + offset);
@@ -419,6 +487,7 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
     });
     for (const name of ["consent", "mic", "cost"]) await page.check("#" + name);
     await page.click("#start");
+    await page.click("#confirm-language");
     await page.waitForSelector("text=Microfone ligado.");
     await page.evaluate(() => window.sendSignals());
     await page.waitForFunction(() => document.querySelector("#timings").textContent.endsWith(" ms"));
@@ -436,7 +505,7 @@ test("Chromium • local script, voice consent, interrupt, cleanup, denial, fail
       const data = btoa(JSON.stringify({ type: "ephemeral", accountId: "simulation-only" }));
       const client = window.anam.createClient("fake." + data + ".invalid", { metrics: { disableClientMetrics: true } });
       return window.anam.AnamEvent.CONNECTION_CLOSED && window.anam.AnamEvent.CONNECTION_ESTABLISHED &&
-        ["stream", "stopStreaming", "interruptPersona", "addListener"].every(k => typeof client[k] === "function");
+        ["stream", "stopStreaming", "interruptPersona", "addListener", "muteInputAudio", "unmuteInputAudio"].every(k => typeof client[k] === "function");
     }));
   }
   assert.deepEqual(errors, []);

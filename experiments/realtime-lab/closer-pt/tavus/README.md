@@ -4,7 +4,9 @@ No Mac preparado, abra [Abrir.command](Abrir.command). A página exige confirma�
 
 Uma entrada válida por 30 minutos e uma tentativa de criação por processo. A sala é exclusiva para a Lia e o participante. O navegador testa o microfone antes da criação, sem usar a câmera. O servidor solicita dois minutos no máximo, 60 segundos de tolerância para sala vazia e dez após a saída. O limite local inclui a conexão. O tempo da interface pode divergir da cobrança. A fatura da conta prevalece sobre os [preços públicos](https://www.tavus.io/pricing).
 
-Após o aceite, confirme a entrada também na janela de vídeo se ela pedir. O navegador aguarda até 45 segundos desde o pedido de microfone. Em caso de falha, a tela indica a etapa e o código disponível. Evite compartilhar a URL. Se não houver entrada confirmada, confira o consumo da tentativa separadamente e descarte essa rodada da comparação de voz.
+Após o aceite, permita o microfone. O navegador tem até 30 segundos para obter o áudio local e carregar o cliente da Daily. Uma falha nessa etapa impede o pedido de criação da sala. O laboratório usa a mesma faixa de microfone ao entrar. A câmera permanece bloqueada.
+
+Depois, a sala tem até 45 segundos para conectar e começar a reproduzir o áudio e o vídeo. Se o navegador bloquear a reprodução, pressione **Ativar som e vídeo**. Espere a Lia se apresentar antes de falar. O relógio da chamada conta desde o pedido da sala e inclui a conexão. A duração exibida ao final começa quando há entrada e reprodução nas duas faixas. Se a entrada falhar, confira o consumo da tentativa separadamente e descarte essa rodada da comparação de voz.
 
 Selecione **Encerrar chamada** e aguarde a confirmação. Se faltar confirmação, verifique a conta antes de repetir. Em caso de recarga, expiração ou necessidade de outro teste, encerre o processo no Terminal com Control+C e abra o lançador novamente. Não compartilhe a URL nem abra o laboratório por túnel. A abertura direta sem o lançador não permite iniciar chamadas.
 

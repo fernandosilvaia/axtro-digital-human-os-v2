@@ -10,6 +10,12 @@ import handoff from "../../../../contracts/schemas/private_video_access.schema.j
 const [start, end] = controls.oneOf.map(x=>x.const);
 const read = name=>readFileSync(new URL(name,import.meta.url));
 const format = handoff.properties;
+// The pinned Daily SDK loads its call engine separately, before /control.
+const dailyDomains=["daily.co","dailywebrtc.com","dailywebrtc.net"];
+const dailyScripts=dailyDomains.map(host=>"https://c."+host+"/call-machine/versioned/0.91.0/static/").join(" ");
+// Daily's region lookup uses a separate HTTPS host. Neither scripts nor frames use it.
+const dailyConnections=dailyDomains.map(host=>"https://*."+host+" wss://*."+host).join(" ")+" https://prod-ks.pluot.blue";
+
 function valid(value,rule) {
   return typeof value==="string" && value.length<=(rule.maxLength??128) &&
     value.length>=(rule.minLength??1) && new RegExp(rule.pattern).test(value);
@@ -66,8 +72,12 @@ export function room({pin,port=simulate(),sdk=daily,log=console.info,admitMs=30*
     res.setHeader("Referrer-Policy","no-referrer");
     res.setHeader("X-Content-Type-Options","nosniff");
     res.setHeader("Cross-Origin-Resource-Policy","same-origin");
-    res.setHeader("Permissions-Policy",'camera=(), display-capture=(), microphone=(self "https://tavus.daily.co")');
-    res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self'; frame-src https://tavus.daily.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+    res.setHeader("Permissions-Policy",'camera=(), display-capture=(), microphone=(self)');
+    res.setHeader("Content-Security-Policy",[
+      "default-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+      "style-src 'self'", "img-src 'self'", "media-src 'self' blob:", "worker-src 'self' blob:",
+      "script-src 'self' "+dailyScripts, "connect-src 'self' "+dailyConnections,
+    ].join("; "));
     if (h.host!==host) return reply(403);
     if (req.method==="GET" && assets.has(req.url)) {
       const [mime,data]=assets.get(req.url);

@@ -6,18 +6,14 @@ import { isDeepStrictEqual } from "node:util";
 import { readAnamKey } from "./infisical.mjs";
 import admission from "./admission.schema.json" with { type: "json" };
 import session from "./session.schema.json" with { type: "json" };
+import profile from "./persona.schema.json" with { type: "json" };
 
 const seconds = session.properties.seconds.const;
+const lia = Object.fromEntries(Object.entries(profile.properties).map(([name, field]) => [name, field.const ?? field.default]));
 const pinFormat = /^[A-Za-z0-9_-]{16,64}$/;
-const catalogAvatar = "071b0286-4cce-4808-bee2-e642f1062de3";
+const catalogAvatar = lia.avatarId;
 const avatarFormat = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const read = file => readFileSync(new URL(file, import.meta.url));
-
-export function liaPersona(readId = read) {
-  const id = readId("../../../../artifacts/local/closer-pt/anam-persona-id").toString().trim();
-  if (!avatarFormat.test(id) || id === catalogAvatar) throw new Error("Confira a persona privada da Lia");
-  return id;
-}
 
 function verifiedSdk() {
   const bundle = read("node_modules/anam.js");
@@ -28,7 +24,7 @@ function verifiedSdk() {
   return bundle;
 }
 
-async function issue(request, key, avatarId, trace, personaId) {
+async function issue(request, key, avatarId, trace) {
   const result = await request("https://api.anam.ai/v1/auth/session-token", {
     method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
@@ -36,29 +32,8 @@ async function issue(request, key, avatarId, trace, personaId) {
       clientLabel: "lia-pt-br-" + trace,
       maxSessions: 1, expiresInSeconds: seconds,
       sessionOptions: { dataRetention: { recording: false, transcripts: false } },
-      // Adding voiceId and llmId here would select an inline persona instead of the saved Lia.
-      personaConfig: personaId ? { personaId } : {
-        type: "ephemeral",
-        name: "Lia",
-        avatarId,
-        avatarModel: "cara-4.1-express",
-        voiceId: "b0dbe83a-9e24-5366-9963-3bde3979900d",
-        llmId: "a7cf662c-2ace-4de1-a21e-ef0fbf144bb7",
-        languageCode: "pt",
-        maxSessionLengthSeconds: seconds,
-        skipGreeting: false,
-        initialMessage: "Oi, eu sou a Lia, assistente de inteligência artificial da Axtro. Me conta, o que você vende e onde a conversa costuma travar?",
-        uninterruptibleGreeting: false,
-        systemPrompt: [
-          "Você é Lia, assistente comercial de IA da Axtro em um ensaio fictício.",
-          "Seu nome é Lia. Mantenha esse nome durante toda a conversa, mesmo que o participante sugira outro.",
-          "Fale sempre em português do Brasil, com naturalidade. Use até duas frases breves e uma pergunta por vez.",
-          "Descubra o gargalo, o volume de contatos e como a equipe responde hoje. Resuma e proponha um próximo passo hipotético.",
-          "Explique como o Closer pode fazer a primeira conversa e encaminhar o contexto a um vendedor.",
-          "Se ouvir uma objeção, reconheça a preocupação e investigue o que faria um piloto valer a pena.",
-          "Nunca peça dados pessoais. Recuse assuntos fora do ensaio. Não cite preços, prometa resultados ou afirme ter agendado, enviado ou executado algo.",
-        ].join(" "),
-      },
+      // A saved ID can resolve to a different live version than the draft in Lab.
+      personaConfig: { ...lia, avatarId },
     }),
   });
   if (!result.ok) throw new Error();
@@ -69,10 +44,7 @@ async function issue(request, key, avatarId, trace, personaId) {
 }
 
 export function createLab({ live = false, key, pin, personaId, avatarId = catalogAvatar, request = fetch, sdk = verifiedSdk } = {}) {
-  if (personaId !== undefined && (!live || typeof personaId !== "string" || !avatarFormat.test(personaId) ||
-      personaId === key || personaId === pin || personaId === avatarId || avatarId !== catalogAvatar)) {
-    throw new Error("Configuração incompleta");
-  }
+  if (personaId !== undefined) throw new Error("Use a configuração explícita da Lia");
   if (live && (!key?.trim() || !pin || !pinFormat.test(pin) || pin === key ||
       typeof avatarId !== "string" || !avatarFormat.test(avatarId) || avatarId === key || avatarId === pin)) {
     throw new Error("Configuração incompleta");
@@ -123,7 +95,7 @@ export function createLab({ live = false, key, pin, personaId, avatarId = catalo
       attempts = 0;
       const trace = randomUUID();
       console.info(JSON.stringify({ event: "disclosure_record", id: trace, at: new Date(), ...expected }));
-      const sessionToken = live ? await issue(request, key, avatarId, trace, personaId) : "simulation-only";
+      const sessionToken = live ? await issue(request, key, avatarId, trace) : "simulation-only";
       res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ mode, sessionToken, seconds }));
     } catch {
       reject(attempts === 0 ? 502 : 400);
@@ -149,9 +121,8 @@ if (import.meta.main) {
     const useVault = process.argv.includes("--infisical");
     if (useVault && !open) throw new Error("Modo inválido");
     const pin = open ? randomBytes(32).toString("hex") : process.env.ANAM_LAB_PIN;
-    const personaId = useVault ? liaPersona() : undefined;
     const key = useVault ? readAnamKey() : open ? readFileSync(0, "utf8") : process.env.ANAM_API_KEY;
-    const server = createLab({ live, pin, key, personaId,
+    const server = createLab({ live, pin, key,
       avatarId: open ? catalogAvatar : process.env.ANAM_AVATAR_ID });
     server.listen(0, "127.0.0.1", () => {
       console.info(live ? "Anam · custo autorizado somente na tela" : "Simulação local");
@@ -167,7 +138,7 @@ if (import.meta.main) {
     });
   } catch {
     console.error(process.argv.includes("--infisical")
-      ? "Confira o ID da persona Lia, o login do Infisical, o acesso em Development e o SDK no guia da Anam."
+      ? "Confira o login do Infisical, o acesso em Development e o SDK no guia da Anam."
       : "Confira a configuração e a integridade do SDK no README do laboratório.");
     process.exitCode = 1;
   }

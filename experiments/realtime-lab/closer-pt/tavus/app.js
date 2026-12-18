@@ -1,7 +1,10 @@
+(()=>{
+"use strict";
 const $=id=>document.getElementById(id);
 const pin=location.hash.slice(1);
 history.replaceState(null,"","/");
 const allowed=/^[a-f0-9]{64}$/.test(pin);
+let mic, detachMedia;
 let state="initial", room, startedAt, clock, deadline, stopTiming, requested=false;
 const status=text=>{ $("status").textContent=text; };
 const current=()=>state==="starting";
@@ -31,7 +34,7 @@ function enable() {
   $("start").disabled=!allowed || state!=="ready" || !$("consent").checked || !$("cost").checked;
 }
 
-function observeLevels() {
+function observeLevels(presenter) {
   if (!window.liaTiming) {
     $("timings").textContent="Medição de resposta indisponível.";
     return;
@@ -59,8 +62,8 @@ function observeLevels() {
     });
     room.on("remote-participants-audio-level",({participantsAudioLevel})=>{
       if (!active || !participantsAudioLevel) return;
-      const levels=Object.values(participantsAudioLevel);
-      if (levels.every(Number.isFinite)) meter.remote(Math.max(0,...levels));
+      const level=participantsAudioLevel[presenter];
+      if (Number.isFinite(level)) meter.remote(level);
     });
     room.on("nonfatal-error",({type})=>{
       if (type==="local-audio-level-observer-error") unavailable();
@@ -77,6 +80,13 @@ async function stop(message) {
   clearInterval(clock);
   clearTimeout(deadline);
   stopTiming?.();
+  if (connected==null) {
+    $("rating").hidden=true;
+    $("timings").textContent="";
+  }
+  mic?.stop();
+  detachMedia?.();
+  $("resume-audio").hidden=true;
   const done=requested ? command("end").then(r=>r.status===204,()=>false) : Promise.resolve(true);
   try { await Promise.race([room?.destroy(),new Promise(resolve=>setTimeout(resolve,1500))]); } catch {}
   $("frame").replaceChildren();
@@ -98,6 +108,105 @@ function countdown() {
   },250);
 }
 
+// One presenter, one audio output. A late track or play() from a previous
+// source must never take over the current source, even if Daily reuses its id.
+function remoteMedia() {
+  let presenter, entered=false, disposed=false, observing=false, recovery;
+  const slots={};
+  const generations=new WeakMap();
+  const latest={audio:0,video:0};
+  const resume=$("resume-audio");
+  function remove(kind) {
+    const slot=slots[kind];
+    if (!slot) return;
+    delete slots[kind];
+    slot.track.removeEventListener("ended",slot.ended);
+    slot.element.pause();
+    slot.element.srcObject=null;
+    slot.element.remove();
+  }
+  function update() {
+    if (disposed) return;
+    resume.hidden=!Object.values(slots).some(slot=>slot.blocked);
+    if (!resume.hidden) status("Clique para liberar a reprodução da Lia.");
+    if (!entered) return;
+    // The greeting can begin before the first video frame.
+    if (!observing && slots.audio?.playing) {
+      observing=true;
+      observeLevels(presenter);
+    }
+    if (!slots.audio?.playing || !slots.video?.playing) {
+      if (resume.hidden) status("Aguardando áudio e vídeo da Lia…");
+      if (startedAt!=null) recovery??=setTimeout(()=>void stop("A transmissão da Lia foi interrompida."),8000);
+      return;
+    }
+    clearTimeout(recovery);
+    recovery=undefined;
+    if (startedAt==null) {
+      clearTimeout(deadline);
+      state="joined";
+      startedAt=performance.now();
+    }
+    status("Converse com a Lia. Você pode interromper e fazer outra pergunta.");
+  }
+  async function play(slot) {
+    const {element,track}=slot;
+    slot.blocked=false;
+    try {
+      await element.play();
+      if (disposed || slots[track.kind]!==slot) return;
+      slot.playing=true;
+    } catch(error) {
+      if (disposed || slots[track.kind]!==slot) return;
+      if (error.name!=="NotAllowedError") return void stop("O navegador não conseguiu reproduzir a Lia.");
+      slot.blocked=true;
+    }
+    update();
+  }
+  resume.onclick=()=>{
+    for (const slot of Object.values(slots)) if (slot.blocked) void play(slot);
+    update();
+  };
+  function stopped({track}) {
+    if (disposed || !track || slots[track.kind]?.track!==track) return;
+    remove(track.kind);
+    update();
+  }
+  room.on("track-started",({participant,track,type})=>{
+    if (disposed || participant?.local!==false || !track || track.readyState!=="live" ||
+        (type!=="audio" && type!=="video") || type!==track.kind) return;
+    const id=participant.session_id;
+    if (typeof id!=="string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(id)) return;
+    presenter??=id;
+    if (id!==presenter || slots[type]?.track===track) return;
+    // Daily can restart the same unmuted track unless it has been replaced.
+    if (!generations.has(track)) generations.set(track,++latest[type]);
+    if (generations.get(track)!==latest[type]) return;
+    remove(type);
+    const element=document.createElement(type);
+    element.muted=type==="video";
+    element.playsInline=true;
+    element.srcObject=new MediaStream([track]);
+    $("frame").append(element);
+    const slot=slots[type]={track,element,playing:false,blocked:false,ended:()=>stopped({track})};
+    track.addEventListener("ended",slot.ended,{once:true});
+    void play(slot);
+    update();
+  });
+  room.on("track-stopped",stopped);
+  room.on("participant-left",({participant})=>{
+    if (!disposed && presenter && participant?.session_id===presenter) void stop("A Lia saiu da sala.");
+  });
+  detachMedia=()=>{
+    disposed=true;
+    clearTimeout(recovery);
+    resume.onclick=null;
+    remove("audio");
+    remove("video");
+  };
+  return ()=>{ entered=true; update(); };
+}
+
 async function join() {
   enable();
   if ($("start").disabled) return;
@@ -105,12 +214,27 @@ async function join() {
   $("intro").hidden=true;
   $("stage").hidden=false;
   status("Autorize o microfone. A câmera fica desligada.");
-  deadline=setTimeout(()=>void stop("Tempo de conexão esgotado."),45000);
+  deadline=setTimeout(()=>void stop("Tempo esgotado ao preparar o áudio e vídeo. Nenhuma chamada solicitada."),30000);
   try {
-    // Test permission before consuming minutes. Daily acquires its own track on join.
     const input=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-    input.getTracks().forEach(t=>t.stop());
+    if (!current()) return input.getTracks().forEach(track=>track.stop());
+    [mic]=input.getAudioTracks();
+    if (!mic || mic.readyState!=="live") throw new Error();
+    mic.addEventListener("ended",()=>void stop("O microfone foi desconectado."),{once:true});
+    let stage="carregamento";
+    status("Verificando o cliente de vídeo antes de abrir a sala…");
+    room=window.Daily.createCallObject({
+      audioSource:mic,videoSource:false,startVideoOff:true,
+      dailyConfig:{avoidEval:true},
+    });
+    room.on("left-meeting",()=>void stop("Você saiu da sala."));
+    room.on("error",event=>void stop(connectionFailure(event?.error,stage)));
+    const entered=remoteMedia();
+    await room.load();
     if (!current()) return;
+    if (mic.readyState!=="live") return void stop("Microfone desconectado. Nenhuma chamada solicitada.");
+    clearTimeout(deadline);
+    deadline=setTimeout(()=>void stop("Tempo de conexão esgotado."),45000);
     status("Preparando a sala privada na Tavus…");
     requested=true;
     countdown();
@@ -128,34 +252,16 @@ async function join() {
         !/^https:\/\/tavus[.]daily[.]co\/[A-Za-z0-9_-]+$/.test(access.url) ||
         typeof access.meetingToken!=="string" || !/^[A-Za-z0-9_.-]{16,8192}$/.test(access.meetingToken) ||
         access.url.includes(access.meetingToken)) throw new Error();
-    let stage="carregamento";
-    status("Abrindo a sala da Tavus…");
-    room=window.Daily.createFrame($("frame"),{
-      showLeaveButton:true,showLocalVideo:false,iframeStyle:{width:"100%",height:"100%",border:"0"},
-    });
-    room.on("loaded",()=>{
-      if (!current() || stage!=="carregamento") return;
-      stage="sala carregada";
-      status("Sala carregada. Se aparecer a opção de entrar, confirme na janela de vídeo.");
-    });
-    room.on("joining-meeting",()=>{
-      if (!current()) return;
-      stage="entrada";
-      status("Conectando seu áudio à sala da Tavus…");
-    });
-    room.on("left-meeting",()=>void stop("Você saiu da sala."));
-    room.on("error",event=>void stop(connectionFailure(event?.error,stage)));
-    await room.join({url:access.url, token:access.meetingToken,userName:"Participante",startVideoOff:true,videoSource:false,startAudioOff:false});
+    stage="entrada";
+    status("Conectando seu áudio à sala da Tavus…");
+    await room.join({url:access.url,token:access.meetingToken,userName:"Participante",startAudioOff:false});
     if (!current()) return;
-    clearTimeout(deadline);
-    state="joined";
-    stage="conversa";
-    startedAt=performance.now();
-    status("Converse com a Lia. Você pode interromper e fazer outra pergunta.");
-    observeLevels();
+    stage="transmissão";
+    entered();
   } catch {
-    if (requested) return void stop("Não foi possível entrar na sala.");
     if (!current()) return;
+    if (requested) return void stop("Não foi possível entrar na sala.");
+    if (mic) return void stop("Falha ao carregar o cliente de vídeo. Nenhuma chamada solicitada.");
     clearTimeout(deadline);
     state="ready";
     $("stage").hidden=true;
@@ -177,7 +283,7 @@ if (allowed) {
   const sdk=document.createElement("script");
   sdk.src="/daily.js";
   sdk.onload=()=>{
-    if (typeof window.Daily?.createFrame!=="function") return status("SDK de vídeo indisponível.");
+    if (typeof window.Daily?.createCallObject!=="function") return status("SDK de vídeo indisponível.");
     state="ready";
     $("cost").disabled=$("consent").disabled=false;
     enable();
@@ -185,3 +291,5 @@ if (allowed) {
   sdk.onerror=()=>status("Não foi possível carregar o SDK de vídeo.");
   document.head.append(sdk);
 } else status("Abra a sala pelo atalho da Tavus no Mac. O acesso é privado.");
+
+})();

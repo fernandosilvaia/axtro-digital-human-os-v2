@@ -4,7 +4,7 @@ Abra [Abrir.command](Abrir.command) no Finder e escolha uma sala. Use fones. Enc
 
 1. [Mac com Kokoro](live/Abrir-Kokoro.command). A sala local pede seu aceite. Selecione **Entrar na sala** e **Ligar microfone**. Pode falar ou digitar. A voz é gerada pelo Kokoro, com Whisper, Qwen3 e Ampixa. Nenhuma resposta pré-gravada. Máximo de cinco minutos. [Guia local](live/README.md).
 2. [Tavus com Phoenix 4.5](tavus/Abrir.command). Marque os dois aceites e selecione **Conversar com a Lia**. Permita o microfone. O perfil de teste usa rosto de catálogo e não tem acesso ao CRM. Uma chamada de até dois minutos por abertura. [Guia Tavus](tavus/README.md).
-3. [Anam com Cara 4.1 Express](anam/Conversar.command). O atalho consulta o Infisical no Mac. Autorize o uso da voz e o consumo do plano na página. **Iniciar** abre uma única sessão de até dois minutos. O atalho usa rosto de catálogo. [Guia Anam](anam/README.md).
+3. [Anam com Cara 4.1 Express](anam/Conversar.command). O atalho consulta o Infisical no Mac. Autorize o uso da voz e o consumo do plano na página. **Iniciar** abre uma única sessão de até dois minutos. O atalho usa rosto de catálogo e a configuração explícita da Lia. Ouça a apresentação e clique em **Sim, ligar meu microfone** apenas se ela se identificar em português. Se o nome ou idioma divergirem, selecione **Não, encerrar**. [Guia Anam](anam/README.md).
 
 Na Tavus e na Anam, a autorização e a disponibilidade de minutos dependem da conta. A permissão do microfone é separada do aceite do laboratório. Clique em **Encerrar** e use Control+C no Terminal correspondente para desligar cada serviço.
 

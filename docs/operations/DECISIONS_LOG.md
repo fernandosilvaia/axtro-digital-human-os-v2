@@ -320,3 +320,7 @@
 ## D-V2-242. Entrada e medição da conversa privada
 
 17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md). Na Tavus, permitir 60 segundos de sala vazia para o navegador cancelar a entrada antes disso em 45 segundos. Manter a chamada limitada a 120 segundos e a saída a dez segundos. Uma tentativa sem participante pode consumir franquia mesmo se a entrada falhar. Exibir somente etapas e códigos conhecidos do SDK. Descartar eventos tardios e tentativas sem diálogo no cálculo da latência de voz. No painel Anam, usar o ID da persona copiado da sessão e verificar a fala com o participante, pois o título pode divergir. Reversão local pelos ajustes do laboratório.
+
+## D-V2-243. Abertura em português e reprodução de mídia
+
+17/12/2026. IMP-03, [ADR 064](../adr/ADR-064-closer-pt-lab.md). Substitui o uso exclusivo do ID descrito em D-V2-241. O participante encontrou uma apresentação divergente apesar da conferência do ID. Fixar a voz brasileira, o modelo, o rosto e a fala de abertura para a sessão da Anam. A voz do participante só entra após a confirmação. Em falha, liberar a mídia e descartar a amostra. Na Tavus, substituir a interface incorporada pelo cliente de mídia da Daily. Carregar o cliente antes do pedido de sala, limitar a uma fonte remota e exigir reprodução antes de indicar conexão. A reversão é local. Nenhuma versão foi publicada no provedor ou no Portal.

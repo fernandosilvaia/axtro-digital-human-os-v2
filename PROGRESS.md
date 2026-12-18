@@ -1,5 +1,17 @@
 # Progresso de implementação
 
+## IMP-03 · Fala em português e reprodução da sala privada, 17/12/2026
+
+Início. Nove validadores passaram. O participante relatou fala em outro idioma na sessão identificada pelo painel da Anam. Excluir a amostra da avaliação PT-BR. Fixar a configuração de execução e verificar a abertura da Lia antes de transmitir a voz. Na Tavus, validar o carregamento do cliente antes de solicitar uma conversa e a chegada de mídia antes de indicar sucesso. Manter uma única tentativa, duas autorizações de mídia independentes e custo limitado. Sem publicar rascunho, gravações, ferramentas ou mudança de produção.
+
+Limites de escrita em experiments/realtime-lab/closer-pt/{README.md,anam/{persona.schema.json,server.mjs,app.js,index.html,style.css,lab.test.mjs,README.md},tavus/{app.js,index.html,style.css,server.mjs,lab.test.mjs,README.md,protocol.md}}, docs/adr/ADR-064-closer-pt-lab.md, docs/operations/DECISIONS_LOG.md e PROGRESS.md. Encerrar após os testes, reabertura privada e separação das evidências de laboratório e da escuta humana.
+
+Resultado. Confirmado que o perfil da Anam estava em rascunho. A API aceitou a configuração explícita com rosto Liv, voz brasileira Roberta, expressão acolhedora e apresentação em português. A autorização emitida para verificação foi descartada sem iniciar mídia. Somente após detectar áudio remoto e receber confirmação na tela a aplicação conecta o microfone à faixa de envio. O perfil da conta continua sem publicação. O ensaio anterior foi excluído da avaliação de português. Ver D-V2-243.
+
+Tavus. Removida a interface incorporada. O cliente da Daily reproduziu uma falha de carregamento com a política de scripts. Com a opção avoidEval, o módulo real carregou sem liberar avaliação dinâmica. O diagnóstico WebSocket sem sala consultou um endereço de staging que respondeu 404. O fluxo de entrada com uma sala fictícia tentou o host de produção da Daily. O teste interceptou essa requisição antes de sair do navegador. O erro da primeira chamada não tem causa comprovada.
+
+Verificação local. Passaram 28 testes do laboratório, verificação de voz do Kokoro, lint, tipos, build, 2.578 testes Node, 117 Python com três opcionais ignorados e nove validadores. Chrome confirmou as duas telas privadas com os aceites desmarcados. Sem consumo de conversa disparado pelo agente. A reprodução humana em português, a comparação de naturalidade e a cobrança dependem das novas chamadas do participante.
+
 ## IMP-03 · Conferência da sessão e entrada na Tavus, 17/12/2026
 
 Início. Passaram nove validadores. A sessão da Anam mostrou um nome diferente do perfil identificado pelo ID. A primeira tentativa da Tavus encerrou antes de confirmar entrada. Alinhar a tolerância de sala vazia com o limite local, identificar falhas por códigos públicos e testar atraso e cancelamento. Sem ler falas, repetir chamadas automaticamente ou ampliar permissões. Escrita limitada a experiments/realtime-lab/closer-pt/tavus/{app.js,provider.mjs,lab.test.mjs,README.md}, docs/operations/DECISIONS_LOG.md e PROGRESS.md. Encerrar após reabrir o acesso privado e separar evidências confirmadas das etapas que exigem o participante.

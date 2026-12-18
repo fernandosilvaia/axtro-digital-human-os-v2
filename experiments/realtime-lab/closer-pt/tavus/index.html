@@ -12,18 +12,19 @@
 <body>
   <header><img src="/icon.svg" width="44" height="44" alt=""><strong>Axtro Closer</strong><span>Tavus · Phoenix 4.5</span></header>
   <main>
-    <div class="label">Lia · Assistente de IA &nbsp; / &nbsp; Português</div>
+    <div class="label">Lia · Assistente de IA &nbsp; / &nbsp; Português do Brasil</div>
     <section id="intro">
-      <h1>Traga uma objeção.<br><em>A Lia responde ao vivo.</em></h1>
-      <p>A Lia usa um rosto e uma voz do catálogo. Use fones e um cenário fictício. A câmera fica bloqueada.</p>
-      <blockquote>“Vendo energia solar em Recife e meu cliente achou caro. Como você responderia?”</blockquote>
-      <p>Use fones e espere a saudação da Lia antes de perguntar. O navegador estima as pausas pelo volume das duas vozes, sem gravar o áudio.</p>
+      <h1>Faça o papel do cliente.<br><em>Deixe a Lia vender.</em></h1>
+      <p>Você tem dois minutos. Use fones, espere a apresentação e experimente dizer algo assim.</p>
+      <blockquote>“Gostei da proposta de energia solar, mas recebi outra por bem menos. Por que eu fecharia com vocês?”</blockquote>
+      <p>A Lia usa imagem e voz de catálogo. Sua câmera fica desligada. O navegador estima as pausas sem gravar áudio. Use dados fictícios.</p>
       <label><input id="consent" type="checkbox" autocomplete="off" disabled>Entendi que a Lia é uma IA e autorizo o uso da minha voz pela Tavus e pela Daily nesta conversa. A Tavus pode reter a transcrição e dados da sessão conforme a conta.</label>
-      <label><input id="cost" type="checkbox" autocomplete="off" disabled>Autorizo uma chamada de até 2 minutos, com consumo de franquia ou cobrança conforme o plano. No Builder, 2 minutos extras custariam US$ 0,70.</label>
+      <label><input id="cost" type="checkbox" autocomplete="off" disabled>Autorizo até 2 minutos do meu plano. A conexão pode consumir franquia ou gerar cobrança mesmo se a entrada falhar.</label>
       <button id="start" type="button" disabled>Conversar com a Lia</button>
     </section>
     <section id="stage" hidden>
       <div id="frame"></div>
+      <button hidden type="button" id="resume-audio">Ativar som e vídeo</button>
       <div class="toolbar">
         <time id="clock">02:00</time>
         <button type="button" id="end">Encerrar chamada</button>
@@ -44,9 +45,9 @@
       </label>
     </div>
     <section id="summary" hidden>
-      <h2>Seu ensaio</h2>
+      <h2>Resumo da sessão</h2>
       <p id="elapsed"></p>
-      <p>Para descobrir o valor real, confira o consumo da chamada na conta Tavus. A duração no navegador pode ser diferente da duração faturada. Um minuto de franquia disponível pode não gerar cobrança extra.</p>
+      <p>Confira os minutos cobrados no painel da Tavus. Para tentar de novo, encerre o lançador no Terminal e abra o atalho da Tavus.</p>
       <details>
         <summary>Calcular o custo com a fatura</summary>
         <p>Use apenas o consumo desta chamada. Para uma média mensal, informe o total pago e o tempo do mês inteiro.</p>

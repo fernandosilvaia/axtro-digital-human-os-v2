@@ -6,47 +6,53 @@
 <link rel="stylesheet" href="/style.css">
 <script src="/timing.js"></script>
 <script type="module" src="/app.js"></script>
+<header><b>Axtro Closer</b><small id="mode"></small></header>
 <main>
-  <header>Axtro <b>Closer</b> · Laboratório PT-BR</header>
-  <section>
+  <div class="label">Lia · Assistente de IA &nbsp; / &nbsp; Português do Brasil</div>
+  <section id="intro">
+    <h1>Faça o papel do cliente.<br><em>Deixe a Lia vender.</em></h1>
+    <p id="instructions">Use fones e um cenário fictício. Sua câmera fica desligada. Ouça a apresentação em português e depois experimente dizer algo assim.</p>
+    <blockquote>“Gostei da proposta de energia solar, mas recebi outra por bem menos. Por que eu fecharia com vocês?”</blockquote>
+    <fieldset>
+      <label><input type="checkbox" autocomplete="off" id="consent"> Entendi que a Lia é uma IA e aceito participar do teste. Nenhuma reunião será marcada.</label>
+      <div id="paid" hidden>
+        <label><input type="checkbox" id="mic" autocomplete="off"> Autorizo enviar minha voz à Anam após confirmar a apresentação. A sessão solicita gravação e armazenamento de transcrições desativados.</label>
+        <label><input type="checkbox" id="cost" autocomplete="off"> Autorizo até dois minutos do plano Anam. O tempo conta desde a conexão, inclusive durante a apresentação.</label>
+        <label>Código local do ensaio <input id="pin" type="password" autocomplete="off" maxlength="64"></label>
+      </div>
+    </fieldset>
+    <button id="start" disabled>Iniciar</button>
+  </section>
+  <section id="call" hidden>
     <div id="preview">
       <video playsinline hidden></video>
       <strong>Lia · IA</strong>
-      <p id="line" aria-live="polite">Aguardando autorização</p>
+      <p id="line" aria-live="polite">Preparando a sala</p>
     </div>
-    <div>
-      <small id="mode"></small>
-      <h1>Teste uma objeção em até dois minutos.</h1>
-      <p>Experimente dizer “Vendo energia solar em Recife e meu cliente achou caro. Como você responderia?”</p>
-      <p>A Lia é uma assistente de inteligência artificial. Use dados fictícios. Nenhuma reunião será marcada.</p>
-      <fieldset>
-        <label><input type="checkbox" id="consent"> Entendi que falo com IA e aceito participar do teste.</label>
-        <div id="paid" hidden>
-          <p>Use fones e espere a saudação da Lia antes de perguntar. O navegador estima as pausas pela atividade sonora, sem gravar. O silêncio consome minutos do plano.</p>
-          <label><input type="checkbox" id="mic"> Autorizo enviar minha voz à Anam para gerar a conversa. A gravação e a transcrição armazenada serão desativadas na solicitação.</label>
-          <label><input type="checkbox" id="cost"> Autorizo o custo de uma sessão de até 120 segundos conforme o contrato da conta Anam.</label>
-          <label>Código local do ensaio <input id="pin" type="password" autocomplete="off" maxlength="64"></label>
-        </div>
-      </fieldset>
-      <div class="actions">
-        <button id="start" disabled>Iniciar</button>
-        <button id="interrupt" disabled>Interromper fala</button>
-        <button id="end" disabled>Encerrar</button>
-        <button id="objection" hidden>Já tenho um vendedor</button>
-      </div>
-      <p role="status" id="status">Leia e autorize para começar.</p>
-      <p id="estimate" aria-live="polite"></p>
-      <p id="timings"></p>
-      <small id="session-ref" hidden></small>
-      <div id="rating" hidden><label for="naturalness">Naturalidade da Lia</label>
-        <select id="naturalness" autocomplete="off">
-          <option value="">Avalie se quiser</option>
-          <option value="1">1 · Muito artificial</option><option value="2">2</option>
-          <option value="3">3</option><option value="4">4</option>
-          <option value="5">5 · Muito natural</option>
-        </select>
-      </div>
+    <div id="check" hidden>
+      <p>Ela se apresentou como Lia em português?</p>
+      <button id="confirm-language" disabled>Sim, ligar meu microfone</button>
+      <button id="reject-language">Não, encerrar</button>
+    </div>
+    <div class="actions">
+      <button id="resume-audio" hidden>Ativar som e vídeo</button>
+      <button id="objection" hidden>Já tenho um vendedor</button>
+      <button id="interrupt" disabled>Interromper fala</button>
+      <button id="end" disabled>Encerrar</button>
     </div>
   </section>
+  <p role="status" id="status">Leia e autorize para começar.</p>
+  <p id="timings"></p>
+  <small id="session-ref" hidden></small>
+  <div id="rating" hidden><label for="naturalness">Naturalidade da Lia
+    <select id="naturalness" autocomplete="off">
+      <option value="">Avalie se quiser</option>
+      <option value="1">1 · Muito artificial</option><option value="2">2</option>
+      <option value="3">3</option><option value="4">4</option>
+      <option value="5">5 · Muito natural</option>
+    </select>
+  </label></div>
+  <p id="estimate"></p>
+  <footer>Ensaio privado · Sem CRM ou agenda · Apenas dados fictícios</footer>
 </main>
 </html>
