@@ -9,7 +9,7 @@ import {
   createDeterministicFakeCheckoutPort,
 } from "@/lib/billing/checkout-preflight";
 import { createDurableCheckout } from "@/lib/billing/checkout-intents";
-import { BILLING_TERMINAL_STATUSES, hasNonTerminalSubscription, isPlanId, PLAN_CATALOG } from "@/lib/billing/plans";
+import { BILLING_TERMINAL_STATUSES, hasNonTerminalSubscription, isPlanId, PLAN_CATALOG, selfServeCheckoutOpen } from "@/lib/billing/plans";
 import { fetchTenantOverview } from "@/lib/portal-data";
 import { portalPublicOrigin } from "@/lib/public-origin";
 import { isRateLimited } from "@/lib/rate-limit";
@@ -55,6 +55,12 @@ export async function startCheckout(formData: FormData): Promise<void> {
     // Mesmo controle de papel que toda RPC administrativa do projeto já
     // aplica (ex.: portal_invite_member), achado da revisão adversarial 2026-08-03.
     redirect("/configuracoes?billing_error=apenas_admin");
+  }
+  if (!selfServeCheckoutOpen()) {
+    // D-V2-252: os planos são contratados por proposta. A ação é POST-ável
+    // direto, então a trava fica aqui, antes de qualquer leitura de cobrança
+    // ou chamada paga, e não só no botão escondido da tela.
+    redirect("/configuracoes?billing_error=contratacao_assistida");
   }
 
   // Direct Server Action calls bypass the submit-once UI. The database is

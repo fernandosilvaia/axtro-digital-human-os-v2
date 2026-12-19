@@ -341,9 +341,9 @@ export default async function LandingPage() {
               </>
             ) : (
               <>
-                <p>Prefere configurar sua agente por conta própria? O portal oferece assinaturas em dólar, separadas do piloto Brasil. O vídeo depende de ativação.</p>
+                <p>Prefere conhecer a plataforma por conta própria? Criar a conta é gratuito. Os planos são contratados por proposta, com a equipe, e o vídeo depende de ativação.</p>
                 <a className="btn btn-light btn-large" href="/signup">Criar minha conta <ArrowIcon /></a>
-                <span className="closing-note">Sem cartão para explorar a plataforma. Você escolhe o plano depois.</span>
+                <span className="closing-note">Sem cartão para explorar a plataforma. O site não faz cobrança automática.</span>
               </>
             )}
           </div>

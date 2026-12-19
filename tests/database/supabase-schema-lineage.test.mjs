@@ -9,15 +9,15 @@ async function sha256(filename) {
   return createHash("sha256").update(await readFile(new URL(filename, migrationDirectory))).digest("hex");
 }
 
-test("Supabase lineage is contiguous through v90 and immutable historical blobs keep their checksums", async () => {
+test("Supabase lineage is contiguous through v91 and immutable historical blobs keep their checksums", async () => {
   const migrations = (await readdir(migrationDirectory))
     .filter((name) => /^\d{4}_.+\.sql$/.test(name))
     .sort();
 
-  assert.equal(migrations.length, 90);
+  assert.equal(migrations.length, 91);
   assert.deepEqual(
     migrations.map((name) => Number(name.slice(0, 4))),
-    Array.from({ length: 90 }, (_, index) => index + 1),
+    Array.from({ length: 91 }, (_, index) => index + 1),
   );
   assert.equal(migrations[48], "0049_portal_text_preview_admission.sql");
   assert.equal(migrations[49], "0050_meeting_terminal_notification_claim.sql");
@@ -63,6 +63,7 @@ test("Supabase lineage is contiguous through v90 and immutable historical blobs 
   assert.equal(migrations[87], "0088_mary_native_video.sql");
   assert.equal(migrations[88], "0089_lia_hero.sql");
   assert.equal(migrations[89], "0090_closer_specialist_slots.sql");
+  assert.equal(migrations[90], "0091_lia_hero_rolling_window.sql");
 });
 
 test("v60 resolves a proposal's slotIndex to slot_id through a read-only, service_role-only, anti-oracle lookup", async () => {

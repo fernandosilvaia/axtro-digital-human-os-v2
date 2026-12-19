@@ -19,6 +19,7 @@ class RedirectSignal extends Error {
 
 const VALID_ENV = Object.freeze({
   PORTAL_FAKE_PROVIDERS: "0",
+  BILLING_SELF_SERVE_CHECKOUT: "open",
   STRIPE_SECRET_KEY: "sk_test_runtime",
   STRIPE_STARTER_BASE_PRICE_ID: "price_starter_base",
   STRIPE_STARTER_OVERAGE_PRICE_ID: "price_starter_overage",
@@ -113,6 +114,7 @@ function loadBillingActions(options = {}) {
       },
     }],
     ["@/lib/billing/plans", {
+      selfServeCheckoutOpen: () => (process.env.BILLING_SELF_SERVE_CHECKOUT ?? "").trim() === "open",
       BILLING_TERMINAL_STATUSES: new Set(["canceled", "incomplete_expired"]),
       hasNonTerminalSubscription(status) {
         return typeof status === "string" && !new Set(["canceled", "incomplete_expired"]).has(status);
@@ -254,6 +256,35 @@ for (const actionName of ["startCheckout", "openBillingPortal"]) {
     }, { STRIPE_SECRET_KEY: "" });
   });
 }
+
+for (const value of [undefined, "", "closed", "OPEN", "1", "true"]) {
+  test(`direct checkout stays closed unless explicitly opened (${JSON.stringify(value)})`, async () => {
+    await withBillingEnvironment(async () => {
+      if (value === undefined) delete process.env.BILLING_SELF_SERVE_CHECKOUT;
+      const { actions, calls } = loadBillingActions();
+      await assert.rejects(
+        () => actions.startCheckout(checkoutForm()),
+        assertRedirect("/configuracoes?billing_error=contratacao_assistida"),
+      );
+      // Nenhuma leitura de cobrança, limitador, provedor ou efeito durável antes da trava.
+      assert.deepEqual(calls.rpc, []);
+      assert.deepEqual(calls.limiter, []);
+      assert.equal(calls.serviceRole, 0);
+      assert.equal(calls.provider, 0);
+      assert.equal(calls.coordinator.length, 0);
+    }, value === undefined ? {} : { BILLING_SELF_SERVE_CHECKOUT: value });
+  });
+}
+
+test("a closed checkout still lets an existing subscriber open the billing portal", async () => {
+  await withBillingEnvironment(async () => {
+    const { actions } = loadBillingActions({
+      billingStatus: { plan_id: "starter", status: "active", stripe_customer_id: "cus_existing" },
+    });
+    await assert.rejects(() => actions.openBillingPortal(), (error) =>
+      error instanceof RedirectSignal && !error.location.includes("contratacao_assistida"));
+  }, { BILLING_SELF_SERVE_CHECKOUT: "" });
+});
 
 test("active subscription cannot create a second Checkout", async () => {
   await withBillingEnvironment(async () => {

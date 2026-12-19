@@ -118,6 +118,10 @@ test("proxy picks the home language by country and keeps localized public pages 
     visit("/es", { country: "US" }),
     visit("/en/pricing", { country: "BR" }),
     visit("/es/precios"),
+    visit("/en/terms", { country: "BR" }),
+    visit("/en/privacy"),
+    visit("/es/terminos"),
+    visit("/es/privacidad", { country: "US" }),
     visit("/en/opengraph-image"),
     visit("/demo", { country: "US" }),
   ]) {
@@ -136,8 +140,10 @@ test("proxy picks the home language by country and keeps localized public pages 
   assert.equal(same.cookies.all[0].value, "en");
   assert.deepEqual(calls, []);
 
-  for (const pathname of ["/en/dashboard", "/es/login", "/en/pricing/extra", "/english", "/es%2Fprecios"]) {
+  const guarded = ["/en/dashboard", "/es/login", "/en/pricing/extra", "/english", "/es%2Fprecios",
+    "/en/terms/extra", "/es/privacy", "/en/privacidad", "/en%2Fprivacy"];
+  for (const pathname of guarded) {
     assert.equal((await proxy(visit(pathname, { country: "US" }))).boundary, "authenticated", pathname);
   }
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, guarded.length);
 });

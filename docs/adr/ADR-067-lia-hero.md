@@ -55,3 +55,12 @@ A consulta GET /api/agenda devolve somente horários disponíveis, sem autentica
 A tabela de 0090 guarda somente dia, hora, identificador aleatório e instantes de controle. A chave composta serializa a disputa. Um bloqueio sem confirmação vence em três minutos. Após o aceite do e-mail comercial pelo Resend, confirmar com o mesmo identificador. A tela de sucesso e o arquivo .ics só aparecem após ambos os recibos. Em resultado ambíguo após notificação, orientar conferência com a equipe. Nenhuma ação é executada a partir de uma fala da agente. O arquivo não contém nome, e-mail nem telefone. O especialista recebe o contato e o horário pela caixa comercial. Não há disparo a destinatário arbitrário.
 
 Teste isolado de concorrência e permissões com CLOSER_TEST_POSTGRES=1 node --test tests/portal/closer-schedule.test.mjs e a imagem local postgres:17. Não acessar a agenda de produção para criar dados de demonstração.
+
+## Revisão de 19/12/2026, alocação renovável
+
+D-V2-253. Substitui o teto vitalício de 20 tentativas. A reserva aceita no máximo 20 conversas em qualquer janela móvel de 31 dias, com o mesmo intervalo de 260 segundos entre conversas e a mesma tentativa única por requestId. A janela de 31 dias cobre o ciclo de cobrança mais longo da conta de vídeo: em qualquer ciclo cabem no máximo 20 conversas de até dois minutos, 40 minutos de mídia, abaixo dos 50 minutos da conta compartilhada, seja qual for o dia em que o ciclo vira. Uma renovação por mês civil permitiria até 40 conversas dentro de um mesmo ciclo do fornecedor, por isso não foi adotada.
+
+Migration 0091_lia_hero_rolling_window, aplicada em produção em 19/12/2026, recibo 20261219063729. Assinatura da função, dono, concessão exclusiva a service_role e RLS não mudaram, então o Portal não precisou de versão nova. Nenhum recibo de aceite foi apagado ou reescrito: slot virou número de ordem sem limite superior e a chave primária nele continua serializando reservas concorrentes. Na aplicação havia 1 recibo, de 18/12/2026.
+
+Segue valendo: não apagar o contador para liberar vagas. Capacidade acima de 20 conversas por janela exige plano pago na conta de vídeo e revisão desta trava na mesma mudança.
+

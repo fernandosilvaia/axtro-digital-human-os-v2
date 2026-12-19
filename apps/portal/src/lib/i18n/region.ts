@@ -11,6 +11,8 @@ export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 180;
 
 export const HOME_PATH: Readonly<Record<Locale, string>> = { pt: "/", en: "/en", es: "/es" };
 export const PRICING_PATH: Readonly<Record<Locale, string>> = { pt: "/precos", en: "/en/pricing", es: "/es/precios" };
+export const TERMS_PATH: Readonly<Record<Locale, string>> = { pt: "/termos", en: "/en/terms", es: "/es/terminos" };
+export const PRIVACY_PATH: Readonly<Record<Locale, string>> = { pt: "/privacidade", en: "/en/privacy", es: "/es/privacidad" };
 export const HTML_LANG: Readonly<Record<Locale, string>> = { pt: "pt-BR", en: "en", es: "es-419" };
 export const HREFLANG: Readonly<Record<Locale, string>> = { pt: "pt-BR", en: "en", es: "es" };
 export const OG_LOCALE: Readonly<Record<Locale, string>> = { pt: "pt_BR", en: "en_US", es: "es_LA" };
@@ -57,7 +59,7 @@ export function marketFor(locale: Locale, country: string | undefined): Market {
 // padrão do idioma. Assim cada URL indexa um idioma e uma moeda estáveis.
 // A lista nomeia só o programa que busca a página. O navegador embutido de um
 // aplicativo (LinkedIn, Telegram, Instagram) é uma pessoa, e segue o país dela.
-const CRAWLER = /bot\b|crawl|spider|slurp|chatgpt-user|claude-user|claude-web|anthropic-ai|perplexity-user|cohere-ai|googleother|google-inspectiontool|mediapartners|meta-external|facebookexternalhit|^whatsapp\/|embedly|iframely|bingpreview|link preview|web preview|skypeuripreview|ia_archiver|lighthouse|pagespeed|headless|uptime|pingdom|statuscake|site24x7|gtmetrix|curl\/|wget\/|python-requests|axios\/|node-fetch|go-http-client/i;
+const CRAWLER = /bot\b|crawl|spider|slurp|chatgpt-user|claude-user|claude-web|anthropic-ai|perplexity-user|cohere-ai|googleother|google-inspectiontool|google-site-verification|mediapartners|meta-external|facebookexternalhit|^whatsapp\/|embedly|iframely|bingpreview|link preview|web preview|skypeuripreview|ia_archiver|lighthouse|pagespeed|headless|uptime|pingdom|statuscake|site24x7|gtmetrix|curl\/|wget\/|python-requests|axios\/|node-fetch|go-http-client/i;
 export function isCrawler(userAgent: string | null | undefined): boolean {
   // Aparelhos da marca Cubot trazem "bot" no nome sem ser robô.
   return !userAgent || CRAWLER.test(userAgent.replace(/cubot/gi, ""));
@@ -118,6 +120,7 @@ export function pageLocale(pathname: string): Locale | undefined {
 /** Rotas públicas em inglês e espanhol. Nunca passam pela sessão do portal. */
 export function isLocalizedPublicPath(pathname: string): boolean {
   return pathname === "/en" || pathname === "/es" || pathname === "/en/pricing" || pathname === "/es/precios"
+    || pathname === "/en/terms" || pathname === "/es/terminos" || pathname === "/en/privacy" || pathname === "/es/privacidad"
     || pathname === "/en/opengraph-image" || pathname === "/es/opengraph-image";
 }
 

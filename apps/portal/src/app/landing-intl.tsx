@@ -10,7 +10,7 @@ import { ScrollToHash } from "@/components/scroll-to-hash";
 import { isPublicDemoEnabled } from "@/lib/public-demo/server-session";
 import { absoluteUrl, createPageMetadata, SITE_NAME } from "@/lib/site";
 import { visitorMarket } from "@/lib/i18n/geo";
-import { fill, formatMoney, HOME_PATH, HTML_LANG, PRICING_PATH, type Locale, type Market } from "@/lib/i18n/region";
+import { fill, formatMoney, HOME_PATH, HTML_LANG, PRICING_PATH, PRIVACY_PATH, TERMS_PATH, type Locale, type Market } from "@/lib/i18n/region";
 import { CATALOG, DEDICATED } from "@/lib/lia/offer";
 import { offerSchema, ORGANIZATION_REACH, pricingSchema, videoSchema, type PlanNames } from "@/lib/seo";
 import { Brasil } from "./brasil";
@@ -315,8 +315,8 @@ export async function IntlLanding({ locale }: { locale: IntlLocale }) {
         <div className="brand-lockup"><CloserMark /><span><span className="brand-word">Axtro</span><span className="brand-subword">Closer AI Human</span></span></div>
         <span>© 2026 Axtro AI</span>
         <a href={PRICING_PATH[locale]}>{t.footer.pricing}</a>
-        <a href="/termos">{t.footer.terms}</a>
-        <a href="/privacidade">{t.footer.privacy}</a>
+        <a href={TERMS_PATH[locale]}>{t.footer.terms}</a>
+        <a href={PRIVACY_PATH[locale]}>{t.footer.privacy}</a>
         <a href="mailto:fernando@axtroai.com">fernando@axtroai.com</a>
       </footer>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(locale, t, faq)) }} />

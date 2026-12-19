@@ -62,3 +62,12 @@ test("o modelo rejeita duração fora do teto documentado", () => {
   assert.throws(() => plans.modeledVariableMargin(3_000, "direct_video", 0), RangeError);
   assert.throws(() => plans.modeledVariableMargin(3_000, "external_meeting", 31), RangeError);
 });
+
+
+test("direct checkout is closed by default and opens only with the exact switch", () => {
+  assert.equal(plans.selfServeCheckoutOpen({}), false);
+  for (const value of ["", "closed", "OPEN", "1", "true", "open now"]) {
+    assert.equal(plans.selfServeCheckoutOpen({ BILLING_SELF_SERVE_CHECKOUT: value }), false, value);
+  }
+  assert.equal(plans.selfServeCheckoutOpen({ BILLING_SELF_SERVE_CHECKOUT: " open " }), true);
+});

@@ -3,7 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const CANONICAL_ORIGIN = "https://closer.axtroai.com";
 const ACCESSIBILITY_SCANNED_PATHS = ["/", "/precos", "/login", "/signup", "/recuperar-senha", "/termos", "/privacidade"] as const;
-const PUBLIC_DOCUMENTS = ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/termos", "/privacidade"] as const;
+const PUBLIC_DOCUMENTS = ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/termos", "/privacidade",
+  "/en/terms", "/en/privacy", "/es/terminos", "/es/privacidad"] as const;
 const CRAWL_EXCLUDED_PATHS = ["/dashboard", "/agentes", "/conversas", "/conhecimento", "/configuracoes", "/auth/", "/api/", "/rosto-agente"] as const;
 const NO_INDEX_AUTH_PATHS = ["/login", "/signup", "/recuperar-senha", "/nova-senha"] as const;
 const FORBIDDEN_STRUCTURED_DATA_KEYS = new Set(["aggregaterating", "review", "ratingvalue", "guarantee"]);

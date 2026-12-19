@@ -6,6 +6,7 @@ import type { PricingCopy } from "../brasil";
 import type { RolesCopy } from "../cargos";
 import type { ExamplesCopy } from "../exemplos";
 import type { FlowCopy } from "../fluxo";
+import type { LegalCopy } from "../legal-intl";
 import type { LandingCopy, PricingPageCopy } from "../landing-intl";
 import type { RequestCopy } from "../precos/implantacao";
 import type { MeetingCopy } from "../reuniao";
@@ -159,7 +160,7 @@ export const form: FormCopy = {
   },
   company: "Company",
   consent: ["I authorize Axtro to reply to this request ", "by email or phone", "by email", ". "],
-  privacy: "Privacy (in Portuguese)",
+  privacy: "Privacy",
   sending: "Sending…",
   confirm: "Confirm booking",
   askProposal: "Request proposal",
@@ -313,9 +314,9 @@ export const landing: LandingCopy = {
     lead: "Choose your conversation volume and request a proposal to put Lia to work in your operation.",
     cta: "Choose my plan",
     demo: ["Prefer to explore the portal on your own? Use the simulation with fictional data and no real effects. Its interface is in Portuguese.", "Explore the demo", "No sign-up, card or video call."],
-    account: ["Prefer to set up your agent on your own? The portal offers self-service subscriptions in US dollars, separate from the pilot. Its interface is in Portuguese and video depends on activation.", "Create my account", "No card needed to explore the platform. You choose the plan later."],
+    account: ["Prefer to look around the platform on your own? Creating an account is free. Plans are contracted by proposal, with our team. The portal interface is in Portuguese and video depends on activation.", "Create my account", "No card needed to explore the platform. The site does not charge automatically."],
   },
-  footer: { pricing: "Plans and pricing", terms: "Terms of Use (Portuguese)", privacy: "Privacy (Portuguese)" },
+  footer: { pricing: "Plans and pricing", terms: "Terms of Use", privacy: "Privacy" },
 };
 
 export const pricingPage: PricingPageCopy = {
@@ -329,4 +330,39 @@ export const pricingPage: PricingPageCopy = {
   heading: "How many sales cover your pilot?",
   lead: ["See the cost of the first month, ", "run the numbers with your margin", " and ", "book a call", " to test the agent with a specialist."],
   contact: ["Need a different volume or an annual contract?", "Talk to the team"],
+};
+
+export const legal: LegalCopy = {
+  back: "Back to home",
+  reference: "This is a translation. If the versions differ, the Portuguese text prevails.",
+  original: "Read the Portuguese version",
+  privacyLink: "Privacy Notice",
+  terms: {
+    title: "Terms of Use",
+    description: "Terms of use for {site}.",
+    version: "Version 1 · July 31, 2026 · Subject to formal legal review. The reviewed version will replace this one.",
+    sections: [
+      { heading: "The service.", body: "{site} lets you create and operate digital video employees powered by AI. The evaluation account is free and has protection limits described under Configurações → Plano (Settings → Plan). Production use depends on a commercial agreement." },
+      { heading: "Acceptable use.", body: "You may not use the platform to mislead people about the AI nature of the agents (the AI disclosure is inviolable), for illegal content, or to get around the technical limits of the account. You are responsible for the content of the knowledge sources you register and for having the right to use it." },
+      { heading: "Availability.", body: "During the evaluation phase the service is provided as is, with no formal SLA: service level agreements are part of the commercial contract." },
+      { heading: "Closing your account.", body: "You can close your account at any time by writing to {contact}. Data is handled as described in the {privacy}." },
+    ],
+  },
+  privacy: {
+    title: "Privacy Notice",
+    description: "How {site} handles personal data.",
+    version: "Version 4 · December 19, 2026 · This notice describes what the platform actually does and will go through formal legal review. The reviewed version will replace this one.",
+    sections: [
+      { heading: "Who we are.", body: "{site} is operated by Axtro AI (contact: {contact}) and lets you create digital video employees for sales conversations." },
+      { heading: "What we collect.", body: "Account data (email, password protected by a hash), workspace data you register (company name, agents, knowledge sources), persistent transcripts only when that purpose is specifically consented to, and usage records (AI tokens, video conversations) for metering and plan limits." },
+      { heading: "Lia on the home page.", body: "When you choose “Talk to Lia”, you authorize external services to process your voice so you can receive video answers from the AI. We use the microphone only. Speech recognition and automatic language detection process the audio in the United States. We do not enable the camera, emotion analysis, recording or persistent transcription in this experience. These services may keep technical operating logs. Do not share customer or payment data. The Portal limits attempts per network address in memory and stores a random identifier, the time and the version of the acceptance to control use. Click “End” to stop the transmission. The limit is two minutes. You can also request a proposal without taking part in the conversation." },
+      { heading: "Language and prices by country.", body: "The public site exists in Portuguese, English and Spanish. To open in the language and the price table of your country, the Portal looks up the country associated with your network address in a local database, without sending the address to third parties and without storing the result. The live conversation with Lia receives only the language and the price table, never your network address. If you choose a language in the switcher, a cookie stores only that choice for 180 days. The contact request records the language and the price table shown, so the team can answer under the conditions you saw." },
+      { heading: "Sample video and contact request.", body: "The meeting on the home page is a pre-recorded simulation with fictional characters generated by AI. Watching it does not turn on your camera or microphone. When you request a proposal, information or an appointment, we use your name, your email and the plan you are interested in, if any. For a conversation with the specialist, we ask for a phone number, a date and a time to schedule the call. The Portal's calendar holds only the date, the time, a random identifier and the moments of booking and confirmation. We do not show contacts in the public calendar. For other requests, we ask for the company. The message is sent through the Resend email service to Axtro's sales inbox, where it stays until it is deleted manually. The Portal uses temporary sending limits to prevent abuse. The request does not create an account or subscribe you to campaigns." },
+      { heading: "Conversations in the workspace.", body: "The agents always identify themselves as AI. The text conversation works without requiring any optional purpose. In the workspace, the video conversation (voice and image processed in real time to carry out the conversation) currently requires simultaneous consent to all the optional purposes below. It is not possible to start a video conversation consenting to only some of them. Visual or behavioral analysis is declared in that consent and is not used for biometric identification." },
+      { heading: "Conversation history.", body: "When you consent to persistent transcription (today, always together with the other optional video purposes), the platform retains the transcript of the interaction for review in the workspace. The text conversation never creates this history. Access to the history follows the workspace permissions." },
+      { heading: "Who we share with.", body: "Axtro hires services to host the system, authenticate users, store data and send emails. For AI conversations, external services process the voice, text and video needed to generate the answers and transmit the call. Persistent transcription requires specific consent. External meeting services only receive data when the integration is enabled and the applicable individual consent exists. To find out which companies process your data and for what purpose, write to {mail}. We do not sell personal data." },
+      { heading: "Your rights (LGPD, the Brazilian data protection law).", body: "You can request access, correction or deletion of your data (including the conversation history) at any time by writing to {contact}. Knowledge sources can be revoked directly in the portal, with immediate effect (the agents stop citing them right away). Permanent deletion of the data follows the formal request for disposal of the account's data, under Configurações (Settings)." },
+      { heading: "Retention.", body: "Account data remains for as long as the account exists. When there is consent for persistent transcription, the history follows the consented purpose (with no automatic deletion by time yet). Usage records are kept for audit and billing." },
+    ],
+  },
 };

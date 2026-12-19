@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 
-import { formatUsdCents, PLAN_CATALOG, PLAN_ORDER } from "@/lib/billing/plans";
 import { createPageMetadata } from "@/lib/site";
 import { visitorMarket } from "@/lib/i18n/geo";
 import { PRICING_PATH } from "@/lib/i18n/region";
@@ -30,12 +29,6 @@ const PRICING_SCHEMA = pricingSchema("pt", {
   home: "Início", pricing: "Preços",
 });
 
-const PLAN_PITCHES: Record<string, string> = {
-  piloto: "Para experimentar o atendimento com os primeiros clientes.",
-  crescimento: "Para equipes que apresentam produtos toda semana.",
-  escala: "Para equipes com várias agentes e maior volume de chamadas.",
-};
-
 export default async function PricingPage() {
   // Quem lê em português fora do Brasil vê a tabela do próprio país.
   const market = visitorMarket("pt", await headers());
@@ -59,46 +52,18 @@ export default async function PricingPage() {
         <p>Veja o custo do primeiro mês, <a href="#simular">calcule com sua margem</a> e <a href="#agendar">peça uma reunião</a> para testar a agente em português na sala Axtro.</p>
       </header>
       <Brasil pricing market={market} />
-      <details className="br-usd">
-        <summary>Assinaturas em dólar pelo portal</summary>
-        <p>Catálogo separado para quem usa o portal por conta própria. As condições do piloto Brasil são negociadas com a equipe e não se aplicam a essas assinaturas.</p>
-      <div className="pricing-options">
-        {PLAN_ORDER.map((planId) => {
-          const plan = PLAN_CATALOG[planId];
-          return (
-            <section key={plan.id} className="pricing-plan" aria-labelledby={plan.id}>
-              <header>
-                <h2 id={plan.id}>{plan.name}</h2>
-              </header>
-              <p>{PLAN_PITCHES[planId]}</p>
-              <div className="pricing-amount">
-                <strong>{formatUsdCents(plan.priceUsdCents)}</strong>
-                <span>/mês</span>
-              </div>
-              <div className="pricing-allowance">
-                <strong>{plan.includedConversationsPerMonth} conversas de vídeo</strong> incluídas por mês
-                <p>{formatUsdCents(plan.overageUsdCentsPerConversation)} por conversa extra</p>
-              </div>
-              <Link href="/signup" className="btn" aria-describedby={plan.id}>Criar conta no portal</Link>
-            </section>
-          );
-        })}
-      </div>
-
-
       <div className="pricing-terms">
         <section>
           <h2>Em todos os planos</h2>
-          <p>Agentes, fontes de conhecimento e painel de uso. O vídeo precisa ser ativado na conta. A implantação assistida é opcional e cobrada à parte.</p>
+          <p>Agentes, fontes de conhecimento e painel de uso. O vídeo precisa ser ativado na conta.</p>
           <p>Zoom, Meet e Teams ainda indisponíveis. Reuniões externas exigem consentimento individual por participante.</p>
         </section>
         <section>
-          <h2>Como funciona a cobrança</h2>
-          <p>Crie a conta sem cartão e assine em Configurações. Preços em dólar americano. Troque ou cancele o plano a qualquer momento, sem multa.</p>
-          <p>Em assinaturas ativas, cada conversa além do volume incluído pode gerar cobrança automática. A disponibilidade de novas chamadas também depende dos limites da conta.</p>
+          <h2>Como funciona a contratação</h2>
+          <p>Os planos são contratados por proposta, com a equipe, na tabela do seu país. A implantação é cobrada uma única vez, à parte da mensalidade.</p>
+          <p>O site não faz cobrança automática. Criar a conta no portal é gratuito e serve para avaliar a plataforma.</p>
         </section>
       </div>
-      </details>
       <footer className="pricing-contact">
         <span>Precisa de outro volume ou de um contrato anual?</span>
         <a href="mailto:fernando@axtroai.com?subject=Plano%20sob%20medida">Fale com a equipe</a>

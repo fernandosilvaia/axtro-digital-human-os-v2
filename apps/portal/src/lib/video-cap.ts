@@ -23,7 +23,7 @@ export const VIDEO_CAP_CHECK_FAILED_MESSAGE =
   "Não foi possível verificar o uso de vídeo da conta. Tente novamente.";
 
 export const VIDEO_TRIAL_CAP_MESSAGE =
-  "Sua conta de avaliação atingiu o limite de conversas do mês. Assine um plano para continuar.";
+  "Sua conta de avaliação atingiu o limite de conversas do mês. Para continuar, contrate um plano com a equipe em Configurações.";
 
 /**
  * "allowed_overage": dentro do teto diário de segurança, mas já passou do

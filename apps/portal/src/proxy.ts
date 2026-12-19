@@ -55,7 +55,7 @@ export async function proxy(request: NextRequest) {
   // Páginas iniciais em inglês e espanhol: a URL fixa o idioma e o seletor grava a escolha.
   const page = pageLocale(pathname);
   if (page) return localizedHome(request, page);
-  // Preços e imagem de compartilhamento em inglês e espanhol são públicos, como /precos.
+  // Preços, termos, privacidade e imagem de compartilhamento em inglês e espanhol são públicos, como em português.
   if (isLocalizedPublicPath(pathname)) return NextResponse.next();
   return updateSession(request);
 }

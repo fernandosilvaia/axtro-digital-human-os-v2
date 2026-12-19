@@ -379,3 +379,33 @@ Revisão independente de código e de segurança antes de publicar, sem achado c
 
 Limites conhecidos. O atributo `lang` do documento sai `pt-BR` do servidor também em `/en` e `/es` e é corrigido no navegador. Tornar isso dinâmico no layout raiz obrigaria todas as páginas a renderizar a cada visita. O aviso de privacidade e os termos seguem só em português. O dado estruturado de ofertas mostra sempre o mercado padrão do idioma, mesmo para uma pessoa de outro país. O limite por endereço da demonstração usa o último valor de `X-Forwarded-For`, o que é correto se a borda acrescenta o endereço da conexão: conferir em produção. Posição em buscadores e citações em assistentes dependem de indexação e de tempo, e não são resultado medido deste trabalho.
 
+## D-V2-251. Termos e Aviso de Privacidade em inglês e espanhol
+
+19/12/2026. M5-03. Os Termos de Uso e o Aviso de Privacidade passam a existir em `/en/terms`, `/en/privacy`, `/es/terminos` e `/es/privacidad`. O português, em `/termos` e `/privacidade`, é o texto de referência: cada tradução declara no topo que é tradução e que, em caso de divergência, vale o português. As traduções repetem seção por seção o que o português diz, com a mesma versão e a mesma data, e mantêm o aviso de que o texto ainda passará por revisão jurídica formal. Nenhuma tradução foi revisada por advogado.
+
+O conteúdo do aviso em português, a versão do aceite da Lia e `consent.schema.json` não mudaram. As páginas em português ganharam só a linha com as três versões e a declaração de `hreflang`.
+
+Implementação. Textos em `apps/portal/src/app/i18n/{en,es}.ts` (chave `legal`) e página única em `legal-intl.tsx`. O endereço de contato vem da constante de `contato/contract.ts`, nunca do texto traduzido. Caminhos em `TERMS_PATH` e `PRIVACY_PATH` de `region.ts`. As quatro rotas são públicas por comparação exata em `isLocalizedPublicPath`, então `/en/terms/qualquer-coisa` continua atrás do login. Rodapé, aviso do formulário e aviso da conversa ao vivo de cada idioma apontam para a versão do próprio idioma. Sitemap e os dois arquivos de descoberta listam as versões.
+
+## D-V2-252. Um catálogo comercial só: a tabela por país
+
+19/12/2026. Decisão delegada pelo responsável. O catálogo comercial do Closer é a tabela por país aprovada em D-V2-249 (`apps/portal/src/lib/lia/offer.ts`), contratada por proposta. O catálogo por conversa em dólar de D-V2-101 (Piloto, Crescimento e Escala, de US$ 497 a US$ 3.997) deixa de ser oferecido.
+
+Motivo. Os dois catálogos se contradiziam: a página em inglês mostra US$ 197 de entrada e o portal oferecia US$ 497. O catálogo antigo mede conversas de até 30 minutos na infraestrutura de reunião, com custo modelado de até US$ 13,40 por conversa. A tabela aprovada pressupõe conversas de 5 a 7 minutos. Trocar só os números na cobrança automática venderia 15 conversas de até 30 minutos por US$ 197, sem margem. No banco de produção, em 19/12/2026: nenhuma assinatura, nenhum checkout iniciado e nenhum evento de cobrança recebido.
+
+O que muda. A página `/precos` perde o bloco "Assinaturas em dólar pelo portal" e passa a dizer que a contratação é por proposta e que o site não faz cobrança automática. No portal, a conta sem plano vê a contratação por proposta em vez dos três planos com botão de assinar. A ação `startCheckout` recusa novos checkouts antes de qualquer leitura de cobrança ou chamada paga, com `selfServeCheckoutOpen()` em `billing/plans.ts`.
+
+O que não muda. Nada foi criado, alterado ou arquivado na conta de pagamentos. Preços, webhook, fila de excedente e portal de gerenciamento de assinatura seguem intactos, e o motor continua testado com a chave aberta. Reabrir exige decisão registrada e `BILLING_SELF_SERVE_CHECKOUT=open` no serviço.
+
+Pendente. Cobrança automática sobre a tabela aprovada é trabalho novo: preços por país e moeda, taxa de implantação, limite de minutos por conversa imposto pelo produto e definição de quem fatura no Brasil.
+
+## D-V2-253. Cota da Lia renovável em janela de 31 dias
+
+19/12/2026. Decisão delegada pelo responsável. Revisão do [ADR 067](../adr/ADR-067-lia-hero.md). A conversa pública com a Lia tinha um teto vitalício de 20 tentativas. Passa a aceitar no máximo 20 conversas em qualquer janela móvel de 31 dias, mantendo o intervalo de 260 segundos entre conversas, a tentativa única por pedido e o limite de dois minutos por conversa.
+
+Por que janela móvel e não mês civil. A conta de vídeo tem 50 minutos por ciclo e o ciclo não vira necessariamente no dia 1º. Uma renovação por mês civil permitiria até 40 conversas dentro de um mesmo ciclo do fornecedor. Com a janela de 31 dias, qualquer ciclo recebe no máximo 20 conversas de até dois minutos, 40 minutos, sem gasto novo.
+
+Migration `0091_lia_hero_rolling_window.sql`, aplicada em produção em 19/12/2026, recibo 20261219063729. Só a regra da função e o limite superior de `slot` mudaram. Assinatura, dono, concessão exclusiva a `service_role` e RLS seguem iguais, então o Portal não precisou de versão nova. Nenhum recibo de aceite foi apagado. Ensaiada antes em PostgreSQL local temporário: disputa entre duas reservas, intervalo, uso único, teto de 20 e renovação da janela.
+
+Fora desta decisão. Capacidade acima de 20 conversas por janela depende de plano pago na conta de vídeo, que é compra e segue como decisão do responsável.
+

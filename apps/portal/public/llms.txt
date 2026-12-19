@@ -29,7 +29,7 @@ O Axtro Closer AI Human é a experiência comercial do Axtro Digital Human OS. E
 
 ## Implantação empresarial
 
-O piloto Brasil funciona por proposta e validação de disponibilidade. Para uma agente e um produto, a implantação única de R$ 990 inclui roteiro, respostas aprovadas e ensaio. As referências mensais são Essencial por R$ 397 com 15 conversas de até 5 minutos cada, Comercial por R$ 897 com 35 de até 7 minutos e Equipe por R$ 1.597 com 70 de até 7 minutos. Uma conversa por vez. A integração com CRM exige avaliação e orçamento à parte. As assinaturas em dólar no portal são independentes e podem ter cobrança automática de excedentes.
+O piloto Brasil funciona por proposta e validação de disponibilidade. Para uma agente e um produto, a implantação única de R$ 990 inclui roteiro, respostas aprovadas e ensaio. As referências mensais são Essencial por R$ 397 com 15 conversas de até 5 minutos cada, Comercial por R$ 897 com 35 de até 7 minutos e Equipe por R$ 1.597 com 70 de até 7 minutos. Uma conversa por vez. A integração com CRM exige avaliação e orçamento à parte. Criar a conta no portal é gratuito e o site não faz cobrança automática.
 
 ## Idiomas e preços por país
 
@@ -69,6 +69,8 @@ O Axtro Closer AI Human não afirma que o agente é humano, garante conversão o
 ## Segurança e privacidade
 
 Dados de tenants são isolados. A plataforma não permite identificação biométrica oculta, inferência de atributos protegidos, alegação de detecção de mentira ou diagnóstico médico e psicológico.
+
+Aviso de Privacidade em https://closer.axtroai.com/privacidade e Termos de Uso em https://closer.axtroai.com/termos, com versões em inglês (https://closer.axtroai.com/en/privacy e https://closer.axtroai.com/en/terms) e em espanhol (https://closer.axtroai.com/es/privacidad e https://closer.axtroai.com/es/terminos). Em caso de divergência, vale o texto em português.
 
 ## Política para sistemas de IA
 

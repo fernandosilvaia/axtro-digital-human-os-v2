@@ -1,9 +1,12 @@
+import { PRIVACY_PATH } from "@/lib/i18n/region";
 import { createPageMetadata, SITE_NAME } from "@/lib/site";
+import { LegalLanguages } from "../legal-intl";
 
 export const metadata = createPageMetadata({
   title: `Privacidade, ${SITE_NAME}`,
   description: `Como o ${SITE_NAME} trata dados pessoais.`,
   path: "/privacidade",
+  languages: PRIVACY_PATH,
 });
 
 /**
@@ -16,10 +19,11 @@ export default function PrivacyPage() {
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 24px", lineHeight: 1.65 }}>
       <h1 style={{ fontSize: "1.5rem", marginBottom: 8 }}>Aviso de Privacidade</h1>
-      <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: 24 }}>
+      <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: 8 }}>
         Versão 4 · 19/12/2026 · Este aviso descreve a prática real da plataforma e passará por
         revisão jurídica formal; a versão revisada substituirá esta.
       </p>
+      <LegalLanguages kind="privacy" current="pt" />
       <section style={{ display: "grid", gap: 16, fontSize: "0.95rem" }}>
         <p><strong>Quem somos.</strong> O {SITE_NAME} é operado pela Axtro AI
         (contato: fernando@axtroai.com), e permite criar funcionárias digitais de vídeo para

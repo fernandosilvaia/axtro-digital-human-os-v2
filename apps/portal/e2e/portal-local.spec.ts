@@ -567,8 +567,10 @@ test("visitante compara planos, explora as perguntas e valida os formulários se
     await page.getByRole("link", {name: "Pedir proposta " + plan}).click();
     await expect(page.locator('#agendar [name=plan]')).toHaveValue(plan);
   }
-  await page.locator(".br-usd summary").click();
-  await page.getByRole("link",{name: "Criar conta no portal"}).first().click();
+  // D-V2-252: o catálogo em dólar saiu da página. A contratação é por proposta.
+  await expect(page.locator(".br-usd")).toHaveCount(0);
+  await expect(page.getByText("O site não faz cobrança automática.", { exact: false })).toBeVisible();
+  await page.goto("/signup");
   await expect(page).toHaveURL(/\/signup$/);
   for (const link of ["Entrar", "Esqueceu a senha?", "Entrar", "Criar conta"]) {
     const email = page.locator('input[type="email"]');

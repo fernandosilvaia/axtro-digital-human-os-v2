@@ -132,8 +132,8 @@ test("portal sitemap, legal metadata and AI discovery policy remain internally c
   const terms = read("apps/portal/src/app/termos/page.tsx");
 
   assert.match(sitemap, /absoluteUrl\("\/"\)/);
-  assert.match(sitemap, /"\/termos"/);
-  assert.match(sitemap, /"\/privacidade"/);
+  assert.match(sitemap, /absoluteUrl\(TERMS_PATH\[locale\]\)/);
+  assert.match(sitemap, /absoluteUrl\(PRIVACY_PATH\[locale\]\)/);
   assert.doesNotMatch(sitemap, /dashboard|agentes|conhecimento|configuracoes|portal-production-b43e/);
   // D-V2-250: robôs de busca, de resposta e de treinamento de IA leem a
   // superfície pública. Nenhum é barrado por inteiro, e todos repetem os
@@ -158,8 +158,19 @@ test("portal sitemap, legal metadata and AI discovery policy remain internally c
   }
   assert.match(pricing, /sala Axtro/);
   assert.match(pricing, /ainda indisponíveis\. Reuniões externas exigem consentimento individual por participante/);
-  assert.match(pricing, /formatUsdCents\(plan\.overageUsdCentsPerConversation\)\} por conversa extra/);
-  assert.match(pricing, /cada conversa além do volume incluído pode gerar cobrança automática/);
+  // D-V2-252: a página pública mostra só a tabela aprovada. O catálogo por conversa em dólar saiu.
+  assert.doesNotMatch(pricing, /br-usd|PLAN_CATALOG|PLAN_ORDER|formatUsdCents|Assinaturas em dólar|assine em Configurações|por conversa extra/);
+  assert.match(pricing, /contratados por proposta, com a equipe, na tabela do seu país/);
+  assert.match(pricing, /O site não faz cobrança automática/);
+  assert.doesNotMatch(read("apps/portal/src/app/brasil.css"), /br-usd/);
+  // Nenhuma superfície pública pode prometer assinatura direta enquanto o checkout está fechado.
+  for (const file of ["src/app/page.tsx", "src/app/i18n/en.ts", "src/app/i18n/es.ts", "public/llms.txt", "public/llms-full.txt", "src/lib/video-cap.ts"]) {
+    assert.doesNotMatch(
+      read(`apps/portal/${file}`),
+      /assinaturas em dólar|self-service subscriptions|suscripciones de autoservicio|escolhe o plano depois|choose the plan later|eliges el plan después|Assine um plano/i,
+      file,
+    );
+  }
   assert.doesNotMatch(pricing, /quando autorizada|chamadas param/);
   assert.doesNotMatch(read("apps/portal/src/app/page.tsx"), /teste [^"]*antes de assinar/i);
   assert.doesNotMatch(pricing, /reunião externa \(Zoom\/Meet\/Teams\) inclusos/);
@@ -196,8 +207,8 @@ test("assisted implementation stays separate from billing, the live demo and ava
   const proposal = read("apps/portal/src/app/precos/implantacao.tsx");
   const examples = read("apps/portal/src/app/exemplos.tsx");
   assert.match(home, /href="\/precos#implantacao"/);
-  assert.match(pricing, /PLAN_CATALOG\[planId\]/);
-  assert.match(pricing, /implantação assistida é opcional e cobrada à parte/);
+  assert.match(pricing, /<Brasil pricing market=\{market\} \/>/);
+  assert.match(pricing, /implantação é cobrada uma única vez, à parte da mensalidade/);
   assert.doesNotMatch(pricing, /Recomendado/);
   const pilot = read("apps/portal/src/app/brasil.tsx");
   assert.match(pilot, /id="implantacao"/);

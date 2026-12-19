@@ -10,7 +10,7 @@ import * as es from "../../apps/portal/src/app/i18n/es.ts";
 import { countryForAddress, clientAddress, visitorMarket, visitorOrigin } from "../../apps/portal/src/lib/i18n/geo.ts";
 import {
   decideHome, fill, formatMoney, HOME_PATH, isCrawler, isLocalizedPublicPath, localeForCountry, marketFor,
-  marketForCountry, pageLocale, PRICING_PATH,
+  marketForCountry, pageLocale, PRICING_PATH, PRIVACY_PATH, TERMS_PATH,
 } from "../../apps/portal/src/lib/i18n/region.ts";
 import { validConsent } from "../../apps/portal/src/lib/lia/consent.ts";
 import {
@@ -66,10 +66,12 @@ test("only the root redirects by country, and an explicit choice always wins", (
   assert.equal(decideHome({ page: "pt", requested: "xx", country: "BR", userAgent: browser, unresolvedPublicAddress: false }).remember, undefined);
 
   assert.deepEqual(["/", "/en", "/es", "/en/pricing", "/precos"].map(pageLocale), ["pt", "en", "es", undefined, undefined]);
-  for (const path of ["/en/pricing", "/es/precios", "/en/opengraph-image", "/es/opengraph-image"]) {
+  for (const path of ["/en/pricing", "/es/precios", "/en/opengraph-image", "/es/opengraph-image",
+    "/en/terms", "/en/privacy", "/es/terminos", "/es/privacidad"]) {
     assert.equal(isLocalizedPublicPath(path), true, path);
   }
-  for (const path of ["/en/dashboard", "/es/pricing", "/en/pricing/x", "/enx", "/dashboard"]) {
+  for (const path of ["/en/dashboard", "/es/pricing", "/en/pricing/x", "/enx", "/dashboard",
+    "/en/terms/x", "/es/terms", "/es/privacy", "/en/terminos", "/en/privacidade", "/en/privacy/"]) {
     assert.equal(isLocalizedPublicPath(path), false, path);
   }
   const proxy = read("apps/portal/src/proxy.ts");
@@ -256,7 +258,7 @@ test("each language has its own indexable address with reciprocal alternates", (
 test("the translations cover the same content, prices and limits as the Portuguese page", () => {
   for (const [name, copy] of [["en", en], ["es", es]]) {
     assert.deepEqual(Object.keys(copy).sort(),
-      ["agenda", "examples", "flow", "form", "landing", "meeting", "pricing", "pricingPage", "request", "roles"], name);
+      ["agenda", "examples", "flow", "form", "landing", "legal", "meeting", "pricing", "pricingPage", "request", "roles"], name);
     assert.equal(copy.roles.groups.flatMap(group => group.roles).length, 12, name);
     assert.deepEqual(copy.roles.groups.flatMap(group => group.roles).filter(role => role.ready).map(role => role.title).length, 2);
     assert.equal(copy.meeting.dialogue.length, 6, name);
@@ -289,7 +291,8 @@ test("no public text uses an em dash, in any of the three languages", () => {
     ...["page.tsx", "landing-intl.tsx", "brasil.tsx", "cargos.tsx", "idioma.tsx", "idioma-documento.tsx", "og-card.tsx",
       "reuniao.tsx", "fluxo.tsx", "exemplos.tsx", "studio.tsx", "i18n/en.ts", "i18n/es.ts", "precos/page.tsx",
       "precos/implantacao.tsx", "contato/form.tsx", "contato/agenda.tsx", "contato/contract.ts", "contato/delivery.ts",
-      "privacidade/page.tsx", "brasil.css", "cargos.css", "idioma.css", "sitemap.ts", "robots.ts",
+      "privacidade/page.tsx", "termos/page.tsx", "legal-intl.tsx", "en/terms/page.tsx", "en/privacy/page.tsx",
+      "es/terminos/page.tsx", "es/privacidad/page.tsx", "brasil.css", "cargos.css", "idioma.css", "sitemap.ts", "robots.ts",
       "opengraph-image.tsx", "layout.tsx"].map(file => app + file),
     ...["region.ts", "geo.ts"].map(file => "apps/portal/src/lib/i18n/" + file),
     "apps/portal/src/lib/seo.ts", "apps/portal/src/lib/site.ts",
@@ -307,6 +310,8 @@ test("search engines and AI assistants get stable prices, rich metadata and stru
   for (const agent of [
     "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
     "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+    // O verificador de propriedade do Search Console precisa ler a página inicial sem redirecionamento.
+    "Mozilla/5.0 (compatible; Google-Site-Verification/1.0)",
     "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot",
     "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot",
     "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)",
@@ -422,5 +427,79 @@ test("search engines and AI assistants get stable prices, rich metadata and stru
   // O contador da conversa ao vivo mostra o mesmo limite que encerra a chamada.
   assert.match(read("apps/portal/src/app/studio.tsx"), /const LIVE_SECONDS = 120;/);
   assert.match(read("apps/portal/src/lib/lia/call.ts"), /deadline\(120_000, "ended"\)/);
+});
+
+test("terms and privacy exist in the three languages and each language links to its own", () => {
+  assert.deepEqual(TERMS_PATH, { pt: "/termos", en: "/en/terms", es: "/es/terminos" });
+  assert.deepEqual(PRIVACY_PATH, { pt: "/privacidade", en: "/en/privacy", es: "/es/privacidad" });
+  const app = "apps/portal/src/app/";
+  const terms = read(app + "termos/page.tsx");
+  const privacy = read(app + "privacidade/page.tsx");
+  const studio = read(app + "studio.tsx");
+  // Cada seção em português tem uma seção de mesma posição na tradução.
+  const sections = (source) => source.match(/<p><strong>/g).length;
+  assert.deepEqual([sections(terms), sections(privacy)], [4, 10]);
+  assert.match(terms, /Versão 1 · 31\/07\/2026/);
+  assert.match(privacy, /Versão 4 · 19\/12\/2026/);
+  for (const [name, copy, review, prevails, start, end] of [
+    ["en", en.legal, /formal legal review/, /the Portuguese text prevails/, "Talk to Lia", "End"],
+    ["es", es.legal, /revisión jurídica formal/, /prevalece el texto en portugués/, "Conversar con Lia", "Finalizar"],
+  ]) {
+    assert.equal(copy.terms.sections.length, sections(terms), name);
+    assert.equal(copy.privacy.sections.length, sections(privacy), name);
+    // Mesma versão do texto de referência, ainda sujeita a revisão jurídica.
+    assert.match(copy.terms.version, /^Versi[oó]n 1 · /, name);
+    assert.match(copy.privacy.version, /^Versi[oó]n 4 · /, name);
+    assert.match(copy.terms.version, review, name);
+    assert.match(copy.privacy.version, review, name);
+    assert.match(copy.reference, prevails, name);
+    const bodies = [...copy.terms.sections, ...copy.privacy.sections].map(section => section.body);
+    for (const section of [...copy.terms.sections, ...copy.privacy.sections]) {
+      assert.match(section.heading, /\.$/, name);
+      assert.ok(section.body.length > 60, name + " " + section.heading);
+    }
+    // Só os quatro marcadores que a página sabe preencher.
+    for (const token of bodies.join(" ").match(/\{[^}]*\}/g)) assert.ok(["{site}", "{contact}", "{mail}", "{privacy}"].includes(token), token);
+    assert.equal(bodies.join(" ").match(/\{mail\}/g).length, 1, name);
+    assert.match(copy.terms.sections.at(-1).body, /\{privacy\}/, name);
+    // O endereço de contato vem de uma única constante, nunca da tradução.
+    assert.doesNotMatch(JSON.stringify(copy), /@/, name);
+    // Os botões citados no aviso são os que a conversa ao vivo mostra.
+    assert.ok(bodies.join(" ").includes("“" + start + "”") && studio.includes('start: "' + start + '"'), name);
+    assert.ok(bodies.join(" ").includes("“" + end + "”") && studio.includes('end: "' + end + '"'), name);
+    // Os mesmos fatos do aviso em português.
+    for (const fact of ["180", "Resend", "LGPD", "SLA"]) assert.ok(JSON.stringify(copy).includes(fact), name + " " + fact);
+  }
+  for (const [route, locale, kind] of [["en/terms", "en", "terms"], ["en/privacy", "en", "privacy"],
+    ["es/terminos", "es", "terms"], ["es/privacidad", "es", "privacy"]]) {
+    const page = read(app + route + "/page.tsx");
+    assert.ok(page.includes(`legalMetadata("${locale}", "${kind}")`), route);
+    assert.ok(page.includes(`<LegalPage locale="${locale}" kind="${kind}" />`), route);
+  }
+  // Cada idioma leva às próprias páginas legais, e nenhum rótulo avisa mais "em português".
+  const landing = read(app + "landing-intl.tsx");
+  assert.match(landing, /href=\{TERMS_PATH\[locale\]\}/);
+  assert.match(landing, /href=\{PRIVACY_PATH\[locale\]\}/);
+  assert.doesNotMatch(landing, /href="\/(?:termos|privacidade)"/);
+  assert.match(read(app + "contato/form.tsx"), /href=\{PRIVACY_PATH\[locale\]\}/);
+  assert.match(studio, /href=\{PRIVACY_PATH\[language === "zh" \? "pt" : language\]\}/);
+  assert.doesNotMatch(JSON.stringify([en, es]) + studio, /in Portuguese\)|\(Portuguese\)|en portugués\)|\(portugués\)/);
+  // As versões se apontam entre si, no HTML e no sitemap.
+  assert.match(terms, /languages: TERMS_PATH/);
+  assert.match(privacy, /languages: PRIVACY_PATH/);
+  assert.match(terms, /<LegalLanguages kind="terms" current="pt" \/>/);
+  assert.match(privacy, /<LegalLanguages kind="privacy" current="pt" \/>/);
+  const meta = createPageMetadata({ title: "t", description: "d", path: TERMS_PATH.en, locale: "en", languages: TERMS_PATH });
+  assert.deepEqual(meta.alternates.languages, { "pt-BR": "/termos", en: "/en/terms", es: "/es/terminos", "x-default": "/termos" });
+  const sitemap = read(app + "sitemap.ts");
+  assert.match(sitemap, /alternates: languages\(TERMS_PATH\)/);
+  assert.match(sitemap, /alternates: languages\(PRIVACY_PATH\)/);
+  const discovery = read("apps/portal/public/llms-full.txt");
+  for (const path of ["/en/terms", "/en/privacy", "/es/terminos", "/es/privacidad"]) {
+    assert.ok(discovery.includes("https://closer.axtroai.com" + path), path);
+  }
+  const page = read(app + "legal-intl.tsx");
+  assert.match(page, /import \{ contact \} from "\.\/contato\/contract";/);
+  assert.match(page, /<a href=\{PATHS\[kind\]\.pt\}/);
 });
 

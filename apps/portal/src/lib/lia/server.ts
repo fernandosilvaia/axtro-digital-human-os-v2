@@ -23,7 +23,7 @@ export function liaOrigin(env: NodeJS.ProcessEnv = process.env) {
 }
 
 // Only the loopback preview uses a process-local receipt. A deployment requires the durable RPC.
-// Short-lived backstop per edge address. Only accepted slots enter this map (at most 20).
+// Short-lived backstop per edge address. Only accepted slots enter this map (at most 20 per 31-day window).
 const admissions = new Map<string, number[]>();
 const privateReceipts = new Set<string>();
 function reservePreview(id: string) {

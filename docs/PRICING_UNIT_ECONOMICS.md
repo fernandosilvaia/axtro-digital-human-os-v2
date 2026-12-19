@@ -65,6 +65,12 @@ carregar metragem de uso.
 
 ## 4. Catálogo vigente: conversas incluídas + overage por conversa
 
+> **Situação em 2026-12-19 (D-V2-252).** Este catálogo por conversa, em dólar, nunca teve
+> assinante nem checkout iniciado e está fechado para novas assinaturas. O catálogo comercial
+> é a tabela regional da seção 8, contratada por proposta. Os números abaixo continuam sendo
+> o contrato do motor de cobrança (`apps/portal/src/lib/billing/plans.ts`) e só voltam a ser
+> oferecidos com decisão registrada e `BILLING_SELF_SERVE_CHECKOUT=open` no serviço.
+
 Preço em USD (custos são 100% USD-denominados, evita a margem sangrar com
 câmbio; ofereça fatura em BRL como conversão de referência, não como preço
 nativo, e com cláusula de reajuste cambial se faturar em BRL).

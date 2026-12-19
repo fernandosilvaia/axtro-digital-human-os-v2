@@ -1,9 +1,12 @@
+import { TERMS_PATH } from "@/lib/i18n/region";
 import { createPageMetadata, SITE_NAME } from "@/lib/site";
+import { LegalLanguages } from "../legal-intl";
 
 export const metadata = createPageMetadata({
   title: `Termos de Uso, ${SITE_NAME}`,
   description: `Condições de uso do ${SITE_NAME}.`,
   path: "/termos",
+  languages: TERMS_PATH,
 });
 
 /** Termos v1: honestos e mínimos; sujeitos a revisão jurídica formal. */
@@ -11,9 +14,10 @@ export default function TermsPage() {
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 24px", lineHeight: 1.65 }}>
       <h1 style={{ fontSize: "1.5rem", marginBottom: 8 }}>Termos de Uso</h1>
-      <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: 24 }}>
+      <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: 8 }}>
         Versão 1 · 31/07/2026 · Sujeitos a revisão jurídica formal; a versão revisada substituirá esta.
       </p>
+      <LegalLanguages kind="terms" current="pt" />
       <section style={{ display: "grid", gap: 16, fontSize: "0.95rem" }}>
         <p><strong>O serviço.</strong> O {SITE_NAME} permite criar e operar
         funcionárias digitais de vídeo com IA. A conta de avaliação é gratuita e tem limites de

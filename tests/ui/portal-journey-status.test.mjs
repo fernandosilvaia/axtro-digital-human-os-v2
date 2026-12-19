@@ -34,7 +34,9 @@ const shared = {
   "@/lib/site": { SITE_NAME: "QA" },
   "@/components/status-badge": { StatusBadge: empty },
 };
-const plans = load("lib/billing/plans.ts");
+// O catálogo lê a chave do checkout direto deste objeto, que os testes alteram.
+const billingEnv = {};
+const plans = load("lib/billing/plans.ts", {}, billingEnv);
 const activeAgent = { name: "QA", id: "one", status: "active" };
 const admin = { provisioned: true, tenant: { id: "tenant-a" }, role: "tenant_admin" };
 
@@ -92,8 +94,25 @@ test("checkout return alone never confirms a subscription or offers a second che
   assert.match(billingHtml(noPlan, { billingError: "__proto__" }), /Não foi possível concluir/);
   assert.doesNotMatch(billingHtml(noPlan, { billingError: "ja_assinante" }), /assinatura ativa/);
   assert.match(billingHtml(noPlan), /Conversas em vídeo exigem um plano ativo/);
-  assert.match(billingHtml({ status: "canceled" }), />Assinar</);
-  assert.doesNotMatch(billingHtml(noPlan, { isAdmin: false }), />Assinar</);
+  // D-V2-252: sem a chave explícita, a conta sem plano vê a contratação por proposta, nunca o catálogo em dólar.
+  try {
+    for (const closed of [undefined, "", "OPEN", "1"]) {
+      if (closed === undefined) delete billingEnv.BILLING_SELF_SERVE_CHECKOUT;
+      else billingEnv.BILLING_SELF_SERVE_CHECKOUT = closed;
+      for (const billing of [noPlan, { status: "canceled" }]) {
+        const html = billingHtml(billing);
+        assert.match(html, /contratados com a equipe, por proposta, na tabela do seu país/);
+        assert.match(html, /href="\/precos"[^>]*>Ver planos e pedir proposta</);
+        assert.doesNotMatch(html, />Assinar<|US\$|conversas incluídas/);
+      }
+    }
+    assert.match(billingHtml(noPlan, { billingError: "contratacao_assistida" }), /role="alert"[^>]*>Os planos são contratados com a equipe/);
+    billingEnv.BILLING_SELF_SERVE_CHECKOUT = "open";
+    assert.match(billingHtml({ status: "canceled" }), />Assinar</);
+    assert.doesNotMatch(billingHtml(noPlan, { isAdmin: false }), />Assinar</);
+  } finally {
+    delete billingEnv.BILLING_SELF_SERVE_CHECKOUT;
+  }
   assert.doesNotMatch(billingHtml(null, { billingSuccess: true }), />Assinar<|Assinatura confirmada/);
 });
 

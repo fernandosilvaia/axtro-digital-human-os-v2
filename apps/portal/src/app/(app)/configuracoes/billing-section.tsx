@@ -1,5 +1,5 @@
 import { openBillingPortal, startCheckout } from "@/lib/actions/billing";
-import { formatUsdCents, hasNonTerminalSubscription, isPlanId, PLAN_CATALOG, PLAN_ORDER, type PlanId } from "@/lib/billing/plans";
+import { formatUsdCents, hasNonTerminalSubscription, isPlanId, PLAN_CATALOG, PLAN_ORDER, selfServeCheckoutOpen, type PlanId } from "@/lib/billing/plans";
 import type { BillingStatus } from "@/lib/portal-data";
 import { SubmitOnceButton } from "./submit-once-button";
 
@@ -16,6 +16,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 const ERROR_MESSAGE: Record<string, string> = {
   plano_invalido: "Plano inválido, escolha um dos planos listados.",
+  contratacao_assistida: "Os planos são contratados com a equipe. Veja a tabela do seu país e peça a proposta.",
   apenas_admin: "Só um administrador da conta pode assinar ou gerenciar o plano.",
   nao_configurado: "A cobrança ainda não está configurada neste ambiente. Fale com o suporte.",
   conta_nao_provisionada: "Sua conta ainda não terminou de ser provisionada, recarregue em instantes.",
@@ -168,6 +169,25 @@ function NeedsAttentionCard({ billing, isAdmin, canManage }: { billing: BillingS
 }
 
 function NoPlanCards({ isAdmin }: { isAdmin: boolean }) {
+  // D-V2-252: a contratação é por proposta, na tabela do país do cliente.
+  if (!selfServeCheckoutOpen()) {
+    return (
+      <div>
+        <p style={{ color: "var(--text-muted)", fontSize: "0.86rem", margin: "0 0 14px" }}>
+          Não há um plano ativo nesta conta. Conversas em vídeo exigem um plano ativo,
+          um período de teste válido ou uma isenção da plataforma.
+        </p>
+        <p style={{ color: "var(--text-muted)", fontSize: "0.86rem", margin: "0 0 14px" }}>
+          Os planos são contratados com a equipe, por proposta, na tabela do seu país.
+          A implantação é cobrada uma única vez, à parte da mensalidade.
+        </p>
+        <a className="btn btn-primary" href="/precos" target="_blank" rel="noopener"
+          style={{ padding: "8px 14px", fontSize: "0.84rem" }}>
+          Ver planos e pedir proposta
+        </a>
+      </div>
+    );
+  }
   return (
     <div>
       <p style={{ color: "var(--text-muted)", fontSize: "0.86rem", margin: "0 0 14px" }}>

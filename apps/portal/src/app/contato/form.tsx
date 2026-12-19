@@ -4,7 +4,7 @@ import { useActionState, useCallback, useEffect, useState } from "react";
 import { requestContact } from "./action";
 import { Agenda } from "./agenda";
 import { calendarFile, contact, normalizePhone, preferredDates, slotStart, type ContactStatus } from "./contract";
-import { fill, HTML_LANG, type Locale, type Market } from "../../lib/i18n/region";
+import { fill, HTML_LANG, PRIVACY_PATH, type Locale, type Market } from "../../lib/i18n/region";
 import { form as en } from "../i18n/en";
 import { form as es } from "../i18n/es";
 import styles from "./form.module.css";
@@ -155,7 +155,7 @@ export function ContactForm({ plan, locale = "pt", market = "br" }: { plan?: str
         {test && invalidPhone && <span className={styles.hint}>{t.phoneHint[market]}</span>}
         <label className={styles.permission}>
           <input type="checkbox" name="consent" value="contact" checked={consent} onChange={event => setConsent(event.target.checked)} required />
-          <span>{t.consent[0]}{test ? t.consent[1] : t.consent[2]}{t.consent[3]}<a href="/privacidade" target="_blank" rel="noopener">{t.privacy}</a></span>
+          <span>{t.consent[0]}{test ? t.consent[1] : t.consent[2]}{t.consent[3]}<a href={PRIVACY_PATH[locale]} target="_blank" rel="noopener">{t.privacy}</a></span>
         </label>
         <button type="submit" disabled={Boolean(test && (!values.period || invalidPhone))}>{pending ? t.sending : test ? t.confirm : plan ? t.askProposal : t.askInfo}</button>
       </fieldset>

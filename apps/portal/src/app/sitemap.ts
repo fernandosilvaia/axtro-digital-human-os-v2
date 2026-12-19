@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { HOME_PATH, HREFLANG, LOCALES, PRICING_PATH, type Locale } from "@/lib/i18n/region";
+import { HOME_PATH, HREFLANG, LOCALES, PRICING_PATH, PRIVACY_PATH, TERMS_PATH, type Locale } from "@/lib/i18n/region";
 import { FILM } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 
@@ -54,8 +54,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
       alternates: languages(PRICING_PATH),
     })),
-    { url: absoluteUrl("/termos"), lastModified: new Date("2026-07-31T00:00:00.000Z"), changeFrequency: "monthly", priority: 0.3 },
-    { url: absoluteUrl("/privacidade"), lastModified: UPDATED, changeFrequency: "monthly", priority: 0.3 },
+    // Termos em português datam de 31/07/2026. As traduções entraram em 19/12/2026.
+    ...LOCALES.map(locale => ({
+      url: absoluteUrl(TERMS_PATH[locale]),
+      lastModified: locale === "pt" ? new Date("2026-07-31T00:00:00.000Z") : UPDATED,
+      changeFrequency: "monthly" as const,
+      priority: 0.3,
+      alternates: languages(TERMS_PATH),
+    })),
+    ...LOCALES.map(locale => ({
+      url: absoluteUrl(PRIVACY_PATH[locale]),
+      lastModified: UPDATED,
+      changeFrequency: "monthly" as const,
+      priority: 0.3,
+      alternates: languages(PRIVACY_PATH),
+    })),
   ];
 }
 

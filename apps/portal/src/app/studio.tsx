@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Locale } from "../lib/i18n/region";
+import { PRIVACY_PATH, type Locale } from "../lib/i18n/region";
 import type { LiaLanguage } from "../lib/lia/consent";
 import { createCall, type Phase } from "../lib/lia/call";
 
@@ -122,7 +122,7 @@ const en: Copy = {
   end: "End",
   start: "Talk to Lia",
   consent: "By starting, I authorize external services to process my voice so I can talk to the AI.",
-  privacy: "Privacy (in Portuguese)",
+  privacy: "Privacy",
   plans: "See plans and request a proposal",
   example: "Watch the 18 s example",
   specialist: "Talk to a specialist",
@@ -156,7 +156,7 @@ const es: Copy = {
   end: "Finalizar",
   start: "Conversar con Lia",
   consent: "Al iniciar, autorizo el procesamiento de mi voz por servicios externos para conversar con la IA.",
-  privacy: "Privacidad (en portugués)",
+  privacy: "Privacidad",
   plans: "Ver planes y pedir propuesta",
   example: "Ver el ejemplo de 18 s",
   specialist: "Hablar con un especialista",
@@ -311,7 +311,7 @@ export function Studio({ enabled, children, locale = "pt" }: { enabled: boolean,
                 {t.start}
               </button>
               <p id="lia-consent">{t.consent}{" "}
-                <a href="/privacidade" target="_blank" rel="noopener">{t.privacy}</a>
+                <a href={PRIVACY_PATH[language === "zh" ? "pt" : language]} target="_blank" rel="noopener">{t.privacy}</a>
               </p>
             </> : <a className="lia-start" href={phase === "ended" ? "#implantacao" : "#teste"}>
               {phase === "ended" ? t.plans : t.example}

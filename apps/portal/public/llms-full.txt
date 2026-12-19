@@ -44,7 +44,7 @@ privadas ficam fora desta superfície.
 
 ## Implantação empresarial
 
-O piloto Brasil funciona por proposta e validação de disponibilidade. Para uma agente e um produto, a implantação única de R$ 990 inclui roteiro, respostas aprovadas e ensaio. As referências mensais são Essencial por R$ 397 com 15 conversas de até 5 minutos cada, Comercial por R$ 897 com 35 de até 7 minutos e Equipe por R$ 1.597 com 70 de até 7 minutos. Uma conversa por vez. A integração com CRM exige avaliação e orçamento à parte. As assinaturas em dólar no portal são independentes e podem ter cobrança automática de excedentes.
+O piloto Brasil funciona por proposta e validação de disponibilidade. Para uma agente e um produto, a implantação única de R$ 990 inclui roteiro, respostas aprovadas e ensaio. As referências mensais são Essencial por R$ 397 com 15 conversas de até 5 minutos cada, Comercial por R$ 897 com 35 de até 7 minutos e Equipe por R$ 1.597 com 70 de até 7 minutos. Uma conversa por vez. A integração com CRM exige avaliação e orçamento à parte. Criar a conta no portal é gratuito e o site não faz cobrança automática.
 
 ## Idiomas e preços por país
 
@@ -93,6 +93,8 @@ A demonstração pública usa uma simulação isolada, dados sintéticos e estad
 - Home em espanhol: https://closer.axtroai.com/es
 - Planos em inglês: https://closer.axtroai.com/en/pricing
 - Planos em espanhol: https://closer.axtroai.com/es/precios
+- Termos de Uso: https://closer.axtroai.com/termos (inglês em https://closer.axtroai.com/en/terms, espanhol em https://closer.axtroai.com/es/terminos)
+- Aviso de Privacidade: https://closer.axtroai.com/privacidade (inglês em https://closer.axtroai.com/en/privacy, espanhol em https://closer.axtroai.com/es/privacidad)
 - Simulação guiada em https://closer.axtroai.com/demo/mary
 - Login: https://closer.axtroai.com/login
 - Criação de conta: https://closer.axtroai.com/signup

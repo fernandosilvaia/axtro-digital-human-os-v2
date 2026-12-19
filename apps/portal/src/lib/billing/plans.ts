@@ -101,6 +101,19 @@ export const PLAN_CATALOG: Readonly<Record<PlanId, PlanDefinition>> = Object.fre
 
 export const PLAN_ORDER: readonly PlanId[] = Object.freeze(["piloto", "crescimento", "escala"]);
 
+/**
+ * D-V2-252 (2026-12-19). O catálogo comercial é a tabela por país de
+ * src/lib/lia/offer.ts, contratada por proposta. O catálogo acima, por
+ * conversa e em dólar, nunca teve assinante e deixou de ser oferecido: novos
+ * checkouts ficam fechados até a cobrança automática ser refeita sobre a
+ * tabela aprovada. Reabrir exige decisão registrada e
+ * BILLING_SELF_SERVE_CHECKOUT=open no serviço. Assinaturas existentes seguem
+ * gerenciáveis pelo portal de cobrança, e o webhook continua ativo.
+ */
+export function selfServeCheckoutOpen(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
+  return (env.BILLING_SELF_SERVE_CHECKOUT ?? "").trim() === "open";
+}
+
 export function isPlanId(value: unknown): value is PlanId {
   return value === "piloto" || value === "crescimento" || value === "escala";
 }
