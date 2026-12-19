@@ -2,6 +2,8 @@
 
 ## M5-03 · Preço de entrada no site e na Lia, 19/12/2026
 
+Produção verificada em 19/12/2026. Portal e1ec800, deploy 61034f1d-03a4-480b-a8c3-52e5aa4e338c em SUCCESS, publicado pelo responsável no próprio terminal (o modo automático do agente bloqueia o `railway up`). No domínio do Closer, a partir de um IP dos EUA: prontidão 200 com todas as checagens verdadeiras; `/precos` com "Planos a partir de US$ 197 / mês mais implantação única", `/en/pricing` com "Plans from $197 / month plus a one-time setup" e `/es/precios` com "Planes desde US$ 197 / mes más implementación única", sem nenhum outro valor de plano ou de implantação na página; a raiz leva a `/en`; termos, robots e sitemap em 200.
+
 Pedido do responsável: "a partir de" no site e cobrança por link depois da demonstração, com foco em alta conversão. Decisão D-V2-254.
 
 Site, nos três idiomas e por país do IP. `/precos` e o bloco de preços da home mostram "planos a partir de" a mensalidade de entrada do mercado mais implantação única, o que define o plano e os três passos da contratação (demonstração, proposta, início). CTA principal "Agendar demonstração". Simulador só com a margem contra o preço de entrada. Saíram a tabela completa, o valor da implantação, o primeiro mês e a Operação dedicada com preço, também do FAQ, das descrições, dos dados estruturados e de `llms.txt` e `llms-full.txt`. A Lia cita só o preço de entrada e conduz para a demonstração.
@@ -10,7 +12,7 @@ Arquivos principais: `apps/portal/src/app/brasil.tsx`, `brasil.css`, `precos/pag
 
 Verificação local: typecheck e lint limpos, `pnpm test` com 2.618 testes Node aprovados e 2 pulados mais 120 Python OK, `validate_all` com 9 checagens, `e2e:public` com 21 aprovados. `e2e/portal-local.spec.ts` foi ajustado mas não rodado (exige banco local). Conferido no navegador local em desktop e celular, nos três idiomas, sem rolagem lateral.
 
-Pendente: cobrança por link (ADR 068, branch própria) e ensaio ao vivo do roteiro novo da Lia.
+Pendente: ensaio ao vivo do roteiro novo da Lia. A cobrança por link (ADR 068) está pronta na branch `claude/closer-cobranca-link`, commit 99caf0a, fora de produção.
 
 ## M5-03 · Termos em três idiomas, catálogo único, cota da Lia e buscadores, 19/12/2026
 
