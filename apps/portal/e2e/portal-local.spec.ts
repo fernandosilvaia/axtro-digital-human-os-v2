@@ -561,12 +561,12 @@ test("visitante compara planos, explora as perguntas e valida os formulários se
     await expect(item.locator("p")).toBeHidden();
   }
   await page.getByRole("link", { name: "Planos e preços" }).click();
-  const plans = page.getByRole("link", { name: /^Pedir proposta / });
-  await expect(plans).toHaveCount(3);
-  for (const plan of ["Essencial", "Comercial", "Equipe"]) {
-    await page.getByRole("link", {name: "Pedir proposta " + plan}).click();
-    await expect(page.locator('#agendar [name=plan]')).toHaveValue(plan);
-  }
+  // D-V2-254: o site mostra só o preço de entrada. O plano sai na proposta, depois da demonstração.
+  await expect(page.locator("#implantacao")).toContainText("R$ 397");
+  await expect(page.locator("#implantacao")).not.toContainText(/R\$ (?:897|1\.597|990)/);
+  await page.getByRole("link", { name: "Agendar demonstração" }).click();
+  await expect(page.locator("#agendar").getByLabel("Com especialista")).toBeChecked();
+  await expect(page.locator("#agendar [name=plan]")).toHaveCount(0);
   // D-V2-252: o catálogo em dólar saiu da página. A contratação é por proposta.
   await expect(page.locator(".br-usd")).toHaveCount(0);
   await expect(page.getByText("O site não faz cobrança automática.", { exact: false })).toBeVisible();
@@ -702,7 +702,7 @@ test("administrador percorre o painel, simula proposta, confere histórico e enc
     await page.getByRole("link", { name: "Ver todos os planos" }).click();
     const tab = await pricing;
     await expect(tab).toHaveURL(/\/precos$/);
-    await expect(tab.getByRole("link", { name: /^Pedir proposta / })).toHaveCount(3);
+    await expect(tab.getByRole("link", { name: "Agendar demonstração" })).toHaveCount(1);
     await tab.close();
     await visit("/dashboard");
     await page.getByRole("button", { name: "Sair da conta" }).click();

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { createPageMetadata } from "@/lib/site";
 import { visitorMarket } from "@/lib/i18n/geo";
 import { PRICING_PATH } from "@/lib/i18n/region";
-import { DEDICATED } from "@/lib/lia/offer";
 import { pricingSchema } from "@/lib/seo";
 import { Brasil } from "../brasil";
 import { CloserMark } from "../brand";
@@ -16,7 +15,7 @@ import "../studio.css";
 
 export const metadata = createPageMetadata({
   title: "Preços do closer de IA em vídeo | Axtro Closer AI Human",
-  description: "Planos do closer de IA em vídeo a partir de R$ 397 por mês mais R$ 990 de implantação. Simule quantas vendas pagam o plano e peça sua proposta.",
+  description: "Planos do closer de IA em vídeo a partir de R$ 397 por mês. Veja o que define o valor, simule quantas vendas pagam a agente e agende uma demonstração.",
   path: "/precos",
   languages: PRICING_PATH,
   keywords: ["preço closer de IA", "quanto custa closer de IA", "planos de agente de IA em vídeo", "vendedor de IA preço", "SDR de IA preço"],
@@ -25,7 +24,6 @@ export const metadata = createPageMetadata({
 const PRICING_SCHEMA = pricingSchema("pt", {
   name: "Axtro Closer AI Human, planos do closer de IA em vídeo",
   description: "Agente de IA em vídeo para conversas comerciais, com franquia mensal de conversas, implantação assistida e identificação da IA.",
-  names: { Essencial: "Essencial", Comercial: "Comercial", Equipe: "Equipe", [DEDICATED]: DEDICATED },
   home: "Início", pricing: "Preços",
 });
 
@@ -47,9 +45,9 @@ export default async function PricingPage() {
         <Link href="/login" className="btn btn-ghost">Entrar</Link>
       </nav>
       <header className="pricing-header">
-        <span className="section-kicker">{market === "br" ? "Piloto Brasil · Planos e preços" : "Piloto · Planos e preços"}</span>
-        <h1 id="pricing-title">Quantas vendas cobrem o seu piloto?</h1>
-        <p>Veja o custo do primeiro mês, <a href="#simular">calcule com sua margem</a> e <a href="#agendar">peça uma reunião</a> para testar a agente em português na sala Axtro.</p>
+        <span className="section-kicker">{market === "br" ? "Planos e preços · Brasil" : "Planos e preços"}</span>
+        <h1 id="pricing-title">Quantas vendas pagam o seu closer de IA?</h1>
+        <p>Os planos começam no preço de entrada abaixo. <a href="#simular">Calcule com sua margem</a> e <a href="#agendar">agende uma demonstração</a> para receber a proposta exata do seu volume.</p>
       </header>
       <Brasil pricing market={market} />
       <div className="pricing-terms">
@@ -59,8 +57,8 @@ export default async function PricingPage() {
           <p>Zoom, Meet e Teams ainda indisponíveis. Reuniões externas exigem consentimento individual por participante.</p>
         </section>
         <section>
-          <h2>Como funciona a contratação</h2>
-          <p>Os planos são contratados por proposta, com a equipe, na tabela do seu país. A implantação é cobrada uma única vez, à parte da mensalidade.</p>
+          <h2>Proposta e pagamento</h2>
+          <p>O valor do seu plano sai na proposta, na moeda do seu país, depois da demonstração. A implantação é cobrada uma única vez, à parte da mensalidade.</p>
           <p>O site não faz cobrança automática. Criar a conta no portal é gratuito e serve para avaliar a plataforma.</p>
         </section>
       </div>

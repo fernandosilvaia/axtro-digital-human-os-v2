@@ -409,3 +409,16 @@ Migration `0091_lia_hero_rolling_window.sql`, aplicada em produção em 19/12/20
 
 Fora desta decisão. Capacidade acima de 20 conversas por janela depende de plano pago na conta de vídeo, que é compra e segue como decisão do responsável.
 
+## D-V2-254. Site mostra só o preço de entrada; tabela completa na proposta
+
+19/12/2026. Decisão do responsável ("a partir de" no site e cobrança por link), com a execução delegada para alta conversão. Revisa o [ADR 067](../adr/ADR-067-lia-hero.md) e a apresentação pública do D-V2-252. A tabela por país continua sendo o catálogo comercial único em `CATALOG` (`apps/portal/src/lib/lia/offer.ts`). O que muda é o que aparece em público.
+
+O que o visitante vê, nos três idiomas e no mercado do próprio IP: "planos a partir de" a mensalidade do Essencial do país (R$ 397, US$ 197 ou US$ 79), mais "implantação única" sem o valor. Em `/precos` e no bloco da home, três cartões: o preço de entrada com o que está incluído e o botão "Agendar demonstração", o que define o plano (conversas por mês, duração, cargos, idiomas e CRM) e como funciona a contratação (demonstração, proposta, início). O simulador ficou só com a margem por venda contra a mensalidade de entrada. Os outros planos, o valor da implantação, o total do primeiro mês e a Operação dedicada saem da página, do FAQ, das descrições, dos dados estruturados (`AggregateOffer` só com `lowPrice`) e de `llms.txt` e `llms-full.txt`. O bloco de contato abaixo dos preços passou a ser a demonstração com especialista. Continua possível pedir informações por e-mail sem reunião.
+
+A Lia. Diz só o preço de entrada, explica do que depende o valor final e conduz para a demonstração. Não cita outros planos, o valor da implantação, o total do primeiro mês nem faixas. Não dimensiona plano ao vivo. A recomendação por volume e duração (`recommendOffer`) continua no código para a proposta da equipe. A mudança de roteiro não foi ensaiada ao vivo.
+
+Por que. Para um produto com implantação assistida, a tabela completa no site leva o visitante a comparar números antes de ver valor. O preço de entrada filtra quem não tem orçamento sem afastar quem tem, e mantém a resposta direta para buscadores e assistentes de IA, que perguntam "quanto custa". O valor exato depois da demonstração permite propor o plano certo para o volume.
+
+O aviso de que o plano de entrada pode exibir a marca do fornecedor de vídeo continua visível nos três idiomas. Nenhuma promessa nova de prazo, garantia ou resultado.
+
+Cobrança. A cobrança por link gerado pela equipe depois da proposta é a parte seguinte desta decisão e fica no ADR 068, em branch própria. Até lá, a contratação segue como no D-V2-252: proposta com a equipe e checkout direto fechado.

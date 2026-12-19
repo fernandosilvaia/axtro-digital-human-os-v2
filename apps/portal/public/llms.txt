@@ -29,38 +29,38 @@ O Axtro Closer AI Human é a experiência comercial do Axtro Digital Human OS. E
 
 ## Implantação empresarial
 
-O piloto Brasil funciona por proposta e validação de disponibilidade. Para uma agente e um produto, a implantação única de R$ 990 inclui roteiro, respostas aprovadas e ensaio. As referências mensais são Essencial por R$ 397 com 15 conversas de até 5 minutos cada, Comercial por R$ 897 com 35 de até 7 minutos e Equipe por R$ 1.597 com 70 de até 7 minutos. Uma conversa por vez. A integração com CRM exige avaliação e orçamento à parte. Criar a conta no portal é gratuito e o site não faz cobrança automática.
+O Axtro Closer AI Human é contratado por proposta, depois de uma demonstração de 30 minutos com um especialista. A implantação, cobrada uma única vez, inclui roteiro, respostas aprovadas e ensaio com a equipe. O valor mensal depende de quantas conversas por mês, da duração de cada uma, dos cargos da agente, dos idiomas e das integrações. No plano de entrada, uma conversa por vez. A integração com CRM exige avaliação e orçamento à parte. Aprovada a proposta, a equipe envia a cobrança da implantação e da primeira mensalidade. Criar a conta no portal é gratuito e o site não faz cobrança automática.
 
 ## Idiomas e preços por país
 
-O site público existe em português (https://closer.axtroai.com/), inglês (https://closer.axtroai.com/en) e espanhol (https://closer.axtroai.com/es). A página inicial abre no idioma do país do visitante e o seletor de idioma permite trocar. Os preços seguem o mercado da empresa contratante e as franquias são as mesmas em todos eles.
+O site público existe em português (https://closer.axtroai.com/), inglês (https://closer.axtroai.com/en) e espanhol (https://closer.axtroai.com/es). A página inicial abre no idioma do país do visitante e o seletor de idioma permite trocar. os preços seguem o mercado da empresa contratante.
 
-- Brasil, em reais: Essencial R$ 397, Comercial R$ 897 e Equipe R$ 1.597 por mês, com implantação única de R$ 990.
-- Estados Unidos e demais países, em dólares americanos: Essential US$ 197, Commercial US$ 447 e Team US$ 797 por mês, com implantação única de US$ 990.
-- América Latina de língua espanhola, em dólares americanos: Esencial US$ 79, Comercial US$ 179 e Equipo US$ 319 por mês, com implantação única de US$ 199.
-- Operação dedicada, depois do piloto, com 1.800 minutos por mês, reuniões de até 15 minutos e avatar e voz próprios: R$ 5.000 por mês no Brasil, US$ 2.497 nos Estados Unidos e US$ 997 na América Latina. A implantação única custa R$ 5.000, US$ 2.500 e US$ 997.
+- Brasil, em reais: planos a partir de R$ 397 por mês, mais implantação única.
+- Estados Unidos e demais países, em dólares americanos: planos a partir de US$ 197 por mês, mais implantação única.
+- América Latina de língua espanhola, em dólares americanos: planos a partir de US$ 79 por mês, mais implantação única.
+- Volumes maiores, avatar e voz da própria marca e integrações são orçados na Operação dedicada ou em projeto sob medida.
 
-São valores de referência para proposta, sem impostos locais e sujeitos a validação técnica. Planos em https://closer.axtroai.com/en/pricing e https://closer.axtroai.com/es/precios.
+São valores de referência do plano de entrada, sem impostos locais e sujeitos a validação técnica. O valor final sai na proposta. Preços em https://closer.axtroai.com/precos, https://closer.axtroai.com/en/pricing e https://closer.axtroai.com/es/precios.
 
 ## Cargos da agente em vídeo
 
 Closer e SDR de entrada estão prontos para piloto. Demonstração de produto, recuperação de vendas, renovação e expansão, onboarding, sucesso do cliente, suporte de primeiro nível, cobrança amigável, recepção e agendamento, triagem de candidatos e treinamento de vendas usam o mesmo sistema e são contratados sob projeto, com escopo, prazo e orçamento próprios. Em setores regulados, como seguros, crédito, saúde e jurídico, a agente explica, coleta informações e agenda, e um profissional habilitado conclui.
 
-O vídeo em https://closer.axtroai.com/#teste é uma reunião fictícia pré-gravada com personagens gerados por IA. A cena ilustra uma objeção de preço e um pedido de proposta. Para uma proposta, selecione um plano em https://closer.axtroai.com/#implantacao. Para conversar com um especialista, o formulário em https://closer.axtroai.com/#agendar permite reservar uma ligação de 30 minutos em um horário livre de Brasília. A confirmação aparece na tela. O cadastro não gera cobrança. A demonstração ao vivo da Lia depende de vagas disponíveis. A Lia detecta o idioma da fala e pode acompanhar a troca de idioma na mesma conversa. A equipe da Axtro valida a configuração de vídeo para cada projeto.
+O vídeo em https://closer.axtroai.com/#teste é uma reunião fictícia pré-gravada com personagens gerados por IA. A cena ilustra uma objeção de preço e um pedido de proposta. Para receber uma proposta, o formulário de demonstração em https://closer.axtroai.com/#agendar permite reservar uma ligação de 30 minutos em um horário livre de Brasília. A confirmação aparece na tela. O cadastro não gera cobrança. A demonstração ao vivo da Lia depende de vagas disponíveis. A Lia detecta o idioma da fala e pode acompanhar a troca de idioma na mesma conversa. A equipe da Axtro valida a configuração de vídeo para cada projeto.
 
 ## Respostas diretas
 
 - O que é um closer de IA em vídeo? É uma agente de inteligência artificial com rosto e voz que conversa por vídeo com o cliente, responde objeções com o conteúdo aprovado pela empresa e pede a decisão. Ela se identifica como IA e passa a conversa para um vendedor quando o roteiro exige.
-- Quanto custa no Brasil? O piloto custa a partir de R$ 397 por mês, com implantação única de R$ 990. Comercial R$ 897, Equipe R$ 1.597 e Operação dedicada R$ 5.000 por mês.
+- Quanto custa no Brasil? Os planos começam em R$ 397 por mês, mais uma implantação única. O valor exato depende do volume de conversas, da duração e dos cargos da agente, e sai na proposta depois de uma demonstração de 30 minutos.
 - Qual a diferença para um chatbot? O chatbot responde por texto. O closer de IA em vídeo conversa por voz e vídeo em tempo real, segue o roteiro de venda aprovado e pede a decisão.
 
 ## In English
 
-Axtro Closer AI Human is an AI video closer by Axtro AI. It is an AI agent with a face and a voice that talks to customers on video, answers objections with content approved by the company, asks for the decision and hands the conversation to a salesperson when the script requires it. It always identifies itself as AI. Closer and inbound SDR are ready for a pilot. Product demos, onboarding, customer success, first-line support, scheduling, candidate screening and sales training are delivered as custom projects. Pricing in the United States and other countries: Essential US$ 197, Commercial US$ 447 and Team US$ 797 per month, with a one-time US$ 990 setup, and the Dedicated operation at US$ 2,497 per month. These are reference prices for a proposal, before taxes. English page: https://closer.axtroai.com/en. Pricing: https://closer.axtroai.com/en/pricing.
+Axtro Closer AI Human is an AI video closer by Axtro AI. It is an AI agent with a face and a voice that talks to customers on video, answers objections with content approved by the company, asks for the decision and hands the conversation to a salesperson when the script requires it. It always identifies itself as AI. Closer and inbound SDR are ready for a pilot. Product demos, onboarding, customer success, first-line support, scheduling, candidate screening and sales training are delivered as custom projects. Plans in the United States and other countries start at US$ 197 per month, plus a one-time setup. The exact price depends on volume, conversation length and the agent's roles, and comes in the proposal after a 30-minute demo. Reference prices before taxes. English page: https://closer.axtroai.com/en. Pricing: https://closer.axtroai.com/en/pricing.
 
 ## En español
 
-Axtro Closer AI Human es un closer de IA en video de Axtro AI. Es una agente de IA con rostro y voz que conversa por video con el cliente, responde objeciones con el contenido aprobado por la empresa, pide la decisión y pasa la conversación a un vendedor cuando el guion lo exige. Siempre se identifica como IA. Closer y SDR de entrada están listos para piloto. Demostración de producto, onboarding, éxito del cliente, soporte de primer nivel, agenda, selección de candidatos y entrenamiento de ventas se entregan como proyecto a medida. Precios para América Latina: Esencial US$ 79, Comercial US$ 179 y Equipo US$ 319 al mes, con implementación única de US$ 199, y la Operación dedicada a US$ 997 al mes. Son valores de referencia para propuesta, sin impuestos. Página en español: https://closer.axtroai.com/es. Precios: https://closer.axtroai.com/es/precios.
+Axtro Closer AI Human es un closer de IA en video de Axtro AI. Es una agente de IA con rostro y voz que conversa por video con el cliente, responde objeciones con el contenido aprobado por la empresa, pide la decisión y pasa la conversación a un vendedor cuando el guion lo exige. Siempre se identifica como IA. Closer y SDR de entrada están listos para piloto. Demostración de producto, onboarding, éxito del cliente, soporte de primer nivel, agenda, selección de candidatos y entrenamiento de ventas se entregan como proyecto a medida. Para América Latina, los planes empiezan en US$ 79 al mes, más una implementación única. El valor exacto depende del volumen, la duración y los roles de la agente, y llega en la propuesta después de una demostración de 30 minutos. Valores de referencia sin impuestos. Página en español: https://closer.axtroai.com/es. Precios: https://closer.axtroai.com/es/precios.
 
 ## Limites importantes
 

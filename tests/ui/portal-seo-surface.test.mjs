@@ -156,11 +156,20 @@ test("portal sitemap, legal metadata and AI discovery policy remain internally c
     assert.match(document, /Treinamento de modelos/);
     assert.doesNotMatch(document, /portal-production-b43e\.up\.railway\.app/);
   }
-  assert.match(pricing, /sala Axtro/);
+  assert.match(pricing, /agende uma demonstração<\/a> para receber a proposta exata do seu volume/);
   assert.match(pricing, /ainda indisponíveis\. Reuniões externas exigem consentimento individual por participante/);
   // D-V2-252: a página pública mostra só a tabela aprovada. O catálogo por conversa em dólar saiu.
   assert.doesNotMatch(pricing, /br-usd|PLAN_CATALOG|PLAN_ORDER|formatUsdCents|Assinaturas em dólar|assine em Configurações|por conversa extra/);
-  assert.match(pricing, /contratados por proposta, com a equipe, na tabela do seu país/);
+  assert.match(pricing, /O valor do seu plano sai na proposta, na moeda do seu país, depois da demonstração/);
+  // D-V2-254: o site mostra só o preço de entrada de cada país. Os demais planos, a implantação
+  // e a Operação dedicada saem na proposta, depois da demonstração.
+  for (const file of ["src/app/page.tsx", "src/app/landing-intl.tsx", "src/app/brasil.tsx", "src/app/precos/page.tsx",
+    "src/app/precos/implantacao.tsx", "src/app/i18n/en.ts", "src/app/i18n/es.ts", "src/lib/seo.ts", "src/lib/lia/persona.ts",
+    "public/llms.txt", "public/llms-full.txt"]) {
+    const source = read(`apps/portal/${file}`);
+    assert.doesNotMatch(source, /R\$ ?(?:897|1\.597|990|5\.000)\b|US\$ ?(?:447|797|179|319|199|990|2[.,]49[57]|997)\b|\$(?:990|447|797)\b/, file);
+    assert.doesNotMatch(source, /monthly\.(?:Comercial|Equipe)|dedicated\.monthly|CATALOG\[market\]\.setup|table\.setup|\{(?:setup|commercial|team|dedicated)\}/, file);
+  }
   assert.match(pricing, /O site não faz cobrança automática/);
   assert.doesNotMatch(read("apps/portal/src/app/brasil.css"), /br-usd/);
   // Nenhuma superfície pública pode prometer assinatura direta enquanto o checkout está fechado.
@@ -213,15 +222,15 @@ test("assisted implementation stays separate from billing, the live demo and ava
   const pilot = read("apps/portal/src/app/brasil.tsx");
   assert.match(pilot, /id="implantacao"/);
   const offer = read("apps/portal/src/lib/lia/offer.ts");
-  assert.match(pilot, /import .*OFFERS.* from "..\/lib\/lia\/offer"/);
+  assert.match(pilot, /import \{ CATALOG, startingPrice \} from "..\/lib\/lia\/offer"/);
   assert.match(offer, /SETUP = 990/);
   for (const [name, price, number, length] of [["Essencial",397,15,5],["Comercial",897,35,7],["Equipe",1597,70,7]]) {
     assert.ok(offer.includes(`name: "${name}", monthly: ${price}, calls: ${number}, minutes: ${length}`));
   }
   assert.match(proposal, /id="agendar"/);
-  assert.match(proposal, /<ContactForm key=\{plan/);
+  assert.match(proposal, /<ContactForm locale=\{locale\} market=\{market\} \/>/);
   assert.match(proposal, /mailto:/);
-  assert.match(pilot, /Sem cobrança automática no piloto/);
+  assert.match(pilot, /O site não faz cobrança automática/);
   assert.doesNotMatch(pilot + proposal + examples, /\bfetch\(|localStorage|sessionStorage|<form|\/api\/|\/signup/);
   for (const page of [home, read("apps/portal/public/llms.txt"), read("apps/portal/public/llms-full.txt")]) {
     assert.match(page, /demonstração ao vivo da Lia depende de vagas disponíveis/);

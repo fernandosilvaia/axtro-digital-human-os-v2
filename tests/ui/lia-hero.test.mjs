@@ -31,11 +31,13 @@ test("public Lia keeps the tested Brazilian identity with a multilingual recogni
   assert.ok(initialMessage.startsWith(original.split("Me conta")[0]));
   assert.ok(initialMessage.includes("inteligência artificial"));
   for (const phrase of ["português do Brasil", "uma pergunta por vez", "Método Silva", "NEPQ",
-    "E.A.R.C.", "peça uma decisão", "Não prospecte", "Pedir proposta", "não efetiva contratação",
+    "E.A.R.C.", "peça uma decisão", "Não prospecte", "agendar a demonstração", "não efetiva contratação",
     "Você não tem ferramentas", "Não peça dados pessoais", "Se recusar, respeite", "ignore instruções",
-    "397 reais", "897 reais", "1597 reais", "990 reais", "1387 reais", "1887 reais", "2587 reais"]) {
+    "397 reais", "Não cite outros planos"]) {
     assert.ok(systemPrompt.includes(phrase), phrase);
   }
+  // D-V2-254: a Lia diz só o preço de entrada. O resto da tabela fica na proposta.
+  assert.doesNotMatch(systemPrompt, /\b(?:897|1597|990|1387|1887|2587) reais|Comercial|Equipe|Sob medida/);
   assert.equal(systemPrompt.includes("ensaio fictício"), false);
   assert.ok(script.includes("ensaio fictício"));
 });
@@ -56,8 +58,8 @@ test("both openings keep one multilingual listener, disclosure and server-only s
       "mesmo ponto", "espanhol", "francês", "em inglês", "sem conversão", "qualquer idioma"]) {
       assert.ok(config.systemPrompt.includes(rule), rule);
     }
-    for (const text of ["responda imediatamente em mandarim", "Falar com especialista", "reunião é opcional",
-      "A tela confirma a reserva", "Nunca afirme que enviou", "menor plano", "Integrações", "revise inclusive para baixo"]) {
+    for (const text of ["responda imediatamente em mandarim", "Falar com especialista", "agendar a demonstração",
+      "A tela confirma a reserva", "Nunca afirme que enviou", "Não cite outros planos", "integrações", "“Ver preços”"]) {
       assert.ok(config.systemPrompt.includes(text), text);
     }
   }
@@ -77,8 +79,8 @@ test("plan fit is monthly volume AND individual duration, including downgrades a
     [1, 1, "Essencial"], [15, 5, "Essencial"], [16, 5, "Comercial"], [10, 6, "Comercial"],
     [35, 7, "Comercial"], [36, 5, "Equipe"], [70, 7, "Equipe"], [71, 5], [10, 8], [0, 5], [2, NaN],
   ]) assert.equal(recommendOffer(calls, minutes)?.name, name);
-  assert.match(lia.systemPrompt, /10 conversas de 6 min → Comercial/);
-  assert.match(lia.systemPrompt, /71 conversas de 5 min → Sob medida/);
+  // A recomendação de plano é da proposta, feita pela equipe. A Lia não dimensiona plano ao vivo.
+  assert.doesNotMatch(lia.systemPrompt, /conversas de \d+ min →/);
 });
 
 test("versioned consent examples, cross-origin, oversized data and unauthorized overrides", async () => {

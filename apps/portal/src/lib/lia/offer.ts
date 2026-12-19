@@ -54,6 +54,14 @@ export const CATALOG: Readonly<Record<Market, RegionalCatalog>> = {
   },
 };
 
+/**
+ * Preço de entrada mostrado no site e dito pela Lia: a mensalidade do menor
+ * plano do mercado. D-V2-254: a tabela completa só aparece na proposta.
+ */
+export function startingPrice(market: Market): number {
+  return CATALOG[market].monthly.Essencial;
+}
+
 // Premissas de custo para a trava de margem. Vídeo US$ 0,12 por minuto
 // adicional, mais US$ 0,05 de voz, modelo e sala, mais 10% de reconexões.
 // O câmbio de referência é conservador de propósito: o real mais fraco do que

@@ -1,5 +1,17 @@
 # Progresso de implementação
 
+## M5-03 · Preço de entrada no site e na Lia, 19/12/2026
+
+Pedido do responsável: "a partir de" no site e cobrança por link depois da demonstração, com foco em alta conversão. Decisão D-V2-254.
+
+Site, nos três idiomas e por país do IP. `/precos` e o bloco de preços da home mostram "planos a partir de" a mensalidade de entrada do mercado mais implantação única, o que define o plano e os três passos da contratação (demonstração, proposta, início). CTA principal "Agendar demonstração". Simulador só com a margem contra o preço de entrada. Saíram a tabela completa, o valor da implantação, o primeiro mês e a Operação dedicada com preço, também do FAQ, das descrições, dos dados estruturados e de `llms.txt` e `llms-full.txt`. A Lia cita só o preço de entrada e conduz para a demonstração.
+
+Arquivos principais: `apps/portal/src/app/brasil.tsx`, `brasil.css`, `precos/page.tsx`, `precos/implantacao.tsx`, `page.tsx`, `landing-intl.tsx`, `i18n/en.ts`, `i18n/es.ts`, `src/lib/seo.ts`, `src/lib/lia/offer.ts` (`startingPrice`), `src/lib/lia/persona.ts`, `public/llms*.txt`. Testes: `tests/ui/portal-i18n.test.mjs`, `lia-hero.test.mjs`, `portal-seo-surface.test.mjs` (regressão contra a tabela completa em público) e os fluxos de `e2e/public-discovery.spec.ts` e `e2e/portal-local.spec.ts`.
+
+Verificação local: typecheck e lint limpos, `pnpm test` com 2.618 testes Node aprovados e 2 pulados mais 120 Python OK, `validate_all` com 9 checagens, `e2e:public` com 21 aprovados. `e2e/portal-local.spec.ts` foi ajustado mas não rodado (exige banco local). Conferido no navegador local em desktop e celular, nos três idiomas, sem rolagem lateral.
+
+Pendente: cobrança por link (ADR 068, branch própria) e ensaio ao vivo do roteiro novo da Lia.
+
 ## M5-03 · Termos em três idiomas, catálogo único, cota da Lia e buscadores, 19/12/2026
 
 Produção verificada em 19/12/2026. Portal fd88825, deploy c6228e1c-f836-42e8-b96b-d9f24ba3905f em SUCCESS. No domínio do Closer: prontidão 200, as seis páginas legais em 200 sem login com a frase de referência nas quatro traduções, vizinhas como `/en/terms/x` e `/es/privacy` levando ao login, `/precos` sem vestígio do catálogo antigo, página inicial dos três idiomas sem promessa de assinatura direta, sitemap com 12 endereços incluindo as seis páginas legais, as duas metatags de verificação no HTML e a raiz em 200 para os robôs do Google e do Bing. Google Search Console verificou a propriedade pela metatag e aceitou o sitemap. Bing Webmaster Tools verificou o site e recebeu o sitemap, em processamento.

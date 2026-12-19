@@ -107,7 +107,7 @@ for (const viewport of [
       await page.goto("/precos");
       await expectCanonicalMetadata(page, "/precos");
       await expectNoHorizontalOverflow(page);
-      await expect(page.getByRole("link", { name: /^Pedir proposta / })).toHaveCount(3);
+      await expect(page.getByRole("link", { name: "Agendar demonstração" })).toHaveCount(1);
     });
 
     test("exemplos e pedido de implantação funcionam sem iniciar chamadas nem enviar dados", async ({ page, baseURL }) => {
@@ -179,7 +179,6 @@ for (const viewport of [
       await page.locator("#sistema").scrollIntoViewIfNeeded();
       await page.locator("#implantacao").scrollIntoViewIfNeeded();
       await expect.poll(() => video.evaluate(el => (el as HTMLVideoElement).paused)).toBe(true);
-      await page.getByRole("link", { name: "Pedir proposta Comercial" }).click();
       await stage.getByRole("link", { name: "Falar com especialista" }).click();
       await expect(page.locator("#agendar").getByLabel("Com especialista")).toBeChecked();
       const booking = page.locator("#agendar");
@@ -200,47 +199,33 @@ for (const viewport of [
       await expect(booking.getByRole("checkbox")).not.toBeChecked();
       await page.getByRole("link", { name: "Ver planos para a minha empresa" }).click();
       await expect(page).toHaveURL(/\/precos#implantacao$/);
-      const cards = page.locator(".br-options article");
+      // D-V2-254: só o preço de entrada. A tabela completa e a implantação saem na proposta.
+      const cards = page.locator(".br-from article");
       await expect(cards).toHaveCount(3);
-      for (const [index, total] of ["1.387", "1.887", "2.587"].entries()) {
-        await expect(cards.nth(index)).toContainText("R$ " + total);
-      }
+      await expect(cards.first()).toContainText("R$ 397");
+      await expect(page.locator("#implantacao")).not.toContainText(/R\$ (?:897|1\.597|990|1\.387)/);
       const result = page.locator(".br-result");
-      const range = page.getByRole("slider", { name: /Conversas por mês/ });
+      await expect(result).toContainText("R$ 397 por mês");
       await expect(result).toContainText("1 venda adicional");
-      await range.press("ArrowRight");
-      await expect(result).toContainText("Comercial");
-      await expect(result).toContainText("2 vendas adicionais");
       const margin = page.getByLabel("Margem por venda");
       await margin.fill("0");
       await expect(result).toContainText("Informe a margem");
-      await margin.fill("250");
+      await margin.fill("100");
       await expect(result).toContainText("4 vendas adicionais");
-      await range.press("End");
-      await expect(result).toContainText("sob medida");
-      await range.press("ArrowLeft");
-      await expect(result).toContainText("Equipe");
-      await page.getByLabel("Duração por conversa").selectOption("8");
-      await expect(result).toContainText("sob medida");
-      await page.getByRole("link", { name: "Quero uma proposta para este cenário" }).click();
+      await page.getByRole("link", { name: "Quero ver a Lia na minha oferta" }).click();
       const form = page.getByRole("form", { name: "Contato com a Axtro" });
-      await expect(form.locator("input[name=plan]")).toHaveValue("Sob medida");
-      await page.getByRole("link", { name: "Pedir proposta Comercial" }).click();
-      await expect(form.locator("input[name=plan]")).toHaveValue("Comercial");
-      await expect(form.getByLabel("Proposta")).toBeChecked();
-      await expect(form.getByRole("group", {name:"Escolha a data da ligação"})).toHaveCount(0);
-      await form.getByRole("checkbox").check();
-      await form.getByLabel("Com especialista").check();
-      await expect(form.getByRole("checkbox")).not.toBeChecked();
+      await expect(form.locator("input[name=plan]")).toHaveCount(0);
       await expect(form.getByLabel("Com especialista")).toBeChecked();
       await expect(form.getByRole("group", {name:"Escolha a data da ligação"})).toBeVisible();
-      await expect(form.getByRole("button", { name: "Confirmar agendamento" })).toBeVisible();
-      await expect(form.locator("input[name=plan]")).toHaveValue("Comercial");
-      await page.getByRole("link", { name: "Pedir proposta Comercial" }).click();
-      await expect(form.getByLabel("Proposta")).toBeChecked();
+      await form.getByLabel("Informações").check();
       await expect(form.getByRole("group", {name:"Escolha a data da ligação"})).toHaveCount(0);
+      await form.getByRole("checkbox").check();
+      await page.getByRole("link", { name: "Agendar demonstração" }).click();
+      await expect(form.getByLabel("Com especialista")).toBeChecked();
       await expect(form.getByRole("checkbox")).not.toBeChecked();
-      await form.getByRole("button", { name: "Pedir proposta" }).click();
+      await expect(form.getByRole("button", { name: "Confirmar agendamento" })).toBeVisible();
+      await form.getByLabel("Informações").check();
+      await form.getByRole("button", { name: "Pedir informações" }).click();
       await expect(form.getByLabel("Seu nome")).toBeFocused();
       await expectNoHorizontalOverflow(page);
       expect(effects).toEqual([]);

@@ -11,16 +11,16 @@ import { isPublicDemoEnabled } from "@/lib/public-demo/server-session";
 import { absoluteUrl, createPageMetadata, SITE_NAME } from "@/lib/site";
 import { visitorMarket } from "@/lib/i18n/geo";
 import { fill, formatMoney, HOME_PATH, HTML_LANG, PRICING_PATH, PRIVACY_PATH, TERMS_PATH, type Locale, type Market } from "@/lib/i18n/region";
-import { CATALOG, DEDICATED } from "@/lib/lia/offer";
-import { offerSchema, ORGANIZATION_REACH, pricingSchema, videoSchema, type PlanNames } from "@/lib/seo";
+import { startingPrice } from "@/lib/lia/offer";
+import { offerSchema, ORGANIZATION_REACH, pricingSchema, videoSchema } from "@/lib/seo";
 import { Brasil } from "./brasil";
 import { CloserMark } from "./brand";
 import { Roles } from "./cargos";
 import { DemoSubmitButton } from "./demo-button";
 import { ConversationExamples } from "./exemplos";
 import { SalesFlow } from "./fluxo";
-import { landing as enLanding, pricing as enOffer, pricingPage as enPricing } from "./i18n/en";
-import { landing as esLanding, pricing as esOffer, pricingPage as esPricing } from "./i18n/es";
+import { landing as enLanding, pricingPage as enPricing } from "./i18n/en";
+import { landing as esLanding, pricingPage as esPricing } from "./i18n/es";
 import { LanguageSwitcher } from "./idioma";
 import { DocumentLanguage } from "./idioma-documento";
 import type { OgCopy } from "./og-card";
@@ -66,8 +66,6 @@ export interface PricingPageCopy {
 const LANDING: Record<IntlLocale, LandingCopy> = { en: enLanding, es: esLanding };
 const PRICING: Record<IntlLocale, PricingPageCopy> = { en: enPricing, es: esPricing };
 
-const OFFER = { en: enOffer, es: esOffer };
-const planNames = (locale: IntlLocale): PlanNames => ({ ...OFFER[locale].names, [DEDICATED]: OFFER[locale].dedicated.name });
 
 export const ogCopy = (locale: IntlLocale) => LANDING[locale].meta.og;
 export const ogAlt = (locale: IntlLocale) => {
@@ -128,7 +126,7 @@ function structuredData(locale: IntlLocale, t: LandingCopy, faq: LandingCopy["fa
       publisher: { "@id": organization },
       description: t.meta.software,
       featureList: t.meta.features,
-      offers: offerSchema(locale, planNames(locale)),
+      offers: offerSchema(locale),
     },
     videoSchema(locale, t.meta.film),
     {
@@ -151,15 +149,11 @@ export async function IntlLanding({ locale }: { locale: IntlLocale }) {
   const demoEnabled = isPublicDemoEnabled();
   const market = visitorMarket(locale, request);
   const money = (value: number) => formatMoney(value, market, locale);
-  const table = CATALOG[market];
-  const setup = money(table.setup);
-  const prices = {
-    setup, essential: money(table.monthly.Essencial), commercial: money(table.monthly.Comercial),
-    team: money(table.monthly.Equipe), dedicated: money(table.dedicated.monthly),
-  };
+  // D-V2-254: a página só mostra o preço de entrada. O resto sai na proposta.
+  const from = money(startingPrice(market));
   // Sem demo disponível, a pergunta sobre ela sai da página e dos dados estruturados.
   const faq = t.faq.items.filter(item => demoEnabled || !item.demo)
-    .map(item => ({ ...item, answer: fill(item.answer, prices) }));
+    .map(item => ({ ...item, answer: fill(item.answer, { from }) }));
   return (
     <div className="landing landing--closer closer-public" lang={HTML_LANG[locale]}>
       <DocumentLanguage lang={HTML_LANG[locale]} />
@@ -206,8 +200,8 @@ export async function IntlLanding({ locale }: { locale: IntlLocale }) {
               <a className="btn btn-ghost btn-large" href="#implantacao">{t.hero.plans}</a>
             </div>
             <p className="br-anchor">
-              <a href="#implantacao">{t.hero.anchor[0]}<strong>{fill(t.hero.anchor[1], { from: money(CATALOG[market].monthly.Essencial) })}</strong></a>
-              {fill(t.hero.anchor[2], { setup })}
+              <a href="#implantacao">{t.hero.anchor[0]}<strong>{fill(t.hero.anchor[1], { from })}</strong></a>
+              {t.hero.anchor[2]}
             </p>
             <div className="hero-proof-row">
               <span><CheckIcon /> {t.hero.proof[0]}</span>
@@ -328,7 +322,7 @@ export async function IntlPricing({ locale }: { locale: IntlLocale }) {
   const t = PRICING[locale];
   const nav = LANDING[locale].nav;
   const market = visitorMarket(locale, await headers());
-  const schema = pricingSchema(locale, { ...t.service, names: planNames(locale), ...t.crumbs });
+  const schema = pricingSchema(locale, { ...t.service, ...t.crumbs });
   return (
     <main className="closer-public pricing-page" lang={HTML_LANG[locale]}>
       <DocumentLanguage lang={HTML_LANG[locale]} />

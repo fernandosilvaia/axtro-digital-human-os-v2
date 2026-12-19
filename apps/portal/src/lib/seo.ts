@@ -1,4 +1,4 @@
-import { CATALOG, DEDICATED, OFFERS, type OfferName } from "./lia/offer.ts";
+import { CATALOG, startingPrice } from "./lia/offer.ts";
 import { defaultMarket, HOME_PATH, PRICING_PATH, type Locale } from "./i18n/region.ts";
 import { absoluteUrl } from "./site.ts";
 
@@ -15,40 +15,26 @@ export const FILM = {
   duration: "PT18S",
 } as const;
 
-export type PlanNames = Readonly<Record<OfferName | typeof DEDICATED, string>>;
-
 /**
- * Planos do mercado padrão do idioma: reais em português, dólar regional em
- * espanhol e dólar em inglês. É a mesma tabela que buscadores leem na página.
+ * Preço de entrada do mercado padrão do idioma: reais em português, dólar
+ * regional em espanhol e dólar em inglês. D-V2-254: a página mostra só o
+ * "a partir de", então os dados estruturados não declaram a tabela completa.
  */
-export function offerSchema(locale: Locale, names: PlanNames) {
-  const table = CATALOG[defaultMarket(locale)];
-  const url = absoluteUrl(PRICING_PATH[locale]);
-  const plans = [
-    ...OFFERS.map(offer => ({ name: names[offer.name], price: table.monthly[offer.name] })),
-    { name: names[DEDICATED], price: table.dedicated.monthly },
-  ];
-  const prices = plans.map(plan => plan.price);
+export function offerSchema(locale: Locale) {
+  const market = defaultMarket(locale);
+  const { currency } = CATALOG[market];
+  const price = startingPrice(market);
   return {
     "@type": "AggregateOffer",
-    priceCurrency: table.currency,
-    lowPrice: Math.min(...prices),
-    highPrice: Math.max(...prices),
-    offerCount: plans.length,
-    url,
-    offers: plans.map(plan => ({
-      "@type": "Offer",
-      name: plan.name,
-      price: plan.price,
-      priceCurrency: table.currency,
-      url,
-      priceSpecification: {
-        "@type": "UnitPriceSpecification",
-        price: plan.price,
-        priceCurrency: table.currency,
-        unitCode: "MON",
-      },
-    })),
+    priceCurrency: currency,
+    lowPrice: price,
+    url: absoluteUrl(PRICING_PATH[locale]),
+    priceSpecification: {
+      "@type": "UnitPriceSpecification",
+      minPrice: price,
+      priceCurrency: currency,
+      unitCode: "MON",
+    },
   };
 }
 
@@ -81,7 +67,7 @@ export function breadcrumbSchema(locale: Locale, labels: { readonly home: string
 
 /** Página de preços: o serviço e a lista de planos do mercado padrão do idioma. */
 export function pricingSchema(locale: Locale, copy: {
-  readonly name: string; readonly description: string; readonly names: PlanNames;
+  readonly name: string; readonly description: string;
   readonly home: string; readonly pricing: string;
 }) {
   return [
@@ -95,7 +81,7 @@ export function pricingSchema(locale: Locale, copy: {
       serviceType: "AI video sales agent",
       provider: { "@id": ORGANIZATION_ID },
       url: absoluteUrl(PRICING_PATH[locale]),
-      offers: offerSchema(locale, copy.names),
+      offers: offerSchema(locale),
     },
   ];
 }

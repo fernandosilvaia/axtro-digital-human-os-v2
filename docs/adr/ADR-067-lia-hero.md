@@ -64,3 +64,7 @@ Migration 0091_lia_hero_rolling_window, aplicada em produção em 19/12/2026, re
 
 Segue valendo: não apagar o contador para liberar vagas. Capacidade acima de 20 conversas por janela exige plano pago na conta de vídeo e revisão desta trava na mesma mudança.
 
+## Revisão de 19/12/2026, preço de entrada (D-V2-254)
+
+A Lia passa a citar só o preço de entrada do mercado do visitante, mais implantação única sem o valor, e a conduzir para a demonstração com especialista. A tabela de avaliação acima vale como histórico. Para a pergunta de dez conversas de cinco minutos, o comportamento esperado agora é informar o preço de entrada, perguntar volume e duração se faltarem e propor a demonstração, sem citar o Essencial pelo nome, a implantação de R$ 990 ou o primeiro mês. A recomendação de plano é feita pela equipe na proposta. O roteiro novo não passou por ensaio ao vivo.
+

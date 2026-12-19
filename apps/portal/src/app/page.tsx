@@ -20,8 +20,8 @@ import { isPublicDemoEnabled } from "@/lib/public-demo/server-session";
 import { absoluteUrl, createPageMetadata, SITE_NAME } from "@/lib/site";
 import { visitorMarket } from "@/lib/i18n/geo";
 import { formatMoney, HOME_PATH, type Market } from "@/lib/i18n/region";
-import { CATALOG, DEDICATED } from "@/lib/lia/offer";
-import { offerSchema, ORGANIZATION_REACH, videoSchema, type PlanNames } from "@/lib/seo";
+import { startingPrice } from "@/lib/lia/offer";
+import { offerSchema, ORGANIZATION_REACH, videoSchema } from "@/lib/seo";
 
 // Os convites para a demo dependem de configuração de runtime (segredo e trava
 // de borda). Renderizar por requisição evita que o build congele esse estado.
@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
 export const metadata = createPageMetadata({
   title: "Closer de IA em vídeo para vendas | Axtro Closer AI Human",
   description:
-    "“Achei caro.” E agora? A agente de IA conversa em vídeo com seu cliente, responde a objeção e pede a decisão. Piloto desde R$ 397/mês + implantação de R$ 990.",
+    "“Achei caro.” E agora? A agente de IA conversa em vídeo com seu cliente, responde a objeção e pede a decisão. Planos a partir de R$ 397/mês.",
   path: "/",
   languages: HOME_PATH,
   keywords: [
@@ -40,18 +40,16 @@ export const metadata = createPageMetadata({
   ],
 });
 
-const PLAN_NAMES: PlanNames = { Essencial: "Essencial", Comercial: "Comercial", Equipe: "Equipe", [DEDICATED]: DEDICATED };
 const PRICE_FAQ_QUESTION = "Quanto custa um closer de IA em vídeo?";
 
-// Resposta de preço da tabela que o visitante vê. Buscadores leem a do Brasil.
+// Resposta de preço do país do visitante. Buscadores leem a do Brasil.
+// D-V2-254: só o preço de entrada. A tabela completa sai na proposta.
 function priceAnswer(market: Market) {
-  const table = CATALOG[market];
-  const money = (value: number) => formatMoney(value, market, "pt");
-  return `${market === "br" ? "No Brasil, o" : "O"} piloto custa a partir de ${money(table.monthly.Essencial)} por mês, com implantação única de ${money(table.setup)}. O plano Comercial custa ${money(table.monthly.Comercial)} e o Equipe custa ${money(table.monthly.Equipe)} por mês. A Operação dedicada, com avatar e voz próprios, custa ${money(table.dedicated.monthly)} por mês. São valores de referência para proposta, sem impostos.`;
+  const from = formatMoney(startingPrice(market), market, "pt");
+  return `${market === "br" ? "No Brasil, os" : "Os"} planos começam em ${from} por mês, mais uma implantação única. O valor exato depende de quantas conversas você precisa por mês, da duração de cada uma e dos cargos da agente. Ele sai na proposta, depois de uma demonstração de 30 minutos com um especialista. Valores sem impostos.`;
 }
 
 const DEMO_FAQ_QUESTION = "Como funciona a demonstração?";
-const SETUP_FAQ_QUESTION = "O que a Axtro faz na implantação?";
 
 const FAQ_ITEMS = [
   {
@@ -81,7 +79,7 @@ const FAQ_ITEMS = [
   {
     question: "O closer de IA fecha vendas sozinho?",
     answer:
-      "A Lia entende o volume e a duração das conversas, recomenda o menor plano que atende à sua operação e pergunta se você quer avançar. Você pode pedir uma proposta diretamente ou conversar com um especialista. A contratação depende da sua aprovação.",
+      "A Lia entende o volume e a duração das conversas, explica o que define o valor e convida para uma demonstração com um especialista. A contratação depende da sua aprovação.",
   },
   {
     question: "Como a empresa mantém o controle da conversa?",
@@ -89,9 +87,9 @@ const FAQ_ITEMS = [
       "A equipe escolhe os materiais, as permissões e as ações que exigem aprovação. Depois da conversa, pode conferir o que foi registrado com o consentimento do cliente.",
   },
   {
-    question: SETUP_FAQ_QUESTION,
+    question: "O que a Axtro faz na implantação?",
     answer:
-      "Preparamos o roteiro com sua equipe, organizamos as respostas aprovadas e ensaiamos quando um vendedor deve assumir. No piloto Brasil, a implantação de um produto custa R$ 990 uma única vez, além da mensalidade do plano escolhido.",
+      "Preparamos o roteiro com sua equipe, organizamos as respostas aprovadas e ensaiamos quando um vendedor deve assumir. A implantação é cobrada uma única vez, além da mensalidade, e o valor sai na proposta junto com o plano.",
   },
   {
     question: "Que outros cargos a agente pode assumir?",
@@ -166,7 +164,7 @@ function structuredData(faqItems: readonly { question: string; answer: string }[
       "Registro operacional por conversa",
       "Continuidade com a equipe",
     ],
-    offers: offerSchema("pt", PLAN_NAMES),
+    offers: offerSchema("pt"),
   },
   videoSchema("pt", {
     name: "Objeção de preço respondida por uma closer de IA em vídeo",
@@ -194,10 +192,7 @@ export default async function LandingPage() {
   const money = (value: number) => formatMoney(value, market, "pt");
   // Sem demo disponível, a pergunta sobre ela sai da página e dos dados estruturados.
   const faqItems = FAQ_ITEMS.filter((item) => demoEnabled || item.question !== DEMO_FAQ_QUESTION)
-    .map((item) => market !== "br" && item.question === SETUP_FAQ_QUESTION
-      ? { ...item, answer: `Preparamos o roteiro com sua equipe, organizamos as respostas aprovadas e ensaiamos quando um vendedor deve assumir. No piloto, a implantação de um produto custa ${money(CATALOG[market].setup)} uma única vez, além da mensalidade do plano escolhido.` }
-      : market !== "br" && item.question === PRICE_FAQ_QUESTION ? { ...item, answer: priceAnswer(market) }
-      : item);
+    .map((item) => market !== "br" && item.question === PRICE_FAQ_QUESTION ? { ...item, answer: priceAnswer(market) } : item);
   return (
     <div className="landing landing--closer closer-public">
       <ScrollToHash />
@@ -243,12 +238,10 @@ export default async function LandingPage() {
               <a className="btn btn-primary btn-large" href="#agendar">Agendar com especialista <ArrowIcon /></a>
               <a className="btn btn-ghost btn-large" href="#implantacao">Ver planos</a>
             </div>
-            {market === "br"
-              ? <p className="br-anchor"><a href="#implantacao">Piloto Brasil a partir de <strong>R$ 397/mês</strong></a> + R$ 990 de implantação única.</p>
-              : <p className="br-anchor"><a href="#implantacao">Piloto a partir de <strong>{money(CATALOG[market].monthly.Essencial)}/mês</strong></a> + {money(CATALOG[market].setup)} de implantação única.</p>}
+            <p className="br-anchor"><a href="#implantacao">Planos a partir de <strong>{money(startingPrice(market))}/mês</strong></a> + implantação única.</p>
             <div className="hero-proof-row">
               <span><CheckIcon /> IA sempre identificada</span>
-              <span><CheckIcon /> Proposta sem reunião</span>
+              <span><CheckIcon /> Demonstração sem compromisso</span>
             </div>
           </div>
           <MeetingDemo />
@@ -259,8 +252,8 @@ export default async function LandingPage() {
             <span className="section-kicker">Lia · Inteligência artificial</span>
             <h2 id="live-heading">Agora, a objeção é sua.</h2>
             <p>“Preciso falar com meu sócio.” “Já tenho uma equipe comercial.” Traga a dúvida que mais ouve nas suas vendas e veja como a Lia responde.</p>
-            <p>Para escolher um plano, conte quantas conversas você espera por mês e quanto tempo dura cada uma.</p>
-            <a className="text-link" href="#implantacao">Comparar planos <ArrowIcon /></a>
+            <p>Conte quantas conversas você espera por mês e quanto tempo dura cada uma. Ela explica o que define o valor.</p>
+            <a className="text-link" href="#implantacao">Ver preços <ArrowIcon /></a>
           </div>
           <Studio enabled={enabled}>
             <Image src="/assets/digital-human/lia.webp" alt="Lia, closer de IA da Axtro"

@@ -14,7 +14,7 @@ import {
 } from "../../apps/portal/src/lib/i18n/region.ts";
 import { validConsent } from "../../apps/portal/src/lib/lia/consent.ts";
 import {
-  CATALOG, DEDICATED, extraMinuteMargin, MINIMUM_VARIABLE_MARGIN, OFFERS, variableMargin,
+  CATALOG, DEDICATED, extraMinuteMargin, MINIMUM_VARIABLE_MARGIN, OFFERS, startingPrice, variableMargin,
 } from "../../apps/portal/src/lib/lia/offer.ts";
 import { lia, personaFor } from "../../apps/portal/src/lib/lia/persona.ts";
 import { admit, issueSession, liaMarket } from "../../apps/portal/src/lib/lia/server.ts";
@@ -178,14 +178,15 @@ test("Lia opens in the page language and quotes the visitor's price table", asyn
   assert.equal(spanish.languageCode, "es");
   assert.match(english.initialMessage, /artificial intelligence/);
   assert.match(spanish.initialMessage, /inteligencia artificial/);
-  for (const phrase of ["197 dólares", "447 dólares", "797 dólares", "990 dólares", "1187 dólares", "Essential", "Team",
-    "“Talk to a specialist”", "“See plans”", "dólares americanos, sem conversão"]) {
+  for (const phrase of ["197 dólares", "“Talk to a specialist”", "“See pricing”", "dólares americanos, sem conversão"]) {
     assert.ok(english.systemPrompt.includes(phrase), phrase);
   }
-  for (const phrase of ["79 dólares", "179 dólares", "319 dólares", "199 dólares", "278 dólares", "Esencial", "Equipo",
-    "“Hablar con un especialista”", "dólares americanos, sem conversão"]) {
+  for (const phrase of ["79 dólares", "“Hablar con un especialista”", "“Ver precios”", "dólares americanos, sem conversão"]) {
     assert.ok(spanish.systemPrompt.includes(phrase), phrase);
   }
+  // Só o preço de entrada de cada mercado. Implantação e demais planos ficam na proposta.
+  assert.doesNotMatch(english.systemPrompt, /\b(?:447|797|990|1187|2497) dólares/);
+  assert.doesNotMatch(spanish.systemPrompt, /\b(?:179|319|199|278|997) dólares/);
   for (const config of [english, spanish, personaFor("pt", "us"), personaFor("en", "br")]) {
     // Identidade, escuta e regras de venda são as mesmas em qualquer mercado.
     const { initialMessage: _a, systemPrompt, languageCode: _b, ...identity } = config;
@@ -266,7 +267,9 @@ test("the translations cover the same content, prices and limits as the Portugue
     assert.equal(copy.agenda.week.length, 7, name);
     assert.equal(copy.landing.faq.items.length, 14, name);
     assert.equal(copy.landing.faq.items.filter(item => item.demo).length, 1, name);
-    assert.deepEqual(Object.keys(copy.pricing.names), OFFERS.map(offer => offer.name), name);
+    assert.equal(copy.pricing.from.includes.length, 3, name);
+    assert.equal(copy.pricing.factors.items.length, 4, name);
+    assert.equal(copy.pricing.steps.items.length, 3, name);
     // Nenhum preço fica escrito na tradução: todos vêm do catálogo do mercado.
     const body = JSON.stringify({ ...copy, landing: { ...copy.landing, meta: undefined }, pricingPage: undefined });
     assert.doesNotMatch(body, /R\$\s?\d|US\$\s?\d|\$\d/, name);
@@ -275,14 +278,14 @@ test("the translations cover the same content, prices and limits as the Portugue
     assert.doesNotMatch(body, /guarantee[sd]? (?:sales|results)|garantiza(?:mos)? (?:ventas|resultados)/i, name);
     assert.match(JSON.stringify(copy.roles), name === "en" ? /identifies itself as AI/ : /se identifica como IA/);
   }
-  // A descrição de cada idioma cita o preço de entrada do próprio mercado.
+  // A descrição de cada idioma cita só o preço de entrada do próprio mercado (D-V2-254).
   assert.ok(en.landing.meta.description.includes("$" + CATALOG.us.monthly.Essencial));
-  assert.ok(en.landing.meta.description.includes("$" + CATALOG.us.setup));
+  assert.ok(!en.landing.meta.description.includes("$" + CATALOG.us.setup));
   assert.ok(es.landing.meta.description.includes("US$ " + CATALOG.latam.monthly.Essencial));
-  assert.ok(es.landing.meta.description.includes("US$ " + CATALOG.latam.setup));
+  assert.ok(!es.landing.meta.description.includes("US$ " + CATALOG.latam.setup));
   const pilot = read("apps/portal/src/app/brasil.tsx");
-  assert.match(pilot, /className="br-dedicated"/);
-  assert.match(pilot, /CATALOG\[market\]/);
+  assert.match(pilot, /startingPrice\(market\)/);
+  assert.doesNotMatch(pilot, /br-dedicated|CATALOG\[market\]\.(?:setup|dedicated)|monthly\.(?:Comercial|Equipe)|recommendOffer/);
 });
 
 test("no public text uses an em dash, in any of the three languages", () => {
@@ -372,26 +375,26 @@ test("search engines and AI assistants get stable prices, rich metadata and stru
     assert.ok(copy.pricingPage.keywords.length >= 4);
     for (const key of ["kicker", "quote", "question", "line", "cta", "note"]) assert.ok(copy.landing.meta.og[key]);
     assert.ok(copy.landing.meta.og.quote.length <= 16);
-    // A resposta de preço usa só valores do catálogo do mercado.
-    const price = copy.landing.faq.items.find(item => item.answer.includes("{essential}")).answer;
-    for (const key of ["setup", "commercial", "team", "dedicated"]) assert.ok(price.includes("{" + key + "}"), key);
+    // A resposta de preço cita só o preço de entrada do mercado. O resto sai na proposta.
+    assert.equal(copy.landing.faq.items.filter(item => item.answer.includes("{from}")).length, 1);
+    for (const item of copy.landing.faq.items) assert.doesNotMatch(item.answer, /\{(?:setup|essential|commercial|team|dedicated)\}/);
   }
 
-  // Dados estruturados: planos do mercado padrão de cada idioma, sem nota nem avaliação.
-  const names = { Essencial: "A", Comercial: "B", Equipe: "C", [DEDICATED]: "D" };
+  // Dados estruturados: só o preço de entrada do mercado padrão de cada idioma, como a
+  // página mostra (D-V2-254), sem nota nem avaliação.
   for (const [locale, market] of [["pt", "br"], ["en", "us"], ["es", "latam"]]) {
-    const offer = offerSchema(locale, names);
+    const offer = offerSchema(locale);
     assert.equal(offer.priceCurrency, CATALOG[market].currency);
+    assert.equal(offer.lowPrice, startingPrice(market));
     assert.equal(offer.lowPrice, CATALOG[market].monthly.Essencial);
-    assert.equal(offer.highPrice, CATALOG[market].dedicated.monthly);
-    assert.deepEqual(offer.offers.map(item => item.price),
-      [...OFFERS.map(item => CATALOG[market].monthly[item.name]), CATALOG[market].dedicated.monthly]);
-    assert.equal(offer.offerCount, offer.offers.length);
+    assert.equal(offer.priceSpecification.minPrice, offer.lowPrice);
+    assert.equal(offer.priceSpecification.unitCode, "MON");
+    for (const key of ["highPrice", "offers", "offerCount"]) assert.equal(key in offer, false, key);
     assert.ok(offer.url.endsWith(PRICING_PATH[locale]));
     const film = videoSchema(locale, { name: "n", description: "d" });
     assert.equal(film.duration, "PT18S");
     assert.match(film.contentUrl, /^https:\/\/closer\.axtroai\.com\/assets\/digital-human\/reuniao\.mp4$/);
-    const page = pricingSchema(locale, { name: "n", description: "d", names, home: "h", pricing: "p" });
+    const page = pricingSchema(locale, { name: "n", description: "d", home: "h", pricing: "p" });
     assert.deepEqual(page.map(node => node["@type"]), ["BreadcrumbList", "Service"]);
     assert.doesNotMatch(JSON.stringify([offer, film, page]), /aggregateRating|"Review"|ratingValue|reviewCount|guarantee/i);
   }
