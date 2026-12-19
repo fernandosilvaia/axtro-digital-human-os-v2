@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { rateLimitClientIp } from "../auth-request-origin.ts";
+import { visitorOrigin } from "../i18n/geo.ts";
+import { marketFor, type Market } from "../i18n/region.ts";
 import { readBoundedTextBody } from "../http/read-bounded-body.ts";
 import { deployedPublicOrigin } from "../public-origin.ts";
 import { isRateLimited } from "../rate-limit.ts";
@@ -30,7 +32,14 @@ function reservePreview(id: string) {
   return true;
 }
 
-export async function issueSession(key: string, trace: string, request = fetch, language: LiaLanguage = "pt") {
+// A tabela de preços que a Lia cita segue o país do visitante, como a página.
+// Sem país conhecido vale o padrão do idioma. Mandarim mantém a tabela do Brasil.
+export function liaMarket(language: LiaLanguage, headers: Headers): Market {
+  return marketFor(language === "zh" ? "pt" : language, visitorOrigin(headers).country);
+}
+
+export async function issueSession(key: string, trace: string, request = fetch, language: LiaLanguage = "pt",
+  market: Market = "br") {
   const result = await request("https://api.anam.ai/v1/auth/session-token", {
     method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000),
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
@@ -38,7 +47,7 @@ export async function issueSession(key: string, trace: string, request = fetch, 
       clientLabel: "closer-hero-" + trace,
       maxSessions: 1, expiresInSeconds: 120,
       sessionOptions: { dataRetention: { recording: false, transcripts: false } },
-      personaConfig: personaFor(language),
+      personaConfig: personaFor(language, market),
     }),
   });
   if (!result.ok) throw new Error("unavailable");
@@ -85,7 +94,7 @@ export async function admit(request: Request, reserve: Reservation,
     stage = "authorization";
     const key = isPrivate ? env.LIA_DEV_KEY : env.CLOSER_LIA_ANAM_API_KEY;
     const receipt = createHash("sha256").update(consent.requestId).digest("hex").slice(0, 32);
-    const sessionToken = await provider(key!, receipt, fetch, consent.language);
+    const sessionToken = await provider(key!, receipt, fetch, consent.language, liaMarket(consent.language ?? "pt", h));
     console.info("lia.authorized", { trace, receipt, reservedMs, totalMs: Math.round(performance.now() - start) });
     return Response.json({ sessionToken }, { status: 201, headers });
   } catch {

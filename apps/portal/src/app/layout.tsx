@@ -4,8 +4,15 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site"
 
 import "./globals.css";
 
+// Códigos de verificação do Google Search Console e do Bing Webmaster. Entram
+// só quando configurados no ambiente, e só com o formato que esses serviços emitem.
+const token = (value: string | undefined) => (value && /^[A-Za-z0-9_-]{8,128}$/.test(value.trim()) ? value.trim() : undefined);
+const google = token(process.env.GOOGLE_SITE_VERIFICATION);
+const bing = token(process.env.BING_SITE_VERIFICATION);
+
 export const metadata: Metadata = {
   metadataBase: new URL(`${SITE_URL}/`),
+  ...(google || bing ? { verification: { ...(google ? { google } : {}), ...(bing ? { other: { "msvalidate.01": bing } } : {}) } } : {}),
   title: {
     default: `${SITE_NAME} | ${SITE_TAGLINE}`,
     template: "%s",

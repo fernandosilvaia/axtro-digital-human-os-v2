@@ -23,6 +23,11 @@ const SECURITY_HEADERS = [
   },
 ];
 
+const LIA_PAGE_HEADERS = [
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; media-src 'self' blob:; connect-src 'self' https://api.anam.ai https://connect.anam.ai wss://connect.anam.ai" },
+];
+
 const nextConfig: NextConfig = {
   async headers() {
     return [
@@ -32,10 +37,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/",
-        headers: [
-          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; media-src 'self' blob:; connect-src 'self' https://api.anam.ai https://connect.anam.ai wss://connect.anam.ai" },
-        ],
+        headers: LIA_PAGE_HEADERS,
+      },
+      {
+        // A mesma conversa com a Lia nas páginas iniciais em inglês e espanhol.
+        source: "/:locale(en|es)",
+        headers: LIA_PAGE_HEADERS,
       },
       {
         source: "/billion/mary/sala",

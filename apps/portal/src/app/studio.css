@@ -16,6 +16,10 @@
   text-wrap: nowrap;
   margin: 24px 0 26px;
 }
+/* Frases mais longas que a original em português cabem na mesma coluna. */
+@media (min-width:981px) {
+  .closer-public.landing .closer-hero h1[data-length=long] { font-size: clamp(3.3rem,6vw,5.2rem); }
+}
 .closer-hero h1 > span { display: inline-block; margin-left: -.32em; }
 .closer-hero h1 em span { display: inline-block; white-space: pre; }
 .closer-public .closer-hero p.hero-lead {
@@ -207,6 +211,7 @@
   .closer-hero .hero-copy { display: contents; }
   .closer-public.landing .closer-hero h1 { margin: 0; font-size: min(8.6vw,3.9rem); }
   .closer-public.landing .closer-hero h1 em { display: inline; }
+  .closer-public.landing .closer-hero h1[data-length=long] em { display: block; }
   .closer-hero h1 > span { margin-left: 0; }
   .closer-public.landing .lia-live { grid-template-columns: minmax(0,1fr); gap: 28px; }
   .studio-plane { aspect-ratio: 1.36; }
@@ -235,3 +240,7 @@
   .closer-public .closer-hero p.br-anchor { font-size: .83rem; }
   .closer-public.landing .closer-hero .hero-proof-row { margin-top: -6px; }
 }
+
+/* Tempo restante da conversa ao vivo, ao lado do nome da Lia. */
+.studio-badge .lia-clock { margin-left: .55em; padding-left: .55em; border-left: 1px solid rgba(255,255,255,.28); font-variant-numeric: tabular-nums; opacity: .86; }
+

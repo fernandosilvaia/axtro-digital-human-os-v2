@@ -1,6 +1,11 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { SITE_NAME, SITE_URL } from "../../lib/site.ts";
-import { contact, fields, hours, normalizePhone, workingDay, plans, preferredDates, type ContactStatus, type Field } from "./contract.ts";
+import { contact, fields, hours, locales, markets, normalizePhone, workingDay, plans, preferredDates, type ContactStatus, type Field } from "./contract.ts";
+
+// Rótulos do aviso interno, que é sempre lido pela equipe em português.
+const MARKET_LABEL = { br: "Brasil (R$)", latam: "América Latina (US$)", us: "Estados Unidos e demais países (US$)" } as const;
+const MARKET_DESK = { br: "Closer Brasil", latam: "Closer LatAm", us: "Closer EUA" } as const;
+const LOCALE_LABEL = { pt: "Português", en: "Inglês", es: "Espanhol" } as const;
 
 function parse(form: FormData, now: Date) {
   const data = new Map<Field, string>();
@@ -17,7 +22,11 @@ function parse(form: FormData, now: Date) {
   const email = data.get("email")?.toLowerCase() ?? "";
   const plan = data.get("plan") ?? "";
   const intent = data.get("intent");
-  const phone = normalizePhone(data.get("phone") ?? "");
+  // Campos ocultos opcionais. Ausentes, valem os do site em português do Brasil.
+  const market = markets.find(item => item === (data.get("market") ?? "br"));
+  const locale = locales.find(item => item === (data.get("locale") ?? "pt"));
+  if (!market || !locale) return "invalid";
+  const phone = normalizePhone(data.get("phone") ?? "", market);
   const date = data.get("date");
   const period = data.get("period");
   if (data.get("website") !== "" || data.get("consent") !== "contact"
@@ -36,7 +45,7 @@ function parse(form: FormData, now: Date) {
     if (!date || date < min || date > max || !workingDay(date) || !period || !hours.includes(period)) return "date";
     preference = date.split("-").reverse().join("/") + " · " + period + " (Brasília), 30 minutos";
   } else if (date !== undefined || period !== undefined) return "invalid";
-  return { name, company, phone, email, plan, preference, date, period };
+  return { name, company, phone, email, plan, preference, date, period, market, locale };
 }
 
 type Delivery = {
@@ -88,13 +97,15 @@ export function createDelivery() {
         body: JSON.stringify({
           from: SITE_NAME + " <no-reply@axtroai.com>",
           to: [contact],
-          subject: data.preference ? "Closer Brasil · Conversa com especialista"
-            : data.plan ? "Closer Brasil · Pedido de proposta · " + data.plan : "Closer Brasil · Pedido de informações",
+          subject: data.preference ? MARKET_DESK[data.market] + " · Conversa com especialista"
+            : data.plan ? MARKET_DESK[data.market] + " · Pedido de proposta · " + data.plan : MARKET_DESK[data.market] + " · Pedido de informações",
           text: [
-            "Pedido pelo site do Closer Brasil. Contato autorizado apenas para este pedido.",
+            "Pedido pelo site do " + MARKET_DESK[data.market] + ". Contato autorizado apenas para este pedido.",
             "Nome: " + data.name, "E-mail: " + data.email,
             data.phone ? "Telefone: " + data.phone : "Empresa: " + data.company,
             "Plano de interesse: " + (data.plan || "A definir"),
+            "Tabela de preços: " + MARKET_LABEL[data.market],
+            "Idioma do site: " + LOCALE_LABEL[data.locale],
             data.preference ? "Ligação com especialista. Horário: " + data.preference
               : data.plan ? "Solicita proposta por e-mail." : "Solicita informações por e-mail.",
           ].join("\n"),

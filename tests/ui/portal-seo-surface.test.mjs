@@ -68,7 +68,7 @@ test("landing positions the verified Closer AI Human experience without fabricat
   const landing = read("apps/portal/src/app/page.tsx");
   const liaHero = join(portal, "public", "assets", "digital-human", "lia.webp");
 
-  assert.match(landing, /title: "Axtro Closer AI Human \| Closer de IA em vídeo com controle"/);
+  assert.match(landing, /title: "Closer de IA em vídeo para vendas \| Axtro Closer AI Human"/);
   assert.ok(landing.includes('id="closer-hero-title" aria-label="“Achei caro.” E agora?"'));
   assert.match(landing, /<Studio enabled=\{enabled\}>[\s\S]+lia\.webp[\s\S]+<\/Studio>/);
   assert.match(landing, /<SalesFlow \/>/);
@@ -135,17 +135,14 @@ test("portal sitemap, legal metadata and AI discovery policy remain internally c
   assert.match(sitemap, /"\/termos"/);
   assert.match(sitemap, /"\/privacidade"/);
   assert.doesNotMatch(sitemap, /dashboard|agentes|conhecimento|configuracoes|portal-production-b43e/);
-  for (const [crawler, directive] of [
-    ["GPTBot", "disallow"],
-    ["ClaudeBot", "disallow"],
-    ["Google-Extended", "disallow"],
-    ["CCBot", "disallow"],
-    ["OAI-SearchBot", "allow"],
-    ["Claude-SearchBot", "allow"],
-    ["Claude-User", "allow"],
-  ]) {
-    assert.match(robots, new RegExp(`userAgent: "${crawler}", ${directive}: "/"`));
+  // D-V2-250: robôs de busca, de resposta e de treinamento de IA leem a
+  // superfície pública. Nenhum é barrado por inteiro, e todos repetem os
+  // caminhos privados no próprio bloco.
+  for (const crawler of ["GPTBot", "ClaudeBot", "Google-Extended", "CCBot", "OAI-SearchBot", "Claude-SearchBot", "Claude-User"]) {
+    assert.ok(robots.includes(`"${crawler}"`), crawler);
   }
+  assert.doesNotMatch(robots, /disallow: "\/"/);
+  assert.match(robots, /AI_AGENTS\.map\(userAgent => \(\{ userAgent, allow: "\/", disallow: PRIVATE_PATHS \}\)\)/);
   assert.match(robots, /rules: \[/);
   for (const page of [terms, privacy]) {
     assert.match(page, /createPageMetadata/);

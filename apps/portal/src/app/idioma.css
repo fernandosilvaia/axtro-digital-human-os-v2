@@ -1,0 +1,14 @@
+/* Seletor de idioma do site público. */
+.language-switch { display: flex; align-items: center; gap: 2px; margin-right: 14px; font-size: .74rem; font-weight: 600; letter-spacing: .04em; }
+.language-switch :is(a, span) { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 34px; padding-inline: 6px; border-radius: 6px; color: var(--closer-muted); }
+.language-switch a:hover { color: var(--closer-ink); }
+.language-switch a:focus-visible { outline: 2px solid var(--closer-coral); outline-offset: 1px; }
+.language-switch span[aria-current] { color: var(--closer-ink); background: rgba(242, 238, 232, .09); }
+.pricing-nav .language-switch { margin-left: auto; }
+.landing-footer .language-switch { margin-right: 0; }
+
+@media (max-width: 720px) {
+  /* No celular o seletor ocupa uma linha própria acima da marca. */
+  .landing-nav-inner > .language-switch { order: -1; width: 100%; justify-content: flex-end; margin: 0; font-size: .7rem; }
+  .landing-nav-inner > .language-switch :is(a, span) { min-height: 30px; }
+}

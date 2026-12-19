@@ -9,6 +9,8 @@ import { SalesFlow } from "./fluxo";
 import { Brasil } from "./brasil";
 import { MeetingDemo } from "./reuniao";
 import { CloserMark } from "./brand";
+import { Roles } from "./cargos";
+import { LanguageSwitcher } from "./idioma";
 
 import { RevealOnScroll } from "@/components/reveal-on-scroll";
 import { ScrollToHash } from "@/components/scroll-to-hash";
@@ -16,25 +18,60 @@ import { DemoSubmitButton } from "./demo-button";
 import { ConversationExamples } from "./exemplos";
 import { isPublicDemoEnabled } from "@/lib/public-demo/server-session";
 import { absoluteUrl, createPageMetadata, SITE_NAME } from "@/lib/site";
+import { visitorMarket } from "@/lib/i18n/geo";
+import { formatMoney, HOME_PATH, type Market } from "@/lib/i18n/region";
+import { CATALOG, DEDICATED } from "@/lib/lia/offer";
+import { offerSchema, ORGANIZATION_REACH, videoSchema, type PlanNames } from "@/lib/seo";
 
 // Os convites para a demo dependem de configuração de runtime (segredo e trava
 // de borda). Renderizar por requisição evita que o build congele esse estado.
 export const dynamic = "force-dynamic";
 
 export const metadata = createPageMetadata({
-  title: "Axtro Closer AI Human | Closer de IA em vídeo com controle",
+  title: "Closer de IA em vídeo para vendas | Axtro Closer AI Human",
   description:
-    "Teste uma objeção de venda em português com uma agente de IA em vídeo. Piloto Brasil a partir de R$ 397 por mês e R$ 990 de implantação.",
+    "“Achei caro.” E agora? A agente de IA conversa em vídeo com seu cliente, responde a objeção e pede a decisão. Piloto desde R$ 397/mês + implantação de R$ 990.",
   path: "/",
+  languages: HOME_PATH,
+  keywords: [
+    "closer de IA", "closer de IA em vídeo", "vendedor de IA", "SDR de IA", "agente de IA em vídeo",
+    "avatar de IA para vendas", "funcionária de IA", "atendente virtual em vídeo", "IA para fechamento de vendas",
+    "humano digital para empresas", "onboarding com IA", "sucesso do cliente com IA",
+  ],
 });
 
+const PLAN_NAMES: PlanNames = { Essencial: "Essencial", Comercial: "Comercial", Equipe: "Equipe", [DEDICATED]: DEDICATED };
+const PRICE_FAQ_QUESTION = "Quanto custa um closer de IA em vídeo?";
+
+// Resposta de preço da tabela que o visitante vê. Buscadores leem a do Brasil.
+function priceAnswer(market: Market) {
+  const table = CATALOG[market];
+  const money = (value: number) => formatMoney(value, market, "pt");
+  return `${market === "br" ? "No Brasil, o" : "O"} piloto custa a partir de ${money(table.monthly.Essencial)} por mês, com implantação única de ${money(table.setup)}. O plano Comercial custa ${money(table.monthly.Comercial)} e o Equipe custa ${money(table.monthly.Equipe)} por mês. A Operação dedicada, com avatar e voz próprios, custa ${money(table.dedicated.monthly)} por mês. São valores de referência para proposta, sem impostos.`;
+}
+
 const DEMO_FAQ_QUESTION = "Como funciona a demonstração?";
+const SETUP_FAQ_QUESTION = "O que a Axtro faz na implantação?";
 
 const FAQ_ITEMS = [
   {
     question: "O que é o Axtro Closer AI Human?",
     answer:
       "É uma plataforma para criar agentes de IA que apresentam produtos e respondem a dúvidas em vídeo. Cada empresa escolhe as fontes de informação e define os limites da conversa.",
+  },
+  {
+    question: "O que é um closer de IA em vídeo?",
+    answer:
+      "É uma agente de inteligência artificial com rosto e voz que conversa por vídeo com o cliente, responde objeções com o conteúdo aprovado pela empresa e pede a decisão. Ela se identifica como IA desde o início e passa a conversa para um vendedor quando o roteiro exige.",
+  },
+  {
+    question: PRICE_FAQ_QUESTION,
+    answer: priceAnswer("br"),
+  },
+  {
+    question: "Qual a diferença entre um closer de IA em vídeo e um chatbot?",
+    answer:
+      "O chatbot responde por texto. O closer de IA em vídeo conversa por voz e vídeo em tempo real, segue o roteiro de venda aprovado pela empresa, trabalha a objeção e pede a decisão. No Closer, o cliente sempre sabe que fala com uma IA.",
   },
   {
     question: "Estou falando ao vivo com a Lia?",
@@ -52,9 +89,24 @@ const FAQ_ITEMS = [
       "A equipe escolhe os materiais, as permissões e as ações que exigem aprovação. Depois da conversa, pode conferir o que foi registrado com o consentimento do cliente.",
   },
   {
-    question: "O que a Axtro faz na implantação?",
+    question: SETUP_FAQ_QUESTION,
     answer:
       "Preparamos o roteiro com sua equipe, organizamos as respostas aprovadas e ensaiamos quando um vendedor deve assumir. No piloto Brasil, a implantação de um produto custa R$ 990 uma única vez, além da mensalidade do plano escolhido.",
+  },
+  {
+    question: "Que outros cargos a agente pode assumir?",
+    answer:
+      "Closer e SDR de entrada estão prontos para piloto. Onboarding, sucesso do cliente, suporte de primeiro nível, agendamento, triagem de candidatos e treinamento de vendas usam o mesmo sistema e entram sob projeto. Em setores regulados, um profissional habilitado conclui o atendimento.",
+  },
+  {
+    question: "Em quais idiomas funciona?",
+    answer:
+      "O site e a equipe comercial atendem em português, inglês e espanhol. A Lia acompanha o idioma que você falar durante a conversa. Os idiomas da sua própria agente são definidos na proposta.",
+  },
+  {
+    question: "Por que os preços mudam conforme o país?",
+    answer:
+      "Os preços seguem o mercado da empresa contratante: reais no Brasil e dólares nos demais países, com uma tabela própria para a América Latina. As franquias dos planos são as mesmas em todos os mercados.",
   },
   {
     question: "Posso integrar o Closer ao meu CRM?",
@@ -73,7 +125,7 @@ const FAQ_ITEMS = [
   },
 ] as const;
 
-function structuredData(faqItems: readonly (typeof FAQ_ITEMS)[number][]) {
+function structuredData(faqItems: readonly { question: string; answer: string }[]) {
   return [
   {
     "@context": "https://schema.org",
@@ -83,6 +135,7 @@ function structuredData(faqItems: readonly (typeof FAQ_ITEMS)[number][]) {
     url: absoluteUrl("/"),
     logo: absoluteUrl("/icons/icon-512.png"),
     description: "Empresa responsável pelo Axtro Closer AI Human e pelo Axtro Digital Human OS.",
+    ...ORGANIZATION_REACH,
   },
   {
     "@context": "https://schema.org",
@@ -113,7 +166,12 @@ function structuredData(faqItems: readonly (typeof FAQ_ITEMS)[number][]) {
       "Registro operacional por conversa",
       "Continuidade com a equipe",
     ],
+    offers: offerSchema("pt", PLAN_NAMES),
   },
+  videoSchema("pt", {
+    name: "Objeção de preço respondida por uma closer de IA em vídeo",
+    description: "Simulação de 18 segundos gravada com IA e personagens fictícios. O cliente diz que achou caro, e a agente Lia faz a pergunta que o leva a pedir a proposta.",
+  }),
   {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -127,11 +185,19 @@ function structuredData(faqItems: readonly (typeof FAQ_ITEMS)[number][]) {
 }
 
 export default async function LandingPage() {
+  const request = await headers();
   const origin = liaOrigin();
-  const enabled = Boolean(origin && (await headers()).get("host") === new URL(origin).host);
+  const enabled = Boolean(origin && request.get("host") === new URL(origin).host);
   const demoEnabled = isPublicDemoEnabled();
+  // Quem lê em português fora do Brasil vê a tabela do próprio país.
+  const market = visitorMarket("pt", request);
+  const money = (value: number) => formatMoney(value, market, "pt");
   // Sem demo disponível, a pergunta sobre ela sai da página e dos dados estruturados.
-  const faqItems = demoEnabled ? FAQ_ITEMS : FAQ_ITEMS.filter((item) => item.question !== DEMO_FAQ_QUESTION);
+  const faqItems = FAQ_ITEMS.filter((item) => demoEnabled || item.question !== DEMO_FAQ_QUESTION)
+    .map((item) => market !== "br" && item.question === SETUP_FAQ_QUESTION
+      ? { ...item, answer: `Preparamos o roteiro com sua equipe, organizamos as respostas aprovadas e ensaiamos quando um vendedor deve assumir. No piloto, a implantação de um produto custa ${money(CATALOG[market].setup)} uma única vez, além da mensalidade do plano escolhido.` }
+      : market !== "br" && item.question === PRICE_FAQ_QUESTION ? { ...item, answer: priceAnswer(market) }
+      : item);
   return (
     <div className="landing landing--closer closer-public">
       <ScrollToHash />
@@ -146,11 +212,13 @@ export default async function LandingPage() {
           </a>
           <nav className="landing-nav-links" aria-label="Navegação da página inicial">
             <a href="#como-funciona">Como funciona</a>
+            <a href="#cargos">Cargos</a>
             <a href="#sistema">Exemplos</a>
             <a href="#implantacao">Preços</a>
             <a href="#simular">Simular</a>
             <a href="#faq">FAQ</a>
           </nav>
+          <LanguageSwitcher current="pt" />
           <nav className="landing-nav-actions" aria-label="Ações de conta">
             <a className="btn btn-ghost btn-small" href="/login">Entrar</a>
             <a className="btn btn-primary btn-small" href="#agendar">Agendar <ArrowIcon /></a>
@@ -175,7 +243,9 @@ export default async function LandingPage() {
               <a className="btn btn-primary btn-large" href="#agendar">Agendar com especialista <ArrowIcon /></a>
               <a className="btn btn-ghost btn-large" href="#implantacao">Ver planos</a>
             </div>
-            <p className="br-anchor"><a href="#implantacao">Piloto Brasil a partir de <strong>R$ 397/mês</strong></a> + R$ 990 de implantação única.</p>
+            {market === "br"
+              ? <p className="br-anchor"><a href="#implantacao">Piloto Brasil a partir de <strong>R$ 397/mês</strong></a> + R$ 990 de implantação única.</p>
+              : <p className="br-anchor"><a href="#implantacao">Piloto a partir de <strong>{money(CATALOG[market].monthly.Essencial)}/mês</strong></a> + {money(CATALOG[market].setup)} de implantação única.</p>}
             <div className="hero-proof-row">
               <span><CheckIcon /> IA sempre identificada</span>
               <span><CheckIcon /> Proposta sem reunião</span>
@@ -199,6 +269,8 @@ export default async function LandingPage() {
         </section>
 
         <SalesFlow />
+
+        <Roles />
 
         <section className="landing-section studio-test" id="sistema" aria-labelledby="closer-system-title">
           <RevealOnScroll className="studio-examples">
@@ -229,7 +301,7 @@ export default async function LandingPage() {
           </RevealOnScroll>
         </section>
 
-        <Brasil />
+        <Brasil market={market} />
 
         <section className="landing-section faq-section closer-faq-section" id="faq" aria-labelledby="faq-title">
           <RevealOnScroll className="section-heading split-heading closer-section-heading">

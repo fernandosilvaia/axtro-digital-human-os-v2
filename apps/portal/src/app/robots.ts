@@ -23,17 +23,22 @@ const PRIVATE_PATHS = [
 // metadata. Elas precisam poder ser lidas pelo crawler para que essa diretiva
 // seja respeitada; já workspace, capability stage e API ficam fora do crawl.
 
+// Robôs de busca, de resposta e de treinamento de IA leem a superfície pública
+// (D-V2-250): a página é material de divulgação, e o produto precisa ser
+// encontrado e descrito com precisão por assistentes. Cada um tem bloco próprio
+// e repete os caminhos privados, pelo motivo explicado acima.
+export const AI_AGENTS = [
+  "GPTBot", "OAI-SearchBot", "ChatGPT-User",
+  "ClaudeBot", "Claude-SearchBot", "Claude-User",
+  "PerplexityBot", "Perplexity-User",
+  "Google-Extended", "Applebot-Extended", "CCBot", "Amazonbot", "Meta-ExternalAgent", "DuckAssistBot",
+] as const;
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
-      { userAgent: "GPTBot", disallow: "/" },
-      { userAgent: "ClaudeBot", disallow: "/" },
-      { userAgent: "Google-Extended", disallow: "/" },
-      { userAgent: "CCBot", disallow: "/" },
-      { userAgent: "OAI-SearchBot", allow: "/", disallow: PRIVATE_PATHS },
-      { userAgent: "Claude-SearchBot", allow: "/", disallow: PRIVATE_PATHS },
-      { userAgent: "Claude-User", allow: "/", disallow: PRIVATE_PATHS },
+      ...AI_AGENTS.map(userAgent => ({ userAgent, allow: "/", disallow: PRIVATE_PATHS })),
     ],
     sitemap: absoluteUrl("/sitemap.xml"),
   };

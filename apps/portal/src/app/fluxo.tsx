@@ -1,31 +1,37 @@
 import { RevealOnScroll } from "@/components/reveal-on-scroll";
+import type { Locale } from "../lib/i18n/region";
+import { flow as en } from "./i18n/en";
+import { flow as es } from "./i18n/es";
 import "./fluxo.css";
 
-const turns = [
-  {
-    role: "Cliente",
-    line: "Recebi uma proposta mais barata.",
-    drawing: "M32 34h32a6 6 0 0 1 6 6v15a6 6 0 0 1-6 6H46l-11 8v-8h-3a6 6 0 0 1-6-6V40a6 6 0 0 1 6-6ZM36 44h24M36 51h15",
-  },
-  {
-    role: "Agente de IA",
-    line: "Nessa proposta, quem vai instalar o sistema e treinar a sua equipe?",
-    drawing: "M25 46v4m7-11v18m8-25v32m8-40v48m8-35v22m8-27v32m7-22v12",
-  },
-  {
-    role: "Lia · IA",
-    line: "Aqui, a instalação e o treinamento já estão incluídos. Vamos começar com esse plano?",
-    drawing: "M23 65c1-10 8-16 18-16s17 6 18 16M41 28a8 8 0 1 0 0 16 8 8 0 1 0 0-16ZM56 41h17m-7-7 7 7-7 7",
-  },
+const drawings = [
+  "M32 34h32a6 6 0 0 1 6 6v15a6 6 0 0 1-6 6H46l-11 8v-8h-3a6 6 0 0 1-6-6V40a6 6 0 0 1 6-6ZM36 44h24M36 51h15",
+  "M25 46v4m7-11v18m8-25v32m8-40v48m8-35v22m8-27v32m7-22v12",
+  "M23 65c1-10 8-16 18-16s17 6 18 16M41 28a8 8 0 1 0 0 16 8 8 0 1 0 0-16ZM56 41h17m-7-7 7 7-7 7",
 ] as const;
 
-export function SalesFlow() {
+const pt = {
+  kicker: "Como funciona · Exemplo de conversa",
+  title: ["Antes do desconto, ", "uma pergunta."],
+  lead: "A Lia entende a comparação, explica a diferença e pede uma decisão.",
+  turns: [
+    ["Cliente", "Recebi uma proposta mais barata."],
+    ["Agente de IA", "Nessa proposta, quem vai instalar o sistema e treinar a sua equipe?"],
+    ["Lia · IA", "Aqui, a instalação e o treinamento já estão incluídos. Vamos começar com esse plano?"],
+  ],
+};
+export type FlowCopy = typeof pt;
+const copy: Record<Locale, FlowCopy> = { pt, en, es };
+
+export function SalesFlow({ locale = "pt" }: { locale?: Locale }) {
+  const t = copy[locale];
+  const turns = t.turns.map(([role, line], index) => ({ role, line, drawing: drawings[index] }));
   return (
     <section className="landing-section sales-flow" id="como-funciona" aria-labelledby="closer-flow-title">
       <RevealOnScroll className="section-heading closer-section-heading">
-        <span className="section-kicker">Como funciona · Exemplo de conversa</span>
-        <h2 id="closer-flow-title">Antes do desconto, <em>uma pergunta.</em></h2>
-        <p>A Lia entende a comparação, explica a diferença e pede uma decisão.</p>
+        <span className="section-kicker">{t.kicker}</span>
+        <h2 id="closer-flow-title">{t.title[0]}<em>{t.title[1]}</em></h2>
+        <p>{t.lead}</p>
       </RevealOnScroll>
       <RevealOnScroll className="sales-flow-story">
         <ol role="list">

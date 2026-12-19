@@ -346,3 +346,36 @@ Um lote de até 20 admissões, sem renovação automática. A reserva antecede q
 ## D-V2-248. Conversa multilíngue na mesma sessão da Lia
 
 18/12/2026. M5-03. A abertura acompanha a interface e a escuta usa detecção automática no servidor. Trocar de idioma não consome outra autorização. Preservar avatar, voz, modelo, oferta em reais, regras de privacidade e limite de dois minutos. Sem integração paralela de tradução. Manter a alternativa gravada e a agenda em caso de falha. Escopo, processamento nos Estados Unidos, limites e reversão no ADR 067.
+
+## D-V2-249. Idioma pela URL, tabela pelo país e cargos da agente
+
+19/12/2026. M5-03 e [ADR 067](../adr/ADR-067-lia-hero.md). O site público passa a ter três idiomas. Português em `/`, inglês em `/en` e espanhol em `/es`, com `/en/pricing` e `/es/precios`. O idioma é sempre o da URL. Só a raiz redireciona pelo país do visitante (307), sem redirecionar robôs de busca e respeitando a escolha feita no seletor, guardada por 180 dias em cookie próprio. Cada página declara as três versões para os buscadores.
+
+A tabela de preços segue o país do endereço IP, não o idioma. Brasil em reais com valor próprio, sem converter o dólar. Demais países da América Latina em dólar com tabela regional. Estados Unidos e resto do mundo em dólar. O valor é decidido no servidor e vale também para a Lia. A tabela é referência para proposta, sem cobrança automática. O responsável aprovou os valores dos três mercados em 19/12/2026, depois da verificação local. A aprovação cobre a tabela, não a publicação. Uma trava de teste impede plano com margem variável abaixo de 55% com a franquia inteira usada e câmbio de referência de R$ 6. A Operação dedicada (R$ 5.000 no Brasil) entra no topo da escada e fica fora da recomendação automática.
+
+País por IP com base local, sem serviço externo. Dependências novas no Portal: `mmdb-lib` 3.0.5 (MIT, leitor da base) e `@ip-location-db/geo-whois-asn-country-mmdb` 2.3.2026061719 (CC0, cerca de 16 MB). Motivo: a hospedagem atual não informa o país do visitante e o endereço não pode sair do servidor. Alternativa descartada: a base `dbip-country`, mais precisa, por exigir atribuição pública (CC BY). Cabeçalho de país de uma borda só vale quando `CLOSER_GEO_COUNTRY_HEADER` nomeia um cabeçalho conhecido, porque sem borda o visitante poderia forjá-lo. A base é de registro de endereços, com precisão menor que a de uma borda. Erro de país troca idioma e tabela exibidos, nunca cobrança.
+
+A página lista doze cargos da agente em vídeo. Closer e SDR de entrada ficam como prontos para piloto. Os demais dependem de projeto. Em setores regulados a agente explica, coleta e agenda, e a conclusão é de profissional habilitado.
+
+Limites conhecidos. A página em português segue literal em `page.tsx` e as versões em inglês e espanhol saem de `landing-intl.tsx` com dicionários, o que duplica a estrutura e exige manter as duas em passo. Termos, privacidade, demonstração e área logada seguem só em português. O filme de 18 segundos tem áudio em português com legenda traduzida. As falas da Lia em inglês e espanhol e as tabelas em dólar não tiveram ensaio ao vivo. O catálogo de cobrança em dólar por conversa (seção 4 de `docs/PRICING_UNIT_ECONOMICS.md`) não foi alterado e diverge desta tabela. Reversão: voltar o pacote do Portal para 04c7024 restaura o site só em português, sem migração de banco.
+
+## D-V2-250. Busca e respostas de IA: robôs liberados, preço estável e dados estruturados
+
+19/12/2026. M5-03. Pedido do responsável: SEO e AEO de alto nível, imagem de compartilhamento forte, títulos e tags, para o Closer ser encontrado no Google e nas IAs.
+
+Robôs de IA passam a ler a superfície pública. Até aqui `robots.txt` barrava GPTBot, ClaudeBot, Google-Extended e CCBot por inteiro e liberava só os robôs de busca e de resposta ao usuário. Agora catorze agentes (busca, resposta e treinamento) têm bloco próprio com `Allow: /` e os mesmos caminhos privados do bloco geral. Motivo: a página é material de divulgação, e um assistente só descreve o produto com precisão se puder lê-lo. `llms.txt` e `llms-full.txt` acompanham: treinamento com as páginas públicas é permitido, áreas autenticadas e rotas privadas seguem fora. Reversão: devolver os quatro agentes a `disallow: "/"` em `apps/portal/src/app/robots.ts` e restaurar o parágrafo da política nos dois arquivos.
+
+Robô recebe a tabela padrão do idioma. Buscadores e assistentes costumam vir de centros de dados nos Estados Unidos. Sem regra, a página em português seria indexada com preço em dólar. `visitorMarket` entrega a robôs sempre o mercado padrão do idioma (português em real, inglês em dólar dos EUA, espanhol na tabela da América Latina). Pessoas continuam vendo a tabela do próprio país. A lista de robôs nomeia só o programa que busca a página. O navegador embutido de aplicativos como LinkedIn, Telegram e Instagram é tratado como pessoa.
+
+Metadados. Título com o termo de busca antes da marca, até 60 caracteres. Descrição até 160 com a objeção e o preço de entrada do mercado padrão. Palavras-chave por idioma. Diretivas de prévia grande para o Google. Códigos de verificação do Search Console e do Bing entram pelas variáveis opcionais `GOOGLE_SITE_VERIFICATION` e `BING_SITE_VERIFICATION`, validadas por formato.
+
+Dados estruturados em `apps/portal/src/lib/seo.ts`. Ofertas dos quatro planos com preço mensal, vídeo de 18 segundos, trilha de navegação e serviço na página de preços, sempre no mercado padrão do idioma. Nada de nota, avaliação ou garantia. Três perguntas novas no FAQ dos três idiomas respondem de forma direta o que é, quanto custa e a diferença para um chatbot. A resposta de preço sai do catálogo. `llms.txt` e `llms-full.txt` ganham respostas diretas e resumos em inglês e espanhol. O sitemap declara as três versões de cada página, a imagem e o vídeo.
+
+Imagem de compartilhamento. Um desenho só para os três idiomas em `og-card.tsx`: a objeção à esquerda, a cena da reunião com botão de play à direita, selo de simulação gravada com IA. A cena é um JPEG de 98 KB derivado do pôster do filme.
+
+Conversa ao vivo. Relógio regressivo dos dois minutos ao lado do nome da Lia e aviso nos últimos vinte segundos. O limite real continua em `call.ts`.
+
+Revisão independente de código e de segurança antes de publicar, sem achado crítico ou alto. Corrigidos: lista de robôs larga demais, IPv4 embrulhado em IPv6 que perdia o país, relógio com valor antigo na segunda conversa, base de países ilegível relida a cada visita e cookie de idioma sem `Secure` atrás do proxy.
+
+Limites conhecidos. O atributo `lang` do documento sai `pt-BR` do servidor também em `/en` e `/es` e é corrigido no navegador. Tornar isso dinâmico no layout raiz obrigaria todas as páginas a renderizar a cada visita. O aviso de privacidade e os termos seguem só em português. O dado estruturado de ofertas mostra sempre o mercado padrão do idioma, mesmo para uma pessoa de outro país. O limite por endereço da demonstração usa o último valor de `X-Forwarded-For`, o que é correto se a borda acrescenta o endereço da conexão: conferir em produção. Posição em buscadores e citações em assistentes dependem de indexação e de tempo, e não são resultado medido deste trabalho.
+

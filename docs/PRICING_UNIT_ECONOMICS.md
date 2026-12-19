@@ -145,3 +145,103 @@ por lead qualificado (~US$1/lead) em vez de por assento.
    custo refletir a margem real, não só Tavus+OpenRouter.
 4. Depois dos primeiros clientes pagantes, substituir as estimativas de
    "turnos/minuto" e "razão de fala do agente" por números medidos reais.
+
+## 8. Closer por assinatura: tabela regional e margem (2026-12-19)
+
+> Esta seção cobre o piloto do Closer vendido no site (planos por franquia de
+> conversas). As seções 1 a 7 descrevem o catálogo anterior em dólar por
+> conversa, que continua no sistema de cobrança e **diverge** desta tabela.
+> A tabela desta seção foi aprovada pelo responsável em 2026-12-19. Alinhar o
+> catálogo de cobrança a ela continua pendente e passa por gate humano. Fonte dos números de tabela:
+> `apps/portal/src/lib/lia/offer.ts` (`CATALOG`). Preços de fornecedor são de
+> tabela pública, levantados em 2026-12-18.
+
+### 8.1 Custo por minuto de conversa
+
+| Componente | Custo/min | Base |
+|---|---|---|
+| Vídeo da agente | US$ 0,12 | minuto adicional do plano de vídeo de US$ 299/mês com 2.000 min e 5 conversas simultâneas (US$ 0,15/min dentro da franquia). O plano de US$ 999/mês com 8.000 min sai a US$ 0,125/min |
+| Voz, modelo e sala | US$ 0,05 | estimativa, sem medição própria |
+| Reconexões e desperdício | 10% | estimativa |
+| **Total usado na trava de margem** | **US$ 0,187** | `COST_PER_MINUTE_USD` |
+
+Câmbio de referência R$ 6,00 por dólar (`REFERENCE_BRL_PER_USD`), conservador
+de propósito. Dólar comercial em 16/12/2026: R$ 5,77.
+
+### 8.2 Tabela e margem variável
+
+Franquias iguais nos três mercados: Essencial 75 min, Comercial 245 min,
+Equipe 490 min, Operação dedicada 1.800 min. Margem variável = receita menos
+custo de minutos, com a franquia inteira usada. A coluna "60% de uso" mostra o
+caso em que o cliente usa 60% da franquia. A última coluna desconta imposto e
+taxa de pagamento estimados (Brasil 10% + 3,99%, América Latina 6% + 4,4%,
+Estados Unidos 2,9%), com 100% de uso.
+
+| Mercado | Plano | Mensalidade | Preço/min | Margem 100% | Margem 60% | Após imposto e taxa |
+|---|---|---|---|---|---|---|
+| Brasil | Essencial | R$ 397 | R$ 5,29 | 78,8% | 87,3% | 64,8% |
+| Brasil | Comercial | R$ 897 | R$ 3,66 | 69,4% | 81,6% | 55,4% |
+| Brasil | Equipe | R$ 1.597 | R$ 3,26 | 65,6% | 79,3% | 51,6% |
+| Brasil | Operação dedicada | R$ 5.000 | R$ 2,78 | 59,6% | 75,8% | 45,6% |
+| América Latina | Esencial | US$ 79 | US$ 1,05 | 82,2% | 89,3% | 71,8% |
+| América Latina | Comercial | US$ 179 | US$ 0,73 | 74,4% | 84,6% | 64,0% |
+| América Latina | Equipo | US$ 319 | US$ 0,65 | 71,3% | 82,8% | 60,9% |
+| América Latina | Operación dedicada | US$ 997 | US$ 0,55 | 66,2% | 79,7% | 55,8% |
+| Estados Unidos | Essential | US$ 197 | US$ 2,63 | 92,9% | 95,7% | 90,0% |
+| Estados Unidos | Commercial | US$ 447 | US$ 1,82 | 89,8% | 93,9% | 86,9% |
+| Estados Unidos | Team | US$ 797 | US$ 1,63 | 88,5% | 93,1% | 85,6% |
+| Estados Unidos | Dedicated operation | US$ 2.497 | US$ 1,39 | 86,5% | 91,9% | 83,6% |
+
+Minuto extra: R$ 2,50 (margem 55,1%), US$ 0,50 na América Latina (62,6%) e
+US$ 1,25 nos Estados Unidos (85,0%). Implantação única: R$ 990, US$ 199 e
+US$ 990 no piloto; R$ 5.000, US$ 997 e US$ 2.500 na Operação dedicada. A
+implantação remunera horas de configuração (roteiro, objeções, base de
+conhecimento, avatar e voz próprios, testes). Não há medição de horas ainda.
+
+Por que o Brasil não é dólar vezes seis: US$ 197 convertidos dariam cerca de
+R$ 1.180 no plano de entrada. A R$ 397 o Brasil paga o equivalente a US$ 69 e
+ainda fica acima do piso de margem. O excedente brasileiro (R$ 2,50) é o item
+mais apertado da tabela, a 0,1 ponto do piso.
+
+Trava: `tests/ui/portal-i18n.test.mjs` falha se qualquer plano ou minuto extra
+ficar abaixo de 55% de margem variável (`MINIMUM_VARIABLE_MARGIN`).
+
+### 8.3 Custo fixo e ponto de equilíbrio
+
+Fixo mensal estimado em US$ 449 (plano de vídeo de US$ 299 mais cerca de
+US$ 150 de hospedagem, banco e domínio, não medidos). Com cliente no plano
+Comercial usando 60% da franquia, a contribuição depois de imposto e taxa é de
+cerca de R$ 613 no Brasil, US$ 407 nos Estados Unidos e US$ 133 na América
+Latina. O fixo se paga com 5 clientes no Brasil, 2 nos Estados Unidos ou 4 na
+América Latina.
+
+### 8.4 A alavanca principal: minutos em pool
+
+O plano de vídeo cobra por franquia. Comprar um plano por cliente desperdiça
+os minutos não usados. Em pool, o plano de 2.000 min atende cerca de 13
+clientes Comercial a 60% de uso, e o de 8.000 min atende cerca de 54. O limite
+real passa a ser o número de conversas simultâneas (5 no plano de US$ 299), não
+os minutos.
+
+Operação dedicada no Brasil a R$ 5.000, câmbio de R$ 5,77:
+
+| Modelo de custo | Custo/mês | Margem | Por sócio (50/50) | 100 clientes, por sócio |
+|---|---|---|---|---|
+| Proposta de 12/2026: plano de vídeo dedicado por cliente | R$ 2.968 | 40,6% | R$ 1.016 | R$ 101.600 |
+| Pool, franquia inteira usada | R$ 2.722 | 45,6% | R$ 1.139 | R$ 113.900 |
+| Pool, 60% da franquia usada | R$ 1.945 | 61,1% | R$ 1.528 | R$ 152.800 |
+
+As linhas de pool incluem suporte de R$ 80 e 13,99% de imposto e taxa de
+cartão. O suporte de R$ 80 por cliente é fino para uma operação de R$ 5.000 e
+tende a ser o primeiro custo a estourar.
+
+### 8.5 O que falta para estes números virarem medição
+
+- Uso real da franquia por cliente. Tudo acima de 60% é hipótese.
+- Custo real de voz, modelo e sala por minuto, hoje estimado em US$ 0,05.
+- Regime tributário e alíquota efetiva no Brasil. Os 10% vêm da proposta e o
+  Simples Nacional pode passar disso conforme a faixa.
+- Horas reais de implantação e de suporte por cliente.
+- CAC, churn e LTV. Não há cliente pagante. Cenário ilustrativo, não medição:
+  Comercial no Brasil com contribuição de R$ 613 e cancelamento de 5% ao mês
+  daria LTV perto de R$ 12 mil e CAC máximo de R$ 4 mil na regra de 3 para 1.

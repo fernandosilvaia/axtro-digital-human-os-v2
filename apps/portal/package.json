@@ -22,8 +22,10 @@
     "@axtro/provider-stripe": "workspace:*",
     "@axtro/provider-tavus": "workspace:*",
     "@daily-co/daily-js": "0.91.0",
+    "@ip-location-db/geo-whois-asn-country-mmdb": "2.3.2026061719",
     "@supabase/ssr": "0.12.3",
     "@supabase/supabase-js": "2.110.6",
+    "mmdb-lib": "3.0.5",
     "next": "16.4.5",
     "react": "19.2.8",
     "react-dom": "19.2.8"

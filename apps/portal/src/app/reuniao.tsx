@@ -1,24 +1,40 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Locale } from "../lib/i18n/region";
+import { meeting as en } from "./i18n/en";
+import { meeting as es } from "./i18n/es";
 import "./reuniao.css";
 
-const steps = [
-  { at: 3.8, label: "Objeção" },
-  { at: 7.55, label: "Pergunta" },
-  { at: 15.85, label: "Proposta" },
-] as const;
+const times = [3.8, 7.55, 15.85] as const;
 
-const dialogue = [
-  ["Lia", "Sou a Lia, assistente virtual. O que achou?"],
-  ["Cliente", "Achei caro. A outra empresa cobra menos."],
-  ["Lia", "E o treinamento da equipe, está incluído?"],
-  ["Cliente", "Ah, lá é cobrado à parte."],
-  ["Lia", "Aqui já está incluído. Começamos com a equipe?"],
-  ["Cliente", "Pode mandar a proposta."],
-] as const;
+const pt = {
+  steps: ["Objeção", "Pergunta", "Proposta"],
+  dialogue: [
+    ["Lia", "Sou a Lia, assistente virtual. O que achou?"],
+    ["Cliente", "Achei caro. A outra empresa cobra menos."],
+    ["Lia", "E o treinamento da equipe, está incluído?"],
+    ["Cliente", "Ah, lá é cobrado à parte."],
+    ["Lia", "Aqui já está incluído. Começamos com a equipe?"],
+    ["Cliente", "Pode mandar a proposta."],
+  ],
+  heading: "Exemplo de venda",
+  video: "Reunião simulada da Lia com um cliente fictício",
+  watch: "Assistir à reunião",
+  failed: ["O vídeo não carregou. Leia a conversa abaixo ou ", "tente novamente", "."],
+  foot: "Simulação gravada com IA · Personagens fictícios",
+  read: "Ler conversa",
+  chapters: "Ir para um trecho da reunião",
+  live: "Quero conversar com a Lia",
+  // O áudio do vídeo é em português. Os outros idiomas recebem legendas próprias.
+  captions: null as { lang: string, label: string, src: string, note: string } | null,
+};
+export type MeetingCopy = typeof pt;
+const copy: Record<Locale, MeetingCopy> = { pt, en, es };
 
-export function MeetingDemo() {
+export function MeetingDemo({ locale = "pt" }: { locale?: Locale }) {
+  const t = copy[locale];
+  const steps = times.map((at, index) => ({ at, label: t.steps[index] }));
   const video = useRef<HTMLVideoElement>(null);
   const attempt = useRef(0);
   const initialTime = useRef<number | null>(null);
@@ -76,11 +92,11 @@ export function MeetingDemo() {
   return (
     <div className="meeting-demo" id="teste">
       <div className="meeting-heading">
-        <span>Exemplo de venda</span>
+        <span>{t.heading}</span>
         <span>00:18</span>
       </div>
       <div className="meeting-film">
-        <video ref={video} aria-label="Reunião simulada da Lia com um cliente fictício"
+        <video ref={video} aria-label={t.video}
           width="1280" height="720" playsInline preload="none" controls={!cover || failed}
           src="/assets/digital-human/reuniao.mp4" poster="/assets/digital-human/reuniao.webp"
           onLoadedMetadata={seek} onTimeUpdate={e => setCurrent(e.currentTarget.currentTime)}
@@ -88,28 +104,30 @@ export function MeetingDemo() {
           onPause={() => setPlaying(false)}
           onEnded={() => { setPlaying(false); setCover(true); setCurrent(0); }}
           onError={() => { setPlaying(false); setFailed(true); }}>
-          <track default kind="captions" srcLang="pt-BR" label="Português" src="/assets/digital-human/reuniao.vtt" />
+          {t.captions
+            ? <track default kind="captions" srcLang={t.captions.lang} label={t.captions.label} src={t.captions.src} />
+            : <track default kind="captions" srcLang="pt-BR" label="Português" src="/assets/digital-human/reuniao.vtt" />}
         </video>
         {cover && !failed && (
           <button className="meeting-start" type="button" onClick={() => {
             play();
             video.current?.focus({ preventScroll:true });
-          }} aria-label="Assistir à reunião">
+          }} aria-label={t.watch}>
             <span><svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.8C6 3.4 7.5 2.5 8.8 3.3l12 7.2c1.1.7 1.1 2.3 0 3l-12 7.2C7.5 21.5 6 20.6 6 19.2Z" /></svg></span>
           </button>
         )}
       </div>
       {failed && (
-        <p role="alert">O vídeo não carregou. Leia a conversa abaixo ou <button type="button" onClick={() => play()}>tente novamente</button>.</p>
+        <p role="alert">{t.failed[0]}<button type="button" onClick={() => play()}>{t.failed[1]}</button>{t.failed[2]}</p>
       )}
       <div className="meeting-foot">
-        <span>Simulação gravada com IA · Personagens fictícios</span>
+        <span>{t.foot}{t.captions && <> · {t.captions.note}</>}</span>
         <details>
-          <summary>Ler conversa</summary>
-          <dl>{dialogue.map(([who, line]) => <div key={line}><dt>{who}</dt><dd>{line}</dd></div>)}</dl>
+          <summary>{t.read}</summary>
+          <dl>{t.dialogue.map(([who, line]) => <div key={line}><dt>{who}</dt><dd>{line}</dd></div>)}</dl>
         </details>
       </div>
-      <div className="meeting-steps" role="group" aria-label="Ir para um trecho da reunião">
+      <div className="meeting-steps" role="group" aria-label={t.chapters}>
         {steps.map(({ at, label }, index) => (
           <button key={at} type="button" onClick={() => play(at)}
             aria-current={playing && current >= at && current < (steps[index + 1]?.at ?? Infinity) ? "step" : undefined}>
@@ -118,7 +136,7 @@ export function MeetingDemo() {
           </button>
         ))}
       </div>
-      <a href="#lia" className="meeting-live">Quero conversar com a Lia <span aria-hidden="true">→</span></a>
+      <a href="#lia" className="meeting-live">{t.live} <span aria-hidden="true">→</span></a>
     </div>
   );
 }

@@ -27,7 +27,9 @@
       "description": "Idioma da saudação inicial. O reconhecimento de voz é automático durante toda a conversa. Somente o servidor configura a escuta.",
       "enum": [
         "pt",
-        "zh"
+        "zh",
+        "en",
+        "es"
       ],
       "default": "pt"
     }
@@ -52,6 +54,20 @@
       "aiDisclosure": true,
       "voiceProcessing": true,
       "language": "zh"
+    },
+    {
+      "version": "lia-br-v1",
+      "requestId": "00000000-0000-4000-8000-000000000004",
+      "aiDisclosure": true,
+      "voiceProcessing": true,
+      "language": "en"
+    },
+    {
+      "version": "lia-br-v1",
+      "requestId": "00000000-0000-4000-8000-000000000005",
+      "aiDisclosure": true,
+      "voiceProcessing": true,
+      "language": "es"
     }
   ],
   "not": {

@@ -7,6 +7,8 @@ const PUBLIC_DOCUMENTS = ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-ful
 const CRAWL_EXCLUDED_PATHS = ["/dashboard", "/agentes", "/conversas", "/conhecimento", "/configuracoes", "/auth/", "/api/", "/rosto-agente"] as const;
 const NO_INDEX_AUTH_PATHS = ["/login", "/signup", "/recuperar-senha", "/nova-senha"] as const;
 const FORBIDDEN_STRUCTURED_DATA_KEYS = new Set(["aggregaterating", "review", "ratingvalue", "guarantee"]);
+const AI_AGENTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User",
+  "PerplexityBot", "Perplexity-User", "Google-Extended", "CCBot"] as const;
 
 function canonicalUrl(path: "/" | "/precos") {
   return path === "/" ? CANONICAL_ORIGIN : `${CANONICAL_ORIGIN}${path}`;
@@ -82,8 +84,8 @@ for (const viewport of [
     test("landing e preços preservam metadata, conteúdo verificável e navegação por teclado", async ({ page }) => {
       await page.goto("/", { waitUntil: "domcontentloaded", timeout: 8_000 });
       await expectCanonicalMetadata(page, "/");
-      await expect(page).toHaveTitle("Axtro Closer AI Human | Closer de IA em vídeo com controle");
-      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Axtro Closer AI Human | Closer de IA em vídeo com controle");
+      await expect(page).toHaveTitle("Closer de IA em vídeo para vendas | Axtro Closer AI Human");
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Closer de IA em vídeo para vendas | Axtro Closer AI Human");
       await expect(page.getByRole("heading", { name: "“Achei caro.” E agora?" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Explorar a demonstração" })).toBeVisible();
       await expect(page.getByText("IA sempre identificada", { exact: true })).toBeVisible();
@@ -291,19 +293,17 @@ test("documentos e endpoints de descoberta são públicos, consistentes e sem su
   }
 
   const robots = documents.get("/robots.txt") ?? "";
-  expect(robots).toMatch(/User-Agent:\s*GPTBot\s*\nDisallow:\s*\//i);
-  expect(robots).toMatch(/User-Agent:\s*ClaudeBot\s*\nDisallow:\s*\//i);
-  expect(robots).toMatch(/User-Agent:\s*Google-Extended\s*\nDisallow:\s*\//i);
-  expect(robots).toMatch(/User-Agent:\s*CCBot\s*\nDisallow:\s*\//i);
-  expect(robots).toMatch(/User-Agent:\s*OAI-SearchBot\s*\nAllow:\s*\//i);
-  expect(robots).toMatch(/User-Agent:\s*Claude-SearchBot\s*\nAllow:\s*\//i);
-  expect(robots).toMatch(/User-Agent:\s*Claude-User\s*\nAllow:\s*\//i);
+  // D-V2-250: robôs de busca, de resposta e de treinamento de IA leem a superfície pública.
+  for (const bot of AI_AGENTS) {
+    expect(robots, `${bot} deve poder ler a página`).toMatch(new RegExp(`User-Agent:\\s*${bot}\\s*\\nAllow:\\s*\\/`, "i"));
+  }
+  expect(robots).not.toMatch(/Disallow:\s*\/\s*(?:\n|$)/i);
   expect(robots).toContain(`${CANONICAL_ORIGIN}/sitemap.xml`);
 
   // RFC 9309: um bot com bloco próprio usa SÓ esse bloco, sem herdar o
   // disallow do "*": cada bloco "allow" precisa repetir os paths privados
   // (achado da revisão da Auditoria 360, corrigido junto com robots.ts).
-  for (const bot of ["OAI-SearchBot", "Claude-SearchBot", "Claude-User"] as const) {
+  for (const bot of AI_AGENTS) {
     const block = robots.match(new RegExp(`User-Agent:\\s*${bot}\\s*\\n([\\s\\S]*?)(?=\\n\\s*\\n|User-Agent:|$)`, "i"))?.[1] ?? "";
     CRAWL_EXCLUDED_PATHS.forEach((path) =>
       expect(block, `${bot} deve excluir ${path}`).toMatch(new RegExp(`Disallow:\\s*${path.replace(/\//g, "\\/")}`, "i")),

@@ -17,7 +17,7 @@ export default function PrivacyPage() {
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 24px", lineHeight: 1.65 }}>
       <h1 style={{ fontSize: "1.5rem", marginBottom: 8 }}>Aviso de Privacidade</h1>
       <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", marginBottom: 24 }}>
-        Versão 3 · 17/12/2026 · Este aviso descreve a prática real da plataforma e passará por
+        Versão 4 · 19/12/2026 · Este aviso descreve a prática real da plataforma e passará por
         revisão jurídica formal; a versão revisada substituirá esta.
       </p>
       <section style={{ display: "grid", gap: 16, fontSize: "0.95rem" }}>
@@ -36,6 +36,12 @@ export default function PrivacyPage() {
         O Portal limita tentativas por endereço de rede em memória e guarda um identificador aleatório,
         o horário e a versão do aceite para controlar o uso. Clique em “Encerrar” para parar a transmissão.
         O limite é de dois minutos. Você também pode pedir uma proposta sem participar da conversa.</p>
+        <p><strong>Idioma e preços por país.</strong> O site público existe em português, inglês e espanhol.
+        Para abrir no idioma e na tabela de preços do seu país, o Portal consulta o país associado ao seu
+        endereço de rede em uma base local, sem enviar o endereço a terceiros e sem guardar o resultado.
+        A conversa ao vivo com a Lia recebe só o idioma e a tabela de preços, nunca o seu endereço de rede.
+        Se você escolher um idioma no seletor, um cookie guarda só essa escolha por 180 dias. O pedido de contato
+        registra o idioma e a tabela de preços exibidos, para a equipe responder na condição que você viu.</p>
         <p><strong>Vídeo de exemplo e pedido de contato.</strong> A reunião na página inicial é uma simulação
         pré-gravada com personagens fictícios gerados por IA. Assistir não ativa sua câmera ou microfone. Quando você solicita uma proposta, informações ou um
         agendamento, usamos seu nome, e-mail e eventual plano de interesse. Para uma conversa com o especialista,

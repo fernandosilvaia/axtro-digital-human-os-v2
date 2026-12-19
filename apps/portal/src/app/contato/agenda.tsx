@@ -2,7 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { validSlots, workingDay } from "./contract";
+import { fill, HTML_LANG, type Locale } from "../../lib/i18n/region";
+import { agenda as en } from "../i18n/en";
+import { agenda as es } from "../i18n/es";
 import styles from "./form.module.css";
+
+const pt = {
+  group: "Escolha a data da ligação",
+  previous: "Mês anterior",
+  next: "Próximo mês",
+  week: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
+  pick: "Escolha um dia útil. Horários de Brasília.",
+  loading: "Consultando horários…",
+  failed: "Não foi possível consultar a agenda.",
+  free: "Horários livres em {date} · Brasília",
+  full: "Dia completo. Escolha outra data.",
+  retry: "Consultar novamente",
+  times: "Horários livres",
+};
+export type AgendaCopy = typeof pt;
+const copy: Record<Locale, AgendaCopy> = { pt, en, es };
 
 type Props = {
   min: string;
@@ -10,6 +29,7 @@ type Props = {
   day: string;
   slot: string;
   choose: (day: string, slot: string) => void;
+  locale?: Locale;
 };
 
 function monthStart(day: string, offset = 0) {
@@ -17,10 +37,11 @@ function monthStart(day: string, offset = 0) {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1));
 }
 const iso = (date: Date) => date.toISOString().slice(0, 10);
-const local = (date: Date, options: Intl.DateTimeFormatOptions) =>
-  date.toLocaleDateString("pt-BR", { ...options, timeZone: "UTC" });
 
-export function Agenda({ min, max, day, slot, choose }: Props) {
+export function Agenda({ min, max, day, slot, choose, locale = "pt" }: Props) {
+  const t = copy[locale];
+  const local = (date: Date, options: Intl.DateTimeFormatOptions) =>
+    date.toLocaleDateString(HTML_LANG[locale], { ...options, timeZone: "UTC" });
   const [first, setFirst] = useState(() => monthStart(min));
   const [result, setResult] = useState<{ date: string, slots: string[] | null }>();
   const next = monthStart(iso(first), 1);
@@ -53,14 +74,14 @@ export function Agenda({ min, max, day, slot, choose }: Props) {
   }
   const slots = day && result?.date === day ? result.slots : undefined;
   return (
-    <div className={styles.agenda} role="group" aria-label="Escolha a data da ligação">
+    <div className={styles.agenda} role="group" aria-label={t.group}>
       <div className={styles.month}>
-        <button type="button" aria-label="Mês anterior" disabled={iso(first) <= min} onClick={() => switchMonth(-1)}>‹</button>
+        <button type="button" aria-label={t.previous} disabled={iso(first) <= min} onClick={() => switchMonth(-1)}>‹</button>
         <strong aria-live="polite">{local(first, { month: "long", year: "numeric" })}</strong>
-        <button type="button" aria-label="Próximo mês" disabled={iso(next) > max} onClick={() => switchMonth(1)}>›</button>
+        <button type="button" aria-label={t.next} disabled={iso(next) > max} onClick={() => switchMonth(1)}>›</button>
       </div>
       <div className={styles.days}>
-        {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map(label => <span key={label}>{label}</span>)}
+        {t.week.map(label => <span key={label}>{label}</span>)}
         {Array.from({ length: total }, (_, index) => {
           const date = new Date(+first + index * 86400000);
           const key = iso(date);
@@ -71,11 +92,12 @@ export function Agenda({ min, max, day, slot, choose }: Props) {
           </button>;
         })}
       </div>
-      <p role="status">{!day ? "Escolha um dia útil. Horários de Brasília." :
-        slots === undefined ? "Consultando horários…" : slots === null ? "Não foi possível consultar a agenda." :
-        slots.length ? "Horários livres em " + day.split("-").reverse().join("/") + " · Brasília" : "Dia completo. Escolha outra data."}</p>
-      {slots === null && <button type="button" onClick={() => { setResult(undefined); setReload(n => n + 1); }}>Consultar novamente</button>}
-      {!!slots?.length && <div className={styles.times} role="group" aria-label="Horários livres">
+      <p role="status">{!day ? t.pick :
+        slots === undefined ? t.loading : slots === null ? t.failed :
+        slots.length ? fill(t.free, { date: locale === "pt" ? day.split("-").reverse().join("/")
+          : local(new Date(day), { day: "2-digit", month: "2-digit", year: "numeric" }) }) : t.full}</p>
+      {slots === null && <button type="button" onClick={() => { setResult(undefined); setReload(n => n + 1); }}>{t.retry}</button>}
+      {!!slots?.length && <div className={styles.times} role="group" aria-label={t.times}>
         {slots.map(time => <button key={time} type="button" aria-pressed={time === slot}
           onClick={() => choose(day, time)}>{time}</button>)}
       </div>}

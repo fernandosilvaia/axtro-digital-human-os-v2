@@ -1,0 +1,43 @@
+/* Cargos da agente em vídeo. Três colunas por área, uma linha por cargo. */
+.roles .section-heading h2 { max-width: none; margin: 0; }
+.roles .section-heading em { color: var(--closer-coral); }
+.roles .section-heading p { margin-top: 18px; max-width: 62ch; }
+.roles-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 2.6vw, 40px);
+  margin-top: 44px;
+}
+.roles-groups h3 {
+  margin: 0 0 6px;
+  color: var(--closer-coral);
+  font: italic 400 1.5rem/1.2 var(--closer-display);
+}
+.roles-groups ul { margin: 0; padding: 0; list-style: none; }
+.roles-groups li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: baseline;
+  padding-block: 17px;
+  border-top: 1px solid var(--closer-line);
+}
+.roles-groups strong { color: var(--closer-ink); font-size: 1.02rem; font-weight: 550; letter-spacing: -.02em; }
+.roles-groups li > span {
+  padding: 3px 9px;
+  border: 1px solid var(--closer-line-strong);
+  border-radius: 20px;
+  color: var(--closer-muted);
+  font-size: .72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.roles-groups li[data-ready=true] > span { border-color: transparent; background: #ffb6a9; color: #291410; }
+.roles-groups li p { grid-column: 1 / -1; margin: 0; color: var(--closer-muted); font-size: .93rem; line-height: 1.55; }
+.roles-foot { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--closer-line); }
+.roles-foot p { margin: 0 0 10px; max-width: 92ch; color: var(--closer-muted); font-size: .875rem; line-height: 1.6; }
+.roles-foot .text-link { display: inline-flex; gap: 8px; padding-block: 10px; color: var(--closer-coral); }
+
+@media (max-width: 980px) {
+  .roles-groups { grid-template-columns: minmax(0, 1fr); gap: 30px; margin-top: 30px; }
+}
