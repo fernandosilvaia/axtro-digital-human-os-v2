@@ -2,6 +2,8 @@
 
 ## M5-03 · Termos em três idiomas, catálogo único, cota da Lia e buscadores, 19/12/2026
 
+Produção verificada em 19/12/2026. Portal fd88825, deploy c6228e1c-f836-42e8-b96b-d9f24ba3905f em SUCCESS. No domínio do Closer: prontidão 200, as seis páginas legais em 200 sem login com a frase de referência nas quatro traduções, vizinhas como `/en/terms/x` e `/es/privacy` levando ao login, `/precos` sem vestígio do catálogo antigo, página inicial dos três idiomas sem promessa de assinatura direta, sitemap com 12 endereços incluindo as seis páginas legais, as duas metatags de verificação no HTML e a raiz em 200 para os robôs do Google e do Bing. Google Search Console verificou a propriedade pela metatag e aceitou o sitemap. Bing Webmaster Tools verificou o site e recebeu o sitemap, em processamento.
+
 Pedido do responsável, com decisão delegada: traduzir termos e privacidade, cadastrar o site nos buscadores, decidir o catálogo de cobrança e renovar a cota da Lia. Decisões D-V2-251, D-V2-252 e D-V2-253.
 
 Termos e privacidade (D-V2-251). Novas rotas públicas `/en/terms`, `/en/privacy`, `/es/terminos` e `/es/privacidad`, com o mesmo conteúdo do português, seção por seção, mesma versão e mesma data. Cada tradução diz que é tradução, que o português prevalece e que o texto ainda passará por revisão jurídica. Nenhuma foi lida por advogado. O conteúdo em português, a versão do aceite e `consent.schema.json` não mudaram. Rodapé, aviso do formulário e aviso da conversa ao vivo apontam para a versão do idioma da página. `hreflang` recíproco nas seis páginas, sitemap com as três versões e arquivos de descoberta atualizados.
@@ -10,7 +12,7 @@ Catálogo (D-V2-252). A tabela por país aprovada é o único catálogo comercia
 
 Lia (D-V2-253). A cota deixou de ser vitalícia: no máximo 20 conversas em qualquer janela móvel de 31 dias, uma a cada 260 segundos. Migration `0091_lia_hero_rolling_window.sql` aplicada em produção, recibo 20261219063729, sem apagar recibos. Havia 1 conversa usada. A conta de vídeo segue no plano de 50 minutos por ciclo, com minuto excedente cobrado: a janela mantém a Lia em até 40 minutos por ciclo.
 
-Buscadores. Propriedade `https://closer.axtroai.com` criada no Google Search Console e site adicionado no Bing Webmaster Tools, os dois com a conta Google corporativa da Axtro. Códigos gravados em `GOOGLE_SITE_VERIFICATION` e `BING_SITE_VERIFICATION` no serviço de produção. O verificador do Google passou a receber a página inicial em 200, sem o redirecionamento por país.
+Buscadores. Propriedade `https://closer.axtroai.com` criada e verificada no Google Search Console e site verificado no Bing Webmaster Tools, os dois com a conta Google corporativa da Axtro, sitemap enviado aos dois. Códigos gravados em `GOOGLE_SITE_VERIFICATION` e `BING_SITE_VERIFICATION` no serviço de produção. O verificador do Google passou a receber a página inicial em 200, sem o redirecionamento por país.
 
 Verificação local. Tipos do Portal e lint aprovados. 2.620 testes Node com 2.618 aprovados e 2 opcionais, 120 Python com 3 opcionais, 9 validadores e 21 testes públicos no Chrome sobre o build de produção. A reserva da Lia foi ensaiada em PostgreSQL 15 local temporário, com disputa, intervalo, uso único, teto de 20 e renovação da janela (o teste opcional do repositório pede PostgreSQL 17). No servidor local, as quatro rotas novas responderam 200 sem sessão e as vizinhas (`/en/terms/x`, `/es/privacy`, `/en/dashboard`) seguiram para a fronteira de login.
 
